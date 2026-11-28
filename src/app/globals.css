@@ -4152,3 +4152,219 @@ td {
     display: none;
   }
 }
+
+/* ---------- Selector de vistas, salida y pie (fusión con la versión de main) ---------- */
+.view-switch {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+}
+.view-switch button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 12px;
+  min-height: 44px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+  line-height: 1.2;
+  transition: none;
+}
+.view-switch button small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.view-switch button:hover:not(.selected) {
+  background: #fff;
+  color: var(--ink);
+}
+.view-switch button.selected {
+  background: var(--tinta);
+  color: #fff;
+}
+.view-switch button.selected small {
+  color: #b9bcc6;
+}
+.client-shell .view-switch button.selected {
+  background: var(--brand);
+}
+.demo-exit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--tinta);
+  color: #fff;
+}
+.demo-exit svg {
+  width: 26px;
+  height: 9px;
+}
+.demo-exit:hover {
+  background: #24252b;
+}
+.app-footer {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.app-footer .sello-casa {
+  margin-left: 0;
+}
+.app-footer-note {
+  color: var(--muted);
+}
+.app-footer a {
+  margin-left: auto;
+  color: var(--ink);
+  font-weight: 600;
+}
+.clinic-dot {
+  box-shadow: inset 0 0 0 1px #2a2c33;
+}
+@media (max-width: 760px) {
+  .view-switch button {
+    padding: 6px 10px;
+    min-height: 42px;
+    font-size: 12px;
+  }
+  .view-switch button small,
+  .demo-exit {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .view-switch button svg {
+    display: none;
+  }
+}
+
+/* Pantalla de elección de vista (paso 2 de 2) */
+.chooser {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+.chooser-top {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 18px max(20px, env(safe-area-inset-right, 0px)) 18px
+    max(20px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chooser-mono {
+  width: 54px;
+  height: 18px;
+  color: var(--ink);
+  display: block;
+}
+.chooser-main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 20px 64px;
+  text-align: center;
+}
+.chooser-kicker {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chooser h1 {
+  margin: 14px 0 14px;
+  font-size: clamp(32px, 5.6vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.chooser-lead {
+  max-width: 520px;
+  margin: 0 auto 40px;
+  color: var(--muted);
+  font-size: 17px;
+}
+.chooser-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  text-align: left;
+}
+.chooser-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 28px;
+  min-height: 280px;
+  border-radius: 22px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+}
+.chooser-card:hover {
+  border-color: var(--tinta);
+}
+.chooser-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--tinta);
+  color: #fff;
+  margin-bottom: 22px;
+}
+.chooser-tag {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chooser-card strong {
+  font: 700 26px/1.1 var(--display);
+  letter-spacing: -0.03em;
+}
+.chooser-text {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.chooser-go {
+  margin-top: auto;
+  padding-top: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.chooser-tip {
+  margin: 28px auto 0;
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 14px;
+}
+/* Cambio de sección instantáneo: sin fundidos de fondo (evita estados intermedios grises). */
+.sidebar nav button,
+.sidebar-setting {
+  transition: none;
+}
+@media (max-width: 1100px) {
+  .phone-demo-label,
+  .view-switch button small {
+    display: none;
+  }
+  .phone-demo-button {
+    padding: 10px;
+  }
+}

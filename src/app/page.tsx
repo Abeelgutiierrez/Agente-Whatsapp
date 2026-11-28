@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { LandingVideo } from "@/components/landing-video";
 import { Monograma, Producto } from "@/components/marca";
 import "./landing.css";
 
@@ -11,8 +13,8 @@ export const metadata: Metadata = {
 
 const features = [
   {
-    title: "Reservas por WhatsApp",
-    text: "Tus clientes eligen servicio, día y hora desde el móvil, a cualquier hora. Sin llamadas ni esperas.",
+    title: "Reservas 24/7",
+    text: "Tus clientes eligen servicio, día y hora desde el móvil o WhatsApp, a cualquier hora. Sin llamadas.",
   },
   {
     title: "Agenda y horarios",
@@ -32,9 +34,11 @@ export default function Landing() {
   return (
     <div className="lp">
       <header className="lp-bar">
-        <Monograma className="lp-mono" title="ΛИΛ" />
+        <Link href="/" aria-label="Inicio">
+          <Monograma className="lp-mono" title="ΛИΛ" />
+        </Link>
         <Link className="lp-btn ghost" href="/demo">
-          Ver demo
+          Probar la demo
         </Link>
       </header>
 
@@ -66,6 +70,24 @@ export default function Landing() {
               <span className="lp-booked">Fisioterapia · confirmada</span>
             </div>
           </figure>
+        </section>
+
+        <section className="lp-stage" aria-label="Vídeo de presentación">
+          <ol className="lp-steps" aria-label="Cómo empezar">
+            <li className="is-active">
+              <span>1</span> Mira el vídeo
+            </li>
+            <li>
+              <span>2</span> Pruébalo tú
+            </li>
+          </ol>
+          <LandingVideo />
+          <div className="lp-after">
+            <Link className="lp-btn" href="/demo">
+              Probar la demo <ArrowRight size={18} aria-hidden />
+            </Link>
+            <small>Reserva como un cliente o gestiona la agenda como el negocio.</small>
+          </div>
         </section>
 
         <section className="lp-features" aria-label="Qué incluye">

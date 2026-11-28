@@ -10,6 +10,7 @@ import {
   Clock3,
   HeartHandshake,
   House,
+  LayoutDashboard,
   Leaf,
   Settings2,
   ShieldCheck,
@@ -46,7 +47,9 @@ const takeSnapshot = (s: State): Snapshot => ({
   clients: new Set(s.clients.map((c) => c.id)),
 });
 export function Workspace() {
-  const [view, setView] = useState<"business" | "client" | null>(null);
+  const [view, setView] = useState<"business" | "client" | "choose" | null>(
+    null,
+  );
   const [section, setSection] = useState<Section>("today");
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [state, setState] = useState<State | null>(null);
@@ -139,10 +142,14 @@ export function Workspace() {
     }
   }, []);
   useEffect(() => {
+    // /demo sin vista muestra primero la elección (cliente o negocio).
+    const vista = new URLSearchParams(window.location.search).get("vista");
     setView(
-      new URLSearchParams(window.location.search).get("vista") === "cliente"
+      vista === "cliente"
         ? "client"
-        : "business",
+        : vista === "negocio"
+          ? "business"
+          : "choose",
     );
     api<PublicConfig>("config")
       .then(setConfig)
@@ -181,9 +188,10 @@ export function Workspace() {
     window.history.replaceState(
       null,
       "",
-      next === "client" ? "/demo?vista=cliente" : "/demo",
+      next === "client" ? "/demo?vista=cliente" : "/demo?vista=negocio",
     );
   }
+  if (view === "choose") return <DemoChooser onPick={switchView} />;
   if (!config || !view)
     return (
       <>
@@ -204,7 +212,11 @@ export function Workspace() {
     >
       {view === "business" && (
         <aside className="sidebar">
-          <Link className="sidebar-product" href="/demo" aria-label="Reservas, inicio">
+          <Link
+            className="sidebar-product"
+            href="/demo?vista=negocio"
+            aria-label="Reservas, inicio"
+          >
             <Producto sub="Panel del negocio" />
           </Link>
           <div
@@ -291,30 +303,47 @@ export function Workspace() {
             {view === "business" && (
               <button
                 className="phone-demo-button"
+                aria-label="Enséñalo en su móvil"
+                title="Enséñalo en su móvil"
                 onClick={() => setPhoneDemo(true)}
               >
-                <Smartphone size={16} />
-                Enséñalo en su móvil
+                <Smartphone size={16} aria-hidden />
+                <span className="phone-demo-label">Enséñalo en su móvil</span>
               </button>
             )}
-            <span className="demo-chip">
-              <span />
-              Demo interactiva
-            </span>
-            <div className="view-switch" aria-label="Cambiar experiencia">
+            <div
+              className="view-switch"
+              role="group"
+              aria-label="Cambiar experiencia"
+            >
               <button
                 className={view === "client" ? "selected" : ""}
+                aria-pressed={view === "client"}
+                aria-label="Vista cliente"
                 onClick={() => switchView("client")}
               >
-                Vista cliente
+                <Smartphone size={17} aria-hidden />
+                <span>
+                  Vista cliente
+                  <small>Así reserva tu cliente</small>
+                </span>
               </button>
               <button
                 className={view === "business" ? "selected" : ""}
+                aria-pressed={view === "business"}
+                aria-label="Vista negocio"
                 onClick={() => switchView("business")}
               >
-                Vista negocio
+                <LayoutDashboard size={17} aria-hidden />
+                <span>
+                  Vista negocio
+                  <small>Así gestionas tu agenda</small>
+                </span>
               </button>
             </div>
+            <Link className="demo-exit" href="/" aria-label="Volver a la web">
+              <Monograma />
+            </Link>
           </div>
         </header>
         <div className="demo-date">
@@ -362,9 +391,11 @@ export function Workspace() {
           </main>
         )}
         <footer className="app-footer">
-          <Leaf size={12} />
-          {business.name}
           <SelloCasa />
+          <span className="app-footer-note">
+            {business.name} es un negocio ficticio
+          </span>
+          <Link href="/">Volver a la web</Link>
         </footer>
       </div>
       <Modal
@@ -747,5 +778,65 @@ function PatientExperience({
         </button>
       </Modal>
     </main>
+  );
+}
+
+// Pantalla de elección: la demo tiene dos caras y se puede cambiar desde arriba.
+function DemoChooser({
+  onPick,
+}: {
+  onPick: (view: "business" | "client") => void;
+}) {
+  return (
+    <div className="chooser">
+      <header className="chooser-top">
+        <Link href="/" aria-label="Volver a la web">
+          <Monograma className="chooser-mono" title="ΛИΛ" />
+        </Link>
+        <Producto />
+      </header>
+      <main className="chooser-main">
+        <p className="chooser-kicker">Paso 2 de 2 · Pruébalo tú</p>
+        <h1>¿Cómo quieres verlo?</h1>
+        <p className="chooser-lead">
+          La demo tiene dos caras. Elige una: podrás cambiar a la otra cuando
+          quieras desde arriba.
+        </p>
+        <div className="chooser-grid">
+          <button className="chooser-card" onClick={() => onPick("client")}>
+            <span className="chooser-icon">
+              <Smartphone size={26} aria-hidden />
+            </span>
+            <span className="chooser-tag">Vista cliente</span>
+            <strong>Soy cliente</strong>
+            <span className="chooser-text">
+              Reserva una cita desde el móvil o por WhatsApp, como lo haría
+              cualquiera de tus clientes.
+            </span>
+            <span className="chooser-go">
+              Reservar una cita <ArrowRight size={16} aria-hidden />
+            </span>
+          </button>
+          <button className="chooser-card" onClick={() => onPick("business")}>
+            <span className="chooser-icon">
+              <LayoutDashboard size={26} aria-hidden />
+            </span>
+            <span className="chooser-tag">Vista negocio</span>
+            <strong>Soy el negocio</strong>
+            <span className="chooser-text">
+              Gestiona la agenda, los clientes y los horarios desde el panel, y
+              mira cómo va el negocio.
+            </span>
+            <span className="chooser-go">
+              Abrir el panel <ArrowRight size={16} aria-hidden />
+            </span>
+          </button>
+        </div>
+        <p className="chooser-tip">
+          Consejo: reserva primero como cliente y después abre la vista negocio
+          para ver cómo llega la cita al momento.
+        </p>
+      </main>
+    </div>
   );
 }
