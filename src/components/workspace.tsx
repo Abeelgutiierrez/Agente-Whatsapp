@@ -13,6 +13,7 @@ import {
   Leaf,
   Settings2,
   ShieldCheck,
+  Smartphone,
   UsersRound,
 } from "lucide-react";
 import type {
@@ -53,6 +54,16 @@ export function Workspace() {
   const [newBooking, setNewBooking] = useState(false);
   const [toast, setToast] = useState("");
   const [help, setHelp] = useState(false);
+  // Demo en directo: QR para que el comerciante reserve desde su propio móvil.
+  const [phoneDemo, setPhoneDemo] = useState(false);
+  const [phoneQr, setPhoneQr] = useState<{ url: string; svg: string; lan: boolean } | null>(null);
+  useEffect(() => {
+    if (!phoneDemo || phoneQr) return;
+    fetch("/api/demo-qr")
+      .then((r) => r.json())
+      .then(setPhoneQr)
+      .catch(() => {});
+  }, [phoneDemo, phoneQr]);
   const [focusBooking, setFocusBooking] = useState<string | null>(null);
   // Reservas de WhatsApp que han entrado mientras la demo está abierta.
   const [recentWhatsApp, setRecentWhatsApp] = useState<string[]>([]);
@@ -91,22 +102,26 @@ export function Workspace() {
             FLASH_MS,
           );
         }
-        // Aviso en vivo cuando entra una reserva nueva por WhatsApp.
+        // Aviso en vivo cuando entra una reserva nueva del cliente (WhatsApp o web),
+        // también si la hace el comerciante desde su móvil durante la demo.
         const fresh = before
           ? data.bookings.filter(
-              (b) => !before.bookings.has(b.id) && b.source === "WhatsApp",
+              (b) =>
+                !before.bookings.has(b.id) &&
+                (b.source === "WhatsApp" || b.source === "web"),
             )
           : [];
         const last = fresh.at(-1);
-        if (fresh.length)
+        const freshWhatsApp = fresh.filter((b) => b.source === "WhatsApp");
+        if (freshWhatsApp.length)
           setRecentWhatsApp((ids) => [
             ...ids,
-            ...fresh.map((b) => b.id).filter((id) => !ids.includes(id)),
+            ...freshWhatsApp.map((b) => b.id).filter((id) => !ids.includes(id)),
           ]);
         if (last) {
           const person = data.clients.find((c) => c.id === last.clientId);
           setToast(
-            `Nueva reserva por WhatsApp: ${person?.name || "cliente"} · ${last.serviceName} · ${dateLabel(last.start, "EEEE d")} a las ${timeLabel(last.start)}`,
+            `Nueva reserva por ${last.source === "web" ? "la web" : "WhatsApp"}: ${person?.name || "cliente"} · ${last.serviceName} · ${dateLabel(last.start, "EEEE d")} a las ${timeLabel(last.start)}`,
           );
         }
         revision.current = data.meta.revision;
@@ -273,6 +288,15 @@ export function Workspace() {
             </a>
           )}
           <div className="topbar-right">
+            {view === "business" && (
+              <button
+                className="phone-demo-button"
+                onClick={() => setPhoneDemo(true)}
+              >
+                <Smartphone size={16} />
+                Enséñalo en su móvil
+              </button>
+            )}
             <span className="demo-chip">
               <span />
               Demo interactiva
@@ -370,6 +394,10 @@ export function Workspace() {
         description="Todo funciona con datos ficticios y se conserva al recargar."
       >
         <ol className="help-steps">
+          <li>
+            Pulsa «Enséñalo en su móvil»: el comerciante escanea el QR y
+            reserva desde su teléfono mientras mira la agenda aquí.
+          </li>
           <li>Abre Vista cliente y enseña el mensaje de WhatsApp.</li>
           <li>Reserva Fisioterapia en el primer hueco disponible.</li>
           <li>Vuelve a Vista negocio: la nueva cita aparece en la agenda.</li>
@@ -380,6 +408,36 @@ export function Workspace() {
         <div className="info-box">
           La fecha está fijada para enseñar siempre un día con actividad. Puedes
           recuperar los datos desde Configuración.
+        </div>
+      </Modal>
+      <Modal
+        open={phoneDemo}
+        onClose={() => setPhoneDemo(false)}
+        title="Que reserve desde su móvil"
+        description="Escanea el código con el móvil del comerciante. Su reserva aparecerá en esta agenda en unos segundos."
+      >
+        <div className="phone-demo">
+          {phoneQr ? (
+            <div
+              className="phone-demo-qr"
+              // SVG generado en nuestro servidor por la librería qrcode a partir de nuestra URL.
+              dangerouslySetInnerHTML={{ __html: phoneQr.svg }}
+            />
+          ) : (
+            <div className="phone-demo-qr" aria-busy="true" />
+          )}
+          <ol className="help-steps">
+            <li>Escanea el código con la cámara del móvil.</li>
+            <li>Reserva una cita o escribe por WhatsApp.</li>
+            <li>Cierra esta ventana y mira cómo aparece en la agenda de hoy.</li>
+          </ol>
+          {phoneQr && (
+            <div className="info-box">
+              <span className="phone-demo-url">{phoneQr.url}</span>
+              {phoneQr.lan &&
+                " · El móvil tiene que estar en la misma Wi-Fi que este ordenador."}
+            </div>
+          )}
         </div>
       </Modal>
       {toast && (

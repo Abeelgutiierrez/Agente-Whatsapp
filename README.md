@@ -71,9 +71,13 @@ Abre **Vista negocio → Configuración → Restablecer demo**, escribe `RESTABL
 
 ## Móvil y ordenador
 
+La forma más rápida en una visita comercial: en Vista negocio pulsa **«Enséñalo en su móvil»**. Sale un QR con la dirección de la wifi de este ordenador (`/demo?vista=cliente`). El comerciante lo escanea, reserva desde su propio teléfono y la cita aparece en la agenda del ordenador en unos segundos, con un aviso «Nueva reserva…». Si la demo está publicada, define `PUBLIC_URL` y el QR usará esa dirección.
+
+A mano:
+
 1. Conecta ambos a la misma wifi.
 2. En Windows, ejecuta `ipconfig` y localiza la dirección IPv4 del adaptador wifi.
-3. En el móvil, abre `http://DIRECCION-IP:3000/?vista=cliente`.
+3. En el móvil, abre `http://DIRECCION-IP:3000/demo?vista=cliente`.
 4. Mantén el panel abierto en el ordenador. Se actualiza cada tres segundos cuando la pestaña está visible.
 
 El servidor escucha en la red local. Si no conecta, revisa que Windows permita Node en la red privada, que la wifi no tenga aislamiento de clientes y que no estés usando una red de invitados. No publiques este servidor en Internet: el piloto no incluye autenticación de producción.
