@@ -401,9 +401,8 @@ function Today({
   return (
     <>
       <PageTitle
-        eyebrow="TU DÍA, EN EQUILIBRIO"
         title="Buenos días, equipo"
-        description={`${dateLabel(state.meta.now)} · Un buen día empieza con todo en su sitio.`}
+        description={dateLabel(state.meta.now)}
         action={
           <button className="button primary" onClick={newBooking}>
             <Plus size={17} />
@@ -416,7 +415,7 @@ function Today({
           <div className="next-card-top">
             <span>
               <span className="live-dot" />
-              {remaining === 0 ? "AHORA EN LA CLÍNICA" : "TU PRÓXIMA CITA"}
+              {remaining === 0 ? "Ahora en la clínica" : "Tu próxima cita"}
             </span>
             <span>
               {next
@@ -477,7 +476,6 @@ function Today({
           <span className="note-illustration">
             <Sparkles size={25} strokeWidth={1.3} />
           </span>
-          <span className="eyebrow">UN POCO MÁS DE PERSPECTIVA</span>
           <h3>
             {gaps.length
               ? "Todavía hay espacio para cuidar."
@@ -702,7 +700,6 @@ function Today({
               Tus clientes pueden reservar mientras tú te ocupas de lo
               importante.
             </p>
-            <span>EL EQUILIBRIO ESTÁ EN LOS DETALLES</span>
           </section>
         </aside>
       </div>
@@ -886,7 +883,6 @@ function Agenda({
   return (
     <>
       <PageTitle
-        eyebrow="ESPACIO PARA CADA PERSONA"
         title="Tu agenda"
         description="Cada cita en su sitio. Los cambios, siempre a mano."
         action={
@@ -1341,7 +1337,6 @@ function Clients({
   return (
     <>
       <PageTitle
-        eyebrow="PERSONAS, NO SOLO CITAS"
         title="Tus clientes"
         description="Conoce su recorrido. Haz que cada visita se sienta cercana."
         action={
@@ -1689,7 +1684,6 @@ function Insights({
   return (
     <>
       <PageTitle
-        eyebrow="DATOS QUE TE AYUDAN A DECIDIR"
         title="Cómo va el negocio"
         description="Una mirada sencilla a tu actividad. Y algunas ideas para el siguiente paso."
       />
@@ -1984,7 +1978,7 @@ function MessageComposer({
     <>
       <div className="simulation-label">
         <MessageCircle size={16} />
-        VISTA PREVIA · NO SE ENVIARÁ
+        Vista previa: no se enviará
       </div>
       <label className="field">
         Tu mensaje

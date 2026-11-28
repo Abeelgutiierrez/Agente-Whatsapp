@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Instrument_Sans, Unbounded } from "next/font/google";
 import "./globals.css";
 
-const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+// Tipografías de la marca común (autoalojadas por next/font).
+const display = Unbounded({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+const text = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-text",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "ANA · Reservas, clientes y horarios",
+  title: { default: "Reservas", template: "%s · Reservas" },
   description:
-    "Software a medida para pequeños negocios: reservas 24/7 por WhatsApp, agenda y clientes en un solo panel.",
+    "Citas por WhatsApp y la agenda del día en un solo panel. Piloto local con datos ficticios.",
 };
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="es" className={`${display.variable} ${text.variable}`}>
       <body>{children}</body>
     </html>
   );

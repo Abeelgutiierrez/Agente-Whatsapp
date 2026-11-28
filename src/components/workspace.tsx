@@ -15,7 +15,6 @@ import {
   Settings2,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   UsersRound,
 } from "lucide-react";
 import type {
@@ -29,8 +28,8 @@ import { api } from "@/lib/http";
 import { BookingFlow, Confirmation } from "./booking-flow";
 import { Business, type FlashKind } from "./business";
 import { WhatsAppAgent } from "./whatsapp-agent";
-import { AnaLogo, AnaMark } from "./brand";
 import { Badge, ErrorBox, Loading, Modal } from "./ui";
+import { Monograma, Producto, SelloCasa } from "./marca";
 export type Section = "today" | "agenda" | "clients" | "insights" | "settings";
 const navigation = [
   { id: "today", label: "Hoy", icon: House },
@@ -58,6 +57,16 @@ export function Workspace() {
   const [newBooking, setNewBooking] = useState(false);
   const [toast, setToast] = useState("");
   const [help, setHelp] = useState(false);
+  // Demo en directo: QR para que el comerciante reserve desde su propio móvil.
+  const [phoneDemo, setPhoneDemo] = useState(false);
+  const [phoneQr, setPhoneQr] = useState<{ url: string; svg: string; lan: boolean } | null>(null);
+  useEffect(() => {
+    if (!phoneDemo || phoneQr) return;
+    fetch("/api/demo-qr")
+      .then((r) => r.json())
+      .then(setPhoneQr)
+      .catch(() => {});
+  }, [phoneDemo, phoneQr]);
   const [focusBooking, setFocusBooking] = useState<string | null>(null);
   // Reservas de WhatsApp que han entrado mientras la demo está abierta.
   const [recentWhatsApp, setRecentWhatsApp] = useState<string[]>([]);
@@ -96,22 +105,26 @@ export function Workspace() {
             FLASH_MS,
           );
         }
-        // Aviso en vivo cuando entra una reserva nueva por WhatsApp.
+        // Aviso en vivo cuando entra una reserva nueva del cliente (WhatsApp o web),
+        // también si la hace el comerciante desde su móvil durante la demo.
         const fresh = before
           ? data.bookings.filter(
-              (b) => !before.bookings.has(b.id) && b.source === "WhatsApp",
+              (b) =>
+                !before.bookings.has(b.id) &&
+                (b.source === "WhatsApp" || b.source === "web"),
             )
           : [];
         const last = fresh.at(-1);
-        if (fresh.length)
+        const freshWhatsApp = fresh.filter((b) => b.source === "WhatsApp");
+        if (freshWhatsApp.length)
           setRecentWhatsApp((ids) => [
             ...ids,
-            ...fresh.map((b) => b.id).filter((id) => !ids.includes(id)),
+            ...freshWhatsApp.map((b) => b.id).filter((id) => !ids.includes(id)),
           ]);
         if (last) {
           const person = data.clients.find((c) => c.id === last.clientId);
           setToast(
-            `Nueva reserva por WhatsApp: ${person?.name || "cliente"} · ${last.serviceName} · ${dateLabel(last.start, "EEEE d")} a las ${timeLabel(last.start)}`,
+            `Nueva reserva por ${last.source === "web" ? "la web" : "WhatsApp"}: ${person?.name || "cliente"} · ${last.serviceName} · ${dateLabel(last.start, "EEEE d")} a las ${timeLabel(last.start)}`,
           );
         }
         revision.current = data.meta.revision;
@@ -129,6 +142,7 @@ export function Workspace() {
     }
   }, []);
   useEffect(() => {
+    // /demo sin vista muestra primero la elección (cliente o negocio).
     const vista = new URLSearchParams(window.location.search).get("vista");
     setView(
       vista === "cliente"
@@ -189,22 +203,39 @@ export function Workspace() {
   return (
     <div
       className={`app-shell ${view === "client" ? "client-shell" : ""}`}
-      style={{ "--brand": business.primaryColor } as React.CSSProperties}
+      // El color de la clínica solo en lo que ve su cliente; el panel lleva la marca común.
+      style={
+        view === "client"
+          ? ({ "--brand": business.primaryColor } as React.CSSProperties)
+          : undefined
+      }
     >
       {view === "business" && (
         <aside className="sidebar">
           <Link
-            className="brand"
+            className="sidebar-product"
             href="/demo?vista=negocio"
-            aria-label={`${business.name}, inicio`}
+            aria-label="Reservas, inicio"
           >
-            <AnaMark size={38} />
+            <Producto sub="Panel del negocio" />
+          </Link>
+          <div
+            className="brand"
+            style={{ "--clinic": business.primaryColor } as React.CSSProperties}
+          >
+            <span className="clinic-dot" aria-hidden="true">
+              {business.name
+                .split(/\s+/)
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </span>
             <div>
               <strong>{business.name}</strong>
-              <small>PANEL · ANA</small>
+              <small>Tu negocio</small>
             </div>
-          </Link>
-          <div className="workspace-label">TU ESPACIO DE TRABAJO</div>
+          </div>
           <nav aria-label="Navegación del negocio">
             {navigation.map((item) => (
               <button
@@ -219,13 +250,6 @@ export function Workspace() {
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <div className="sidebar-note">
-              <span className="sidebar-note-icon">
-                <Sparkles size={18} />
-              </span>
-              <strong>Más tiempo para las personas.</strong>
-              <p>Tu agenda se ocupa del resto.</p>
-            </div>
             <button
               className={
                 section === "settings"
@@ -248,6 +272,9 @@ export function Workspace() {
                 <small>Recepción</small>
               </div>
               <span className="online-dot" />
+            </div>
+            <div className="sidebar-seal">
+              <Monograma className="sello-mono" title="ΛИΛ" />
             </div>
           </div>
         </aside>
@@ -273,6 +300,17 @@ export function Workspace() {
             </a>
           )}
           <div className="topbar-right">
+            {view === "business" && (
+              <button
+                className="phone-demo-button"
+                aria-label="Enséñalo en su móvil"
+                title="Enséñalo en su móvil"
+                onClick={() => setPhoneDemo(true)}
+              >
+                <Smartphone size={16} aria-hidden />
+                <span className="phone-demo-label">Enséñalo en su móvil</span>
+              </button>
+            )}
             <div
               className="view-switch"
               role="group"
@@ -303,8 +341,8 @@ export function Workspace() {
                 </span>
               </button>
             </div>
-            <Link className="demo-exit" href="/" aria-label="Volver a ANA">
-              <AnaLogo title="" />
+            <Link className="demo-exit" href="/" aria-label="Volver a la web">
+              <Monograma />
             </Link>
           </div>
         </header>
@@ -353,8 +391,10 @@ export function Workspace() {
           </main>
         )}
         <footer className="app-footer">
-          <AnaLogo className="app-footer-logo" title="ANA" />
-          Demo de ANA · {business.name} es un negocio ficticio
+          <SelloCasa />
+          <span className="app-footer-note">
+            {business.name} es un negocio ficticio
+          </span>
           <Link href="/">Volver a la web</Link>
         </footer>
       </div>
@@ -385,6 +425,10 @@ export function Workspace() {
         description="Todo funciona con datos ficticios y se conserva al recargar."
       >
         <ol className="help-steps">
+          <li>
+            Pulsa «Enséñalo en su móvil»: el comerciante escanea el QR y
+            reserva desde su teléfono mientras mira la agenda aquí.
+          </li>
           <li>Abre Vista cliente y enseña el mensaje de WhatsApp.</li>
           <li>Reserva Fisioterapia en el primer hueco disponible.</li>
           <li>Vuelve a Vista negocio: la nueva cita aparece en la agenda.</li>
@@ -395,6 +439,36 @@ export function Workspace() {
         <div className="info-box">
           La fecha está fijada para enseñar siempre un día con actividad. Puedes
           recuperar los datos desde Configuración.
+        </div>
+      </Modal>
+      <Modal
+        open={phoneDemo}
+        onClose={() => setPhoneDemo(false)}
+        title="Que reserve desde su móvil"
+        description="Escanea el código con el móvil del comerciante. Su reserva aparecerá en esta agenda en unos segundos."
+      >
+        <div className="phone-demo">
+          {phoneQr ? (
+            <div
+              className="phone-demo-qr"
+              // SVG generado en nuestro servidor por la librería qrcode a partir de nuestra URL.
+              dangerouslySetInnerHTML={{ __html: phoneQr.svg }}
+            />
+          ) : (
+            <div className="phone-demo-qr" aria-busy="true" />
+          )}
+          <ol className="help-steps">
+            <li>Escanea el código con la cámara del móvil.</li>
+            <li>Reserva una cita o escribe por WhatsApp.</li>
+            <li>Cierra esta ventana y mira cómo aparece en la agenda de hoy.</li>
+          </ol>
+          {phoneQr && (
+            <div className="info-box">
+              <span className="phone-demo-url">{phoneQr.url}</span>
+              {phoneQr.lan &&
+                " · El móvil tiene que estar en la misma Wi-Fi que este ordenador."}
+            </div>
+          )}
         </div>
       </Modal>
       {toast && (
@@ -707,6 +781,7 @@ function PatientExperience({
   );
 }
 
+// Pantalla de elección: la demo tiene dos caras y se puede cambiar desde arriba.
 function DemoChooser({
   onPick,
 }: {
@@ -715,13 +790,13 @@ function DemoChooser({
   return (
     <div className="chooser">
       <header className="chooser-top">
-        <Link href="/" aria-label="ANA, volver a la web">
-          <AnaMark size={36} />
+        <Link href="/" aria-label="Volver a la web">
+          <Monograma className="chooser-mono" title="ΛИΛ" />
         </Link>
-        <span className="chooser-chip">Demo interactiva</span>
+        <Producto />
       </header>
       <main className="chooser-main">
-        <p className="chooser-kicker">Paso 2 · Pruébalo tú</p>
+        <p className="chooser-kicker">Paso 2 de 2 · Pruébalo tú</p>
         <h1>¿Cómo quieres verlo?</h1>
         <p className="chooser-lead">
           La demo tiene dos caras. Elige una: podrás cambiar a la otra cuando

@@ -132,7 +132,6 @@ export function Settings({
   return (
     <>
       <PageTitle
-        eyebrow="TU CLÍNICA, A TU MANERA"
         title="Configuración"
         description="Un espacio adaptable a cómo trabaja tu equipo."
         action={
@@ -244,7 +243,7 @@ export function Settings({
                   })
                 }
               >
-                <option value="#111113">Negro ANA</option>
+                <option value="#111113">Negro</option>
                 <option value="#245b50">Verde Armonía</option>
                 <option value="#365c77">Azul sereno</option>
                 <option value="#665074">Ciruela suave</option>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Demo · ANA",
+  title: "Demo",
 };
 export default function DemoLayout({
   children,
