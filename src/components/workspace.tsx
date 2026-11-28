@@ -13,7 +13,6 @@ import {
   Leaf,
   Settings2,
   ShieldCheck,
-  Sparkles,
   UsersRound,
 } from "lucide-react";
 import type {
@@ -28,6 +27,7 @@ import { BookingFlow, Confirmation } from "./booking-flow";
 import { Business, type FlashKind } from "./business";
 import { WhatsAppAgent } from "./whatsapp-agent";
 import { Badge, ErrorBox, Loading, Modal } from "./ui";
+import { Monograma, Producto, SelloCasa } from "./marca";
 export type Section = "today" | "agenda" | "clients" | "insights" | "settings";
 const navigation = [
   { id: "today", label: "Hoy", icon: House },
@@ -180,24 +180,35 @@ export function Workspace() {
   return (
     <div
       className={`app-shell ${view === "client" ? "client-shell" : ""}`}
-      style={{ "--brand": business.primaryColor } as React.CSSProperties}
+      // El color de la clínica solo en lo que ve su cliente; el panel lleva la marca común.
+      style={
+        view === "client"
+          ? ({ "--brand": business.primaryColor } as React.CSSProperties)
+          : undefined
+      }
     >
       {view === "business" && (
         <aside className="sidebar">
-          <Link
+          <Link className="sidebar-product" href="/demo" aria-label="Reservas, inicio">
+            <Producto sub="Panel del negocio" />
+          </Link>
+          <div
             className="brand"
-            href="/demo"
-            aria-label={`${business.name}, inicio`}
+            style={{ "--clinic": business.primaryColor } as React.CSSProperties}
           >
-            <div className="brand-symbol">
-              <Leaf size={24} />
-            </div>
+            <span className="clinic-dot" aria-hidden="true">
+              {business.name
+                .split(/\s+/)
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </span>
             <div>
               <strong>{business.name}</strong>
-              <small>GESTIÓN CON CALMA</small>
+              <small>Tu negocio</small>
             </div>
-          </Link>
-          <div className="workspace-label">TU ESPACIO DE TRABAJO</div>
+          </div>
           <nav aria-label="Navegación del negocio">
             {navigation.map((item) => (
               <button
@@ -212,13 +223,6 @@ export function Workspace() {
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <div className="sidebar-note">
-              <span className="sidebar-note-icon">
-                <Sparkles size={18} />
-              </span>
-              <strong>Más tiempo para las personas.</strong>
-              <p>Tu agenda se ocupa del resto.</p>
-            </div>
             <button
               className={
                 section === "settings"
@@ -241,6 +245,9 @@ export function Workspace() {
                 <small>Recepción</small>
               </div>
               <span className="online-dot" />
+            </div>
+            <div className="sidebar-seal">
+              <Monograma className="sello-mono" title="ΛИΛ" />
             </div>
           </div>
         </aside>
@@ -333,7 +340,7 @@ export function Workspace() {
         <footer className="app-footer">
           <Leaf size={12} />
           {business.name}
-          <span>Un poco más de calma, cada día.</span>
+          <SelloCasa />
         </footer>
       </div>
       <Modal

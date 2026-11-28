@@ -132,7 +132,6 @@ export function Settings({
   return (
     <>
       <PageTitle
-        eyebrow="TU CLÍNICA, A TU MANERA"
         title="Configuración"
         description="Un espacio adaptable a cómo trabaja tu equipo."
         action={
