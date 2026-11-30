@@ -20,7 +20,7 @@ test("reserva móvil → agenda en otro navegador → hueco ocupado", async ({
   );
   await panel.goto("/demo?vista=negocio");
   await expect(
-    panel.getByRole("heading", { name: "Buenos días, equipo" }),
+    panel.getByRole("heading", { name: "Hoy", exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await page.goto("/demo?vista=cliente");
   await openBookingForm(page);
@@ -51,9 +51,8 @@ test("reserva móvil → agenda en otro navegador → hueco ocupado", async ({
   await expect(
     page.getByRole("heading", { name: "¡Nos vemos pronto!" }),
   ).toBeVisible();
-  await expect(
-    panel.getByText("Alba Prueba Vertical", { exact: true }),
-  ).toBeVisible();
+  // La reserva entra por el canal del agente y el panel salta a «Hoy».
+  await expect(panel.locator(".just-in")).toContainText("Alba Prueba Vertical");
   const code = await page.locator(".ticket-top strong").innerText();
   await page.reload();
   await page

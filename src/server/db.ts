@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
 import type { State } from "@/domain/types";
-import { createSeed } from "@/domain/seed";
+import { createSeed, SEED_VERSION } from "@/domain/seed";
 import { DomainError } from "@/domain/operations";
 
 /** Sesión usada por los tests y scripts que no pasan una cookie. */
@@ -54,9 +54,25 @@ export class Store {
     if (++this.calls % 200 === 0) this.cleanup();
   }
   private row(sid: string) {
-    return this.db
+    const row = this.db
       .prepare("SELECT state, base_bookings FROM sessions WHERE sid = ?")
       .get(sid) as SessionRow | undefined;
+    if (!row) return row;
+    // Sesiones creadas con una versión anterior de los datos de ejemplo
+    // (sin conversaciones ni lista de espera): se regeneran.
+    const state = JSON.parse(row.state) as State;
+    if (state.meta.seedVersion === SEED_VERSION) return row;
+    const seed = createSeed(new Date(state.meta.now), state.meta.sector);
+    seed.meta.revision = state.meta.revision + 1;
+    seed.meta.onboarded = state.meta.onboarded;
+    if (state.meta.onboarded) seed.business.name = state.business.name;
+    const fresh = JSON.stringify(seed);
+    this.db
+      .prepare(
+        "UPDATE sessions SET state = ?, base_bookings = ? WHERE sid = ?",
+      )
+      .run(fresh, seed.bookings.length, sid);
+    return { state: fresh, base_bookings: seed.bookings.length };
   }
   private create(sid: string, ip: string, reference?: Date): State {
     const now = Date.now();

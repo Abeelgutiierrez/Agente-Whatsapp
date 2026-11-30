@@ -58,7 +58,7 @@ try {
   await desktop.getByLabel("Nombre del negocio").fill("Fisioterapia Núria");
   await desktop.screenshot({ path: "docs/screenshots/demo-inicio.png" });
   await desktop.getByRole("button", { name: "Crear mi demo" }).click();
-  await desktop.getByRole("heading", { name: "Buenos días, equipo" }).waitFor();
+  await desktop.getByRole("heading", { name: "Hoy", exact: true }).waitFor();
   const replies = desktop.getByRole("group", { name: "Respuestas rápidas" });
   await replies.getByRole("button", { name: "Reservar cita" }).click();
   for (let i = 0; i < 3; i++) await replies.getByRole("button").first().click();
@@ -68,19 +68,23 @@ try {
   await desktop.waitForTimeout(900);
   await desktop.screenshot({ path: "docs/screenshots/vista-doble.png" });
   await desktop.goto(`${origin}/demo?vista=negocio`);
-  await desktop.getByRole("heading", { name: "Buenos días, equipo" }).waitFor();
+  await desktop.getByRole("heading", { name: "Hoy", exact: true }).waitFor();
   await desktop.screenshot({ path: "docs/screenshots/hoy.png" });
-  await desktop
-    .getByRole("button", { name: "Cómo va el negocio", exact: true })
-    .click();
-  await desktop
-    .getByRole("heading", { name: "Lo que nos cuentan tus datos" })
-    .waitFor();
-  await desktop.evaluate(() => window.scrollTo(0, 0));
-  await desktop.screenshot({
-    path: "docs/screenshots/negocio.png",
-    fullPage: true,
-  });
+  // Una captura por sección del panel.
+  for (const [button, heading, file] of [
+    ["Conversaciones", "Conversaciones", "conversaciones"],
+    ["Agenda", "Agenda", "agenda"],
+    ["Clientes", "Clientes", "clientes"],
+    ["Informes", "Informes", "informes"],
+  ]) {
+    await desktop.getByRole("button", { name: button, exact: true }).click();
+    await desktop.getByRole("heading", { name: heading, exact: true }).waitFor();
+    await desktop.waitForTimeout(400);
+    await desktop.screenshot({
+      path: `docs/screenshots/${file}.png`,
+      fullPage: file === "informes",
+    });
+  }
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -99,6 +103,10 @@ try {
   await mobile.locator(".sheet").waitFor();
   await mobile.waitForTimeout(600);
   await mobile.screenshot({ path: "docs/screenshots/reserva-movil.png" });
+  await mobile.getByRole("button", { name: "Abrir el panel" }).click();
+  await mobile.getByRole("heading", { name: "Hoy", exact: true }).waitFor();
+  await mobile.waitForTimeout(600);
+  await mobile.screenshot({ path: "docs/screenshots/hoy-movil.png" });
   console.log(
     "Capturas guardadas en docs/screenshots. Solo contienen datos ficticios.",
   );

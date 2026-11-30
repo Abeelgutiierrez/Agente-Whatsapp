@@ -11,6 +11,8 @@ import {
   Columns2,
   House,
   LayoutDashboard,
+  MessagesSquare,
+  Plus,
   Settings2,
   ShieldCheck,
   Smartphone,
@@ -36,21 +38,35 @@ import { whatsappUrl } from "@/config/site";
 import { trackEvent } from "@/lib/track";
 import { AnaLogo, AnaMark } from "./brand";
 import { Badge, ErrorBox, Loading, Modal } from "./ui";
-export type Section = "today" | "agenda" | "clients" | "insights" | "settings";
+export type Section =
+  | "today"
+  | "agenda"
+  | "conversations"
+  | "clients"
+  | "insights"
+  | "settings";
 const navigation = [
   { id: "today", label: "Hoy", icon: House },
   { id: "agenda", label: "Agenda", icon: CalendarDays },
+  { id: "conversations", label: "Conversaciones", icon: MessagesSquare },
   { id: "clients", label: "Clientes", icon: UsersRound },
-  { id: "insights", label: "Cómo va el negocio", icon: ChartNoAxesCombined },
+  { id: "insights", label: "Informes", icon: ChartNoAxesCombined },
 ] as const;
 // Cuánto dura el resaltado de lo nuevo en la vista negocio.
 const FLASH_MS = 12000;
-type Snapshot = { bookings: Map<string, string>; clients: Set<string> };
+type Snapshot = {
+  bookings: Map<string, string>;
+  clients: Set<string>;
+  conversations: Map<string, number>;
+};
 const signature = (b: Booking) =>
   `${b.version}|${b.status}|${b.start}|${b.professionalId}`;
 const takeSnapshot = (s: State): Snapshot => ({
   bookings: new Map(s.bookings.map((b) => [b.id, signature(b)])),
   clients: new Set(s.clients.map((c) => c.id)),
+  conversations: new Map(
+    (s.conversations || []).map((c) => [c.id, c.messages.length]),
+  ),
 });
 type View = "dual" | "client" | "business";
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -88,7 +104,15 @@ export function Workspace() {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState("");
   const [newBooking, setNewBooking] = useState(false);
-  const [toast, setToast] = useState("");
+  const [toast, setToastState] = useState<{
+    text: string;
+    undo?: () => void;
+  } | null>(null);
+  const setToast = useCallback(
+    (text: string, undo?: () => void) =>
+      setToastState(text ? { text, undo } : null),
+    [],
+  );
   // Reservas de WhatsApp que han entrado mientras la demo está abierta.
   const [recentWhatsApp, setRecentWhatsApp] = useState<string[]>([]);
   // Elementos recién llegados o cambiados: se resaltan unos segundos.
@@ -122,6 +146,11 @@ export function Workspace() {
           }
           for (const c of data.clients)
             if (!before.clients.has(c.id)) changed[c.id] = "new";
+          for (const c of data.conversations) {
+            const old = before.conversations.get(c.id);
+            if (old === undefined) changed[c.id] = "new";
+            else if (old !== c.messages.length) changed[c.id] = "changed";
+          }
         }
         const ids = Object.keys(changed);
         if (ids.length) {
@@ -224,7 +253,7 @@ export function Workspace() {
   }, [withBusiness, refresh]);
   useEffect(() => {
     if (toast) {
-      const t = setTimeout(() => setToast(""), 7000);
+      const t = setTimeout(() => setToastState(null), 7000);
       return () => clearTimeout(t);
     }
   }, [toast]);
@@ -277,6 +306,9 @@ export function Workspace() {
       </>
     );
   const business = config.business;
+  const waiting = (state?.conversations || []).filter(
+    (c) => c.status === "escalada",
+  ).length;
   const businessPanel = (
     <>
       <ErrorBox error={error} />
@@ -350,8 +382,11 @@ export function Workspace() {
               <small>PANEL · ANA</small>
             </div>
           </Link>
-          <div className="workspace-label">TU ESPACIO DE TRABAJO</div>
-          <SectionNav section={section} onSection={setSection} />
+          <SectionNav
+            section={section}
+            onSection={setSection}
+            waiting={waiting}
+          />
           <div className="sidebar-bottom">
             <button
               className={
@@ -364,14 +399,6 @@ export function Workspace() {
               <Settings2 size={18} />
               Configuración
             </button>
-            <div className="profile">
-              <span className="avatar">A</span>
-              <div>
-                <strong>Equipo de recepción</strong>
-                <small>Recepción</small>
-              </div>
-              <span className="online-dot" />
-            </div>
           </div>
         </aside>
       )}
@@ -402,6 +429,15 @@ export function Workspace() {
             </Link>
           )}
           <div className="topbar-right">
+            {shown === "business" && (
+              <button
+                className={`icon-button topbar-settings${section === "settings" ? " active" : ""}`}
+                aria-label="Ajustes"
+                onClick={() => setSection("settings")}
+              >
+                <Settings2 size={19} />
+              </button>
+            )}
             <div
               className="view-switch"
               role="group"
@@ -481,6 +517,12 @@ export function Workspace() {
                       onClick={() => setSection(item.id as Section)}
                     >
                       {item.label}
+                      {item.id === "conversations" && waiting > 0 && (
+                        <span className="nav-badge">
+                          {waiting}
+                          <span className="sr-only"> esperan respuesta</span>
+                        </span>
+                      )}
                     </button>
                   ))}
                 </nav>
@@ -505,9 +547,9 @@ export function Workspace() {
             [
               ["today", "Hoy", House],
               ["agenda", "Agenda", CalendarDays],
+              ["conversations", "Chats", MessagesSquare],
               ["clients", "Clientes", UsersRound],
-              ["insights", "Negocio", ChartNoAxesCombined],
-              ["settings", "Ajustes", Settings2],
+              ["insights", "Informes", ChartNoAxesCombined],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -518,9 +560,24 @@ export function Workspace() {
             >
               <Icon size={20} aria-hidden />
               <span>{label}</span>
+              {id === "conversations" && waiting > 0 && (
+                <span className="nav-badge">
+                  {waiting}
+                  <span className="sr-only"> esperan respuesta</span>
+                </span>
+              )}
             </button>
           ))}
         </nav>
+      )}
+      {shown === "business" && state && section !== "settings" && (
+        <button
+          className="fab"
+          aria-label="Nueva cita"
+          onClick={() => setNewBooking(true)}
+        >
+          <Plus size={22} aria-hidden />
+        </button>
       )}
       <Modal
         open={newBooking}
@@ -635,7 +692,19 @@ export function Workspace() {
       {toast && (
         <div className="toast" role="status">
           <ShieldCheck size={18} />
-          {toast}
+          {toast.text}
+          {toast.undo && (
+            <button
+              className="toast-undo"
+              onClick={() => {
+                const undo = toast.undo!;
+                setToastState(null);
+                undo();
+              }}
+            >
+              Deshacer
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -644,9 +713,11 @@ export function Workspace() {
 function SectionNav({
   section,
   onSection,
+  waiting,
 }: {
   section: Section;
   onSection: (s: Section) => void;
+  waiting: number;
 }) {
   return (
     <nav aria-label="Navegación del negocio">
@@ -659,7 +730,12 @@ function SectionNav({
         >
           <item.icon size={19} />
           <span>{item.label}</span>
-          {item.id === "today" && <span className="nav-dot" />}
+          {item.id === "conversations" && waiting > 0 && (
+            <span className="nav-badge">
+              {waiting}
+              <span className="sr-only"> esperan respuesta</span>
+            </span>
+          )}
         </button>
       ))}
     </nav>

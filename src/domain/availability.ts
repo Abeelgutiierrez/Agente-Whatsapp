@@ -109,3 +109,36 @@ export function availability(
         : "El equipo no atiende este servicio este día.",
   };
 }
+/**
+ * Hueco elegido a mano por el negocio (clic en la agenda o arrastrar una cita):
+ * vale cualquier hora libre dentro del horario, aunque no caiga en el paso de
+ * reserva que ve el cliente.
+ */
+export function businessSlot(
+  state: State,
+  serviceId: string,
+  professionalId: string,
+  start: string,
+  existing?: Booking,
+): Slot | undefined {
+  const service = state.services.find((s) => s.id === serviceId && s.active);
+  const professional = state.professionals.find(
+    (p) => p.id === professionalId && p.active,
+  );
+  if (
+    !service ||
+    !professional ||
+    !state.assignments.some(
+      (a) => a.serviceId === serviceId && a.professionalId === professionalId,
+    ) ||
+    Date.parse(start) < Date.parse(state.meta.now)
+  )
+    return undefined;
+  const same = existing?.serviceId === serviceId;
+  const duration = same ? existing!.duration : service.duration;
+  const buffer = same ? existing!.bufferMinutes : state.business.bufferMinutes;
+  const end = plusMinutes(start, duration);
+  return slotIsFree(state, professionalId, start, end, buffer, existing?.id)
+    ? { start, end, professionalId }
+    : undefined;
+}

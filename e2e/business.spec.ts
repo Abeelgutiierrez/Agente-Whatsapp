@@ -12,10 +12,12 @@ test("acciones de agenda, cliente, mensajes, conclusiones y CSV", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/demo?vista=negocio");
   await expect(
-    page.getByRole("heading", { name: "Buenos días, equipo" }),
+    page.getByRole("heading", { name: "Hoy", exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await page.getByRole("button", { name: "Agenda", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Tu agenda" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Agenda", exact: true }),
+  ).toBeVisible();
   const state = await (await request.get("/api/business")).json();
   const b = state.bookings.find(
     (b: { status: string; start: string }) =>
@@ -56,11 +58,12 @@ test("acciones de agenda, cliente, mensajes, conclusiones y CSV", async ({
     .click();
   await expect(page.getByText("Ficha de cliente guardada.")).toBeVisible();
   await page.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Cómo va el negocio", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Informes", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Lo que nos cuentan tus datos" }),
+    page.getByRole("heading", { name: "El impacto del agente" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Qué puedes hacer ahora" }),
   ).toBeVisible();
   expect(await page.locator(".recommendation").count()).toBeGreaterThanOrEqual(
     3,

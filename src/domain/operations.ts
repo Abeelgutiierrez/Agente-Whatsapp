@@ -2,36 +2,12 @@ import { randomUUID, createHash } from "node:crypto";
 import { z } from "zod";
 import type { State, Booking, PublicBooking, Status, Client } from "./types";
 import { sectors, statuses } from "./types";
-import { SECTOR_PRESETS } from "./sectors";
-import { availability, slotIsFree } from "./availability";
+import { createSeed } from "./seed";
+import { recordConversation, transcriptSchema } from "./conversations";
+import { availability, businessSlot, slotIsFree } from "./availability";
 import { dateLabel, dayKey, timeLabel } from "./time";
-export class DomainError extends Error {
-  constructor(
-    message: string,
-    public status = 400,
-  ) {
-    super(message);
-  }
-}
-export const normalizePhone = (value: string) => {
-  const digits = value.replace(/\D/g, "");
-  return digits.length === 9 ? `+34${digits}` : `+${digits.replace(/^00/, "")}`;
-};
-// Texto libre saneado: sin caracteres de control ni < >, y con longitud máxima.
-const strip = (value: string) =>
-  value.replace(/[\u0000-\u0008\u000b-\u001f\u007f<>]/g, "");
-/** Una línea: colapsa espacios y saltos. */
-export const line = (max: number, min = 0, message?: string) =>
-  z
-    .string()
-    .transform((v) => strip(v).replace(/\s+/g, " ").trim())
-    .pipe(z.string().min(min, message).max(max, `Máximo ${max} caracteres.`));
-/** Texto de varias líneas (notas, mensajes). */
-export const paragraph = (max: number, min = 0) =>
-  z
-    .string()
-    .transform((v) => strip(v).trim())
-    .pipe(z.string().min(min).max(max, `Máximo ${max} caracteres.`));
+import { DomainError, line, normalizePhone, paragraph } from "./text";
+export { DomainError, line, normalizePhone, paragraph };
 const phoneSchema = z
   .string()
   .trim()
@@ -68,6 +44,8 @@ const bookingInput = z.object({
     .enum(["WhatsApp", "teléfono", "presencial", "web"])
     .default("WhatsApp"),
   status: z.enum(["confirmada", "pendiente"]).default("confirmada"),
+  /** Conversación del chat de WhatsApp que ha dado lugar a la reserva. */
+  transcript: transcriptSchema.optional(),
 });
 export function event(
   state: State,
@@ -98,7 +76,13 @@ export function createBooking(
     if (!["WhatsApp", "web"].includes(input.source)) input.source = "WhatsApp";
   }
   const fingerprint = createHash("sha256")
-    .update(JSON.stringify({ ...input, operationKey: undefined }))
+    .update(
+      JSON.stringify({
+        ...input,
+        operationKey: undefined,
+        transcript: undefined,
+      }),
+    )
     .digest("hex");
   const prior = state.operations.find((o) => o.id === input.operationKey);
   if (prior) {
@@ -115,7 +99,10 @@ export function createBooking(
     input.serviceId,
     dayKey(start),
     input.professionalId,
-  ).slots.find((s) => s.start === start);
+  ).slots.find((s) => s.start === start) ??
+    (actor !== "Cliente"
+      ? businessSlot(state, input.serviceId, input.professionalId, start)
+      : undefined);
   if (!slot)
     throw new DomainError(
       "Ese hueco acaba de dejar de estar disponible. Tus datos siguen aquí; elige otra hora.",
@@ -170,7 +157,22 @@ export function createBooking(
     bookingId: booking.id,
     fingerprint,
   });
-  event(state, booking, "Reserva creada", actor, "", booking.status);
+  event(
+    state,
+    booking,
+    "Reserva creada",
+    input.transcript ? "Agente de WhatsApp" : actor,
+    "",
+    booking.status,
+  );
+  if (input.transcript?.length)
+    recordConversation(state, {
+      clientId: client.id,
+      bookingId: booking.id,
+      status: "reservada",
+      transcript: input.transcript,
+      closing: `¡Hecho! ✅ Tu cita de ${booking.serviceName} está confirmada para el ${dateLabel(booking.start, "EEEE d")} a las ${timeLabel(booking.start)}. Localizador: ${booking.code}.`,
+    });
   return booking;
 }
 export const changeSchema = z.object({
@@ -229,7 +231,10 @@ export function changeBooking(
       professionalId,
       booking.id,
       booking,
-    ).slots.find((s) => s.start === start);
+    ).slots.find((s) => s.start === start) ??
+      (!isCustomer
+        ? businessSlot(state, serviceId, professionalId, start, booking)
+        : undefined);
     if (!slot)
       throw new DomainError(
         "La nueva hora no está disponible. La cita original sigue reservada.",
@@ -575,7 +580,11 @@ export function simulateMessage(state: State, raw: unknown) {
   return message;
 }
 
-/** Adapta la demo al negocio del visitante: nombre, servicios, precios y roles. */
+/**
+ * Adapta la demo al negocio del visitante: vuelve a generar los datos de
+ * ejemplo (servicios, precios, roles y conversaciones) para su sector y con su
+ * nombre. Las citas mantienen sus días y horas.
+ */
 export function personalize(state: State, raw: unknown) {
   const input = z
     .object({
@@ -583,27 +592,12 @@ export function personalize(state: State, raw: unknown) {
       sector: z.enum(sectors).default("clinica"),
     })
     .parse(raw);
-  const preset = SECTOR_PRESETS[input.sector];
-  if (input.name) state.business.name = input.name;
-  state.business.tagline = preset.tagline;
-  state.business.version++;
-  for (const service of state.services) {
-    const p = preset.services[service.id as keyof typeof preset.services];
-    if (p) Object.assign(service, p);
-  }
-  for (const booking of state.bookings) {
-    const p =
-      preset.services[booking.serviceId as keyof typeof preset.services];
-    if (p) {
-      booking.serviceName = p.name;
-      booking.price = p.price;
-    }
-  }
-  for (const pro of state.professionals) {
-    const role = preset.roles[pro.id as keyof typeof preset.roles];
-    if (role) pro.role = role;
-  }
+  const fresh = createSeed(new Date(state.meta.now), input.sector, input.name);
+  const revision = state.meta.revision;
+  const version = state.business.version;
+  Object.assign(state, fresh);
+  state.meta.revision = revision;
+  state.business.version = version + 1;
   state.meta.onboarded = true;
-  state.meta.sector = input.sector;
   return { business: state.business, meta: state.meta };
 }

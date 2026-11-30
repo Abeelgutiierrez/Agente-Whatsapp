@@ -125,4 +125,5 @@ test("desde una landing de sector, la demo llega con el sector elegido", async (
   await page.getByRole("button", { name: "Solo negocio", exact: true }).click();
   await page.getByRole("button", { name: "Agenda", exact: true }).click();
   await expect(page.locator(".cal").first()).toContainText(/Pre-ITV|Cambio/);
+
 });

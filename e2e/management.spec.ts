@@ -28,9 +28,13 @@ test("recepción crea, cambia servicio y profesional, y cancela una cita", async
   const original = state.bookings.find(
     (b: { clientId: string }) => b.clientId === c.id,
   );
+  // Desde la ficha del cliente (panel lateral) se abre su cita.
+  await page.getByRole("button", { name: "Clientes", exact: true }).click();
   await page
-    .getByRole("button", { name: /Abrir cita de Reserva Recepción Prueba/ })
+    .getByRole("button", { name: /Reserva Recepción Prueba/ })
+    .first()
     .click();
+  await page.locator(".drawer .timeline-row").first().click();
   await page.getByRole("button", { name: "Reprogramar", exact: true }).click();
   await page.getByRole("button", { name: "Cambiar", exact: true }).click();
   await page.getByRole("button", { name: /Osteopatía Una atención/ }).click();

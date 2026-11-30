@@ -13,6 +13,14 @@ import {
   personalize,
   DomainError,
 } from "@/domain/operations";
+import {
+  broadcast,
+  conversationAction,
+  escalate,
+  manageTranscript,
+  notifyWaitlist,
+  recordConversation,
+} from "@/domain/conversations";
 import { dayKey, nextDay } from "@/domain/time";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -122,6 +130,12 @@ export async function POST(
         mutate((state) => publicBooking(state, createBooking(state, body))),
         201,
       );
+    // «Hablar con una persona» desde el chat: conversación escalada.
+    if (path === "conversations")
+      return json(
+        mutate((state) => ({ id: escalate(state, body).id })),
+        201,
+      );
     if (path === "manage") {
       const credentials = z
         .object({
@@ -146,20 +160,26 @@ export async function POST(
             credentials.code,
             credentials.phone,
           );
-          return publicBooking(
+          const changed = changeBooking(
             state,
-            changeBooking(
-              state,
-              {
-                ...body.change,
-                id: original.id,
-                ...(credentials.action === "cancel"
-                  ? { status: "cancelada" }
-                  : {}),
-              },
-              "Cliente",
-            ),
+            {
+              ...body.change,
+              id: original.id,
+              ...(credentials.action === "cancel"
+                ? { status: "cancelada" }
+                : {}),
+            },
+            "Cliente",
           );
+          const kind =
+            credentials.action === "cancel" ? "cancelacion" : "cambio";
+          recordConversation(state, {
+            clientId: changed.clientId,
+            bookingId: changed.id,
+            status: kind,
+            transcript: manageTranscript(kind, changed.code, changed.start),
+          });
+          return publicBooking(state, changed);
         }),
       );
     }
@@ -182,6 +202,11 @@ export async function POST(
             return personalize(state, body.data);
           if (body.action === "message")
             return simulateMessage(state, body.data);
+          if (body.action === "conversation")
+            return conversationAction(state, body.data);
+          if (body.action === "broadcast") return broadcast(state, body.data);
+          if (body.action === "waitlist")
+            return notifyWaitlist(state, body.data);
           throw new DomainError("Esta acción no está disponible.");
         }),
       );

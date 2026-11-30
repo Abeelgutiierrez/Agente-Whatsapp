@@ -38,7 +38,7 @@ const tabs = [
   ["business", "Tu negocio"],
   ["services", "Servicios"],
   ["team", "Equipo"],
-  ["hours", "Horarios"],
+  ["hours", "Equipo y horarios"],
   ["blocks", "Bloqueos"],
   ["rules", "Reservas"],
   ["messages", "Mensajes"],
@@ -132,9 +132,7 @@ export function Settings({
   return (
     <>
       <PageTitle
-        eyebrow="TU NEGOCIO, A TU MANERA"
         title="Configuración"
-        description="Un espacio adaptable a cómo trabaja tu equipo."
         action={
           <button
             className="button primary"
@@ -173,7 +171,7 @@ export function Settings({
             <div className="settings-section-title">
               <Leaf size={22} />
               <div>
-                <h2>La identidad de tu negocio</h2>
+                <h2>Tu negocio</h2>
                 <p>Estos datos aparecen en la reserva y en los mensajes.</p>
               </div>
             </div>
@@ -401,7 +399,7 @@ export function Settings({
             <div className="settings-section-title">
               <UsersRound size={22} />
               <div>
-                <h2>Las personas de tu equipo</h2>
+                <h2>Equipo</h2>
                 <p>Asigna qué servicios realiza cada profesional.</p>
               </div>
             </div>
@@ -520,10 +518,15 @@ export function Settings({
             <div className="settings-section-title">
               <Clock3 size={22} />
               <div>
-                <h2>Horarios habituales</h2>
-                <p>Los descansos entre tramos no se ofrecen para reservar.</p>
+                <h2>Equipo y horarios</h2>
+                <p>Toca una fila para editar el horario de esa persona.</p>
               </div>
             </div>
+            <WeekGrid
+              draft={draft}
+              selected={professional}
+              onSelect={setProfessional}
+            />
             <label className="field">
               Profesional
               <select
@@ -750,7 +753,7 @@ export function Settings({
             <div className="settings-section-title">
               <Settings2 size={22} />
               <div>
-                <h2>Reglas que cuidan tu agenda</h2>
+                <h2>Reglas de reserva</h2>
                 <p>
                   Se aplican tanto a las reservas online como a las que crea
                   recepción.
@@ -829,7 +832,7 @@ export function Settings({
             <div className="settings-section-title">
               <MessageCircle size={22} />
               <div>
-                <h2>Mensajes con tu voz</h2>
+                <h2>Mensajes</h2>
                 <p>
                   Vistas previas de confirmación y recordatorio. No hay envíos
                   automáticos.
@@ -941,5 +944,92 @@ export function Settings({
         </div>
       </Modal>
     </>
+  );
+}
+
+const DAYS: [number, string][] = [
+  [1, "Lun"],
+  [2, "Mar"],
+  [3, "Mié"],
+  [4, "Jue"],
+  [5, "Vie"],
+  [6, "Sáb"],
+  [0, "Dom"],
+];
+const minutesOf = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+};
+/** Rejilla semanal: filas = profesionales, columnas = días, bloques = horario. */
+function WeekGrid({
+  draft,
+  selected,
+  onSelect,
+}: {
+  draft: ConfigDraft;
+  selected: string;
+  onSelect: (id: string) => void;
+}) {
+  const all = draft.schedules.flatMap((s) => [
+    minutesOf(s.startTime),
+    minutesOf(s.endTime),
+  ]);
+  const from = Math.floor(Math.min(480, ...all) / 60) * 60;
+  const to = Math.ceil(Math.max(1260, ...all) / 60) * 60;
+  const pct = (m: number) => ((m - from) / (to - from)) * 100;
+  return (
+    <div className="week-grid" role="group" aria-label="Horario semanal del equipo">
+      <div className="week-grid-row week-grid-head" aria-hidden>
+        <span>Profesional</span>
+        {DAYS.map(([d, label]) => (
+          <span key={d}>{label}</span>
+        ))}
+      </div>
+      {draft.professionals.map((p) => {
+        const hours = (weekday: number) =>
+          draft.schedules
+            .filter((s) => s.professionalId === p.id && s.weekday === weekday)
+            .sort((a, b) => a.startTime.localeCompare(b.startTime));
+        return (
+          <button
+            key={p.id}
+            className={`week-grid-row${selected === p.id ? " selected" : ""}`}
+            aria-pressed={selected === p.id}
+            aria-label={`${p.name}: ${DAYS.map(([d, label]) => `${label} ${hours(d).map((s) => `${s.startTime}–${s.endTime}`).join(" y ") || "libre"}`).join("; ")}. Editar su horario`}
+            onClick={() => onSelect(p.id)}
+          >
+            <span className="week-grid-name" aria-hidden>
+              <i style={{ background: p.color }} />
+              {p.name}
+              {!p.active && <small> · inactivo</small>}
+            </span>
+            {DAYS.map(([d]) => {
+              const list = hours(d);
+              return (
+                <span key={d} className="week-grid-cell" aria-hidden>
+                  {list.map((s) => (
+                    <i
+                      key={s.id}
+                      className="week-grid-block"
+                      style={{
+                        background: p.color,
+                        left: `${pct(minutesOf(s.startTime))}%`,
+                        width: `${pct(minutesOf(s.endTime)) - pct(minutesOf(s.startTime))}%`,
+                      }}
+                      title={`${s.startTime}–${s.endTime}`}
+                    />
+                  ))}
+                  <small>
+                    {list.length
+                      ? `${list[0].startTime.replace(":00", "")}–${list.at(-1)!.endTime.replace(":00", "")}`
+                      : "—"}
+                  </small>
+                </span>
+              );
+            })}
+          </button>
+        );
+      })}
+    </div>
   );
 }

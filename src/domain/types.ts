@@ -111,6 +111,43 @@ export interface Operation {
   bookingId: string;
   fingerprint: string;
 }
+export const conversationStatuses = [
+  "reservada",
+  "cambio",
+  "cancelacion",
+  "consulta",
+  "escalada",
+  "resuelta",
+] as const;
+export type ConversationStatus = (typeof conversationStatuses)[number];
+export interface ConversationMessage {
+  from: "cliente" | "agente" | "negocio";
+  text: string;
+  at: string;
+}
+export interface Conversation {
+  id: string;
+  clientId: string;
+  bookingId?: string;
+  status: ConversationStatus;
+  startedAt: string;
+  updatedAt: string;
+  /** Empezó fuera del horario de apertura. */
+  outsideHours: boolean;
+  /** El negocio ha tomado el control de la conversación. */
+  takenOver: boolean;
+  /** Pasó alguna vez por una persona (aunque ahora esté resuelta). */
+  escalated?: boolean;
+  messages: ConversationMessage[];
+}
+export interface WaitlistEntry {
+  id: string;
+  clientId: string;
+  serviceId: string;
+  createdAt: string;
+  /** Último aviso simulado enviado (hueco liberado). */
+  notifiedAt?: string;
+}
 export const sectors = ["clinica", "taller", "peluqueria", "otro"] as const;
 export type Sector = (typeof sectors)[number];
 export interface Meta {
@@ -120,6 +157,8 @@ export interface Meta {
   /** El visitante ya ha elegido nombre y sector (o el negocio de prueba). */
   onboarded?: boolean;
   sector?: Sector;
+  /** Versión del seed: si cambia, las sesiones antiguas se regeneran. */
+  seedVersion?: number;
 }
 export interface State {
   business: Business;
@@ -134,6 +173,8 @@ export interface State {
   events: BookingEvent[];
   messages: Message[];
   operations: Operation[];
+  conversations: Conversation[];
+  waitlist: WaitlistEntry[];
 }
 export interface Slot {
   start: string;

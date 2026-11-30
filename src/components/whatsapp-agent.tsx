@@ -117,6 +117,10 @@ export function WhatsAppAgent({
   const [operationKey, setOperationKey] = useState(uid);
   const [menuOpen, setMenuOpen] = useState(false);
   const started = useRef(false);
+  // Copia de la conversación para mandarla al servidor con la operación.
+  const log = useRef<Msg[]>([]);
+  // En WhatsApp el negocio ve el número y el nombre del perfil desde el primer mensaje.
+  const identity = useRef<{ name: string; phone: string } | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const counter = useRef(1);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -131,7 +135,29 @@ export function WhatsAppAgent({
   }, []);
 
   function push(from: Msg["from"], body: string) {
-    setMessages((m) => [...m, { id: counter.current++, from, text: body }]);
+    const msg = { id: counter.current++, from, text: body };
+    log.current.push(msg);
+    setMessages((m) => [...m, msg]);
+  }
+  const transcript = (extra: Msg[] = []) =>
+    [...messages.slice(0, 1), ...log.current, ...extra]
+      .filter((m, i, all) => all.findIndex((x) => x.id === m.id) === i)
+      .map((m) => ({
+        from: m.from === "user" ? ("cliente" as const) : ("agente" as const),
+        text: m.text,
+      }));
+  // «Hablar con una persona»: el negocio recibe la conversación para responder.
+  function escalate(text: string) {
+    identity.current ??= demoCustomer();
+    const who =
+      draft.name && draft.phone
+        ? { name: draft.name, phone: draft.phone }
+        : identity.current;
+    api("conversations", {
+      ...who,
+      transcript: transcript([{ id: -1, from: "bot", text }]),
+    }).catch(() => {});
+    log.current = [];
   }
   // El asistente "escribe" cada mensaje con una pequeña pausa.
   function say(lines: string[], next: Step, options: Reply[] = []) {
@@ -306,7 +332,9 @@ export function WhatsAppAgent({
         },
         customerNote: "",
         source: "WhatsApp",
+        transcript: transcript(),
       });
+      log.current = [];
       setBooking(result);
       trackEvent("demo-reserva-completada");
       onProgress?.(2);
@@ -428,13 +456,9 @@ export function WhatsAppAgent({
           value === "humano" ||
           /humano|persona|alguien|hablar|llamar|equipo/.test(t)
         ) {
-          say(
-            [
-              `Te paso con el equipo de ${business.name} 🤝 Mientras, aquí tienes nuestros datos.`,
-            ],
-            step,
-            step === "done" ? replies : menu,
-          );
+          const handoff = `Te paso con el equipo de ${business.name} 🤝 Te escribirán por aquí en cuanto puedan. Mientras, aquí tienes nuestros datos.`;
+          escalate(handoff);
+          say([handoff], step, step === "done" ? replies : menu);
           timers.current.push(setTimeout(onContact, TYPING_MS + 300));
           return;
         }
@@ -486,7 +510,9 @@ export function WhatsAppAgent({
       }
       case "service": {
         if (value === "humano") {
-          say([`Te paso con el equipo de ${business.name} 🤝`], "menu", menu);
+          const handoff = `Te paso con el equipo de ${business.name} 🤝 Te escribirán por aquí en cuanto puedan.`;
+          escalate(handoff);
+          say([handoff], "menu", menu);
           timers.current.push(setTimeout(onContact, TYPING_MS + 300));
           return;
         }

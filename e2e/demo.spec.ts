@@ -27,10 +27,11 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
   const log = page.getByRole("log", { name: "Conversación" });
   await expect(log).toContainText("Soy el asistente de Peluquería Prueba");
   await expect(
-    page.getByRole("heading", { name: "Buenos días, equipo" }),
+    page.getByRole("heading", { name: "Hoy", exact: true }),
   ).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".agent-counters")).toContainText(
-    "Reservas sin coger el teléfono: 0",
+  const agent = page.locator(".agent-today");
+  await expect(agent).toContainText(
+    "Hoy el agente ha atendido 4 conversaciones y ha reservado 2 citas",
   );
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
@@ -71,8 +72,8 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
   await expect(page.locator(".push")).toContainText(
     "Nueva reserva por WhatsApp",
   );
-  await expect(page.locator(".agent-counters")).toContainText(
-    "Reservas sin coger el teléfono: 1",
+  await expect(agent).toContainText(
+    "Hoy el agente ha atendido 5 conversaciones y ha reservado 3 citas",
   );
   const coach = page.getByRole("dialog", {
     name: "Una reserva hecha por el agente",
@@ -93,7 +94,119 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
   await cta.getByRole("button", { name: "Seguir probando" }).click();
   await expect(cta).toHaveCount(0);
   await page.getByRole("button", { name: "Clientes", exact: true }).click();
-  await expect(page.locator(".client-card .new-tag").first()).toBeVisible();
+  await expect(page.locator(".client-table tbody tr").first()).toContainText(
+    "Nuevo",
+  );
+  // La conversación de la reserva aparece la primera, con su transcripción.
+  await page
+    .getByRole("button", { name: /^Conversaciones/ })
+    .first()
+    .click();
+  await expect(page.locator(".inbox-item").first()).toContainText("Reservada");
+  await expect(page.getByRole("log", { name: "Transcripción" })).toContainText(
+    "Repasamos tu cita",
+  );
+});
+
+test("Conversaciones: responder yo y marcar como resuelta", async ({
+  page,
+  request,
+}) => {
+  await request.post("/api/admin", {
+    data: { action: "reset", confirmation: "RESTABLECER" },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo?vista=negocio");
+  await expect(
+    page.getByRole("navigation", { name: "Navegación del negocio" }),
+  ).toContainText("1");
+  // Desde «Necesita tu atención» se abre la escalada.
+  await page.getByRole("button", { name: "Responder", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Conversaciones", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".conv-summary")).toContainText(
+    "Necesita a una persona",
+  );
+  await page.getByRole("button", { name: "Responder yo" }).click();
+  await page.getByLabel("Tu respuesta").fill("Hola, te llamo en cinco minutos");
+  await page.getByRole("button", { name: "Enviar respuesta" }).click();
+  await expect(page.getByRole("log", { name: "Transcripción" })).toContainText(
+    "te llamo en cinco minutos",
+  );
+  await expect(
+    page.getByRole("button", { name: "Devolver al agente" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Marcar como resuelta" }).click();
+  await expect(page.locator(".conv-summary")).toContainText("Resuelta");
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(
+    axe.violations.map((v) => ({ id: v.id, n: v.nodes.map((x) => x.target) })),
+  ).toEqual([]);
+});
+
+test("agenda: clic en un hueco crea y arrastrar mueve con confirmación", async ({
+  page,
+  request,
+}) => {
+  await request.post("/api/admin", {
+    data: { action: "reset", confirmation: "RESTABLECER" },
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/demo?vista=negocio");
+  await page.getByRole("button", { name: "Agenda", exact: true }).click();
+  // Laura tiene la tarde libre: clic a las 16:00 en su columna.
+  const body = page.locator(".cal-body");
+  const box = (await body.boundingBox())!;
+  const laura = page.locator(".cal-col").first();
+  const col = (await laura.boundingBox())!;
+  const hours = await page.locator(".cal-hours span").allInnerTexts();
+  const first = Number(hours[0].slice(0, 2));
+  const span = hours.length * 60;
+  const y = (h: number, m = 0) =>
+    box.y + ((h * 60 + m - first * 60) / span) * box.height + 2;
+  await page.mouse.click(col.x + col.width / 2, y(16));
+  const dialog = page.getByRole("dialog", { name: "Nueva cita" });
+  await expect(dialog).toContainText("a las 16:00");
+  await dialog.getByLabel("Nombre del cliente").fill("Hueco Prueba");
+  await dialog.getByRole("textbox", { name: "Teléfono" }).fill("600000123");
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Guardar cita" }).click();
+  await expect(page.getByText("Cita guardada en la agenda.")).toBeVisible();
+  const event = page.getByRole("button", { name: /Abrir cita de Hueco Prueba a las 16:00/ });
+  await expect(event).toBeVisible();
+  // Arrastrar 1 h 15 min hacia abajo → 17:15, con confirmación.
+  const e = (await event.boundingBox())!;
+  await page.mouse.move(e.x + 20, e.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(e.x + 20, e.y + 30, { steps: 4 });
+  await page.mouse.move(e.x + 20, e.y + 8 + (y(17, 15) - y(16)), { steps: 6 });
+  await page.mouse.up();
+  const confirm = page.getByRole("dialog", { name: "¿Mover esta cita?" });
+  await expect(confirm).toContainText("17:15 con Laura");
+  await confirm.getByRole("button", { name: "Sí, mover" }).click();
+  await expect(
+    page.getByRole("button", { name: /Abrir cita de Hueco Prueba a las 17:15/ }),
+  ).toBeVisible();
+  // Conflicto: mover encima de otra cita devuelve el error y no cambia nada.
+  const state = await (await request.get("/api/business")).json();
+  const mine = state.bookings.find((b: { start: string; status: string }) =>
+    b.start.includes("T16:15") || b.start.includes("T17:15"),
+  );
+  const busy = state.bookings.find(
+    (b: { professionalId: string; status: string; start: string; id: string }) =>
+      b.professionalId === "laura" &&
+      b.status === "confirmada" &&
+      b.id !== mine.id &&
+      b.start.slice(0, 10) === state.meta.now.slice(0, 10),
+  );
+  const r = await request.post("/api/admin", {
+    data: { action: "change", data: { id: mine.id, version: mine.version, start: busy.start } },
+  });
+  expect(r.status()).toBe(409);
+  await expect(page.locator(".cal-legend")).toContainText("Reservada por el agente");
 });
 
 test("cada visitante tiene su propia demo", async ({ browser }) => {
@@ -163,20 +276,25 @@ test("panel en móvil: barra inferior, agenda en lista y accesible", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo?vista=negocio");
   await expect(
-    page.getByRole("heading", { name: "Buenos días, equipo" }),
+    page.getByRole("heading", { name: "Hoy", exact: true }),
   ).toBeVisible({ timeout: 30000 });
   const tabs = page.getByRole("navigation", { name: "Secciones del panel" });
   await expect(tabs).toBeVisible();
   await expect(page.locator(".sidebar")).toBeHidden();
   for (const [tab, heading] of [
-    ["Agenda", "Tu agenda"],
-    ["Clientes", "Tus clientes"],
-    ["Negocio", "Cómo va el negocio"],
+    ["Agenda", "Agenda"],
+    ["Chats", "Conversaciones"],
+    ["Clientes", "Clientes"],
+    ["Informes", "Informes"],
     ["Ajustes", "Configuración"],
-    ["Hoy", "Buenos días, equipo"],
+    ["Hoy", "Hoy"],
   ]) {
-    await tabs.getByRole("button", { name: tab }).click();
-    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    if (tab === "Ajustes")
+      await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+    else await tabs.getByRole("button", { name: tab }).click();
+    await expect(
+      page.getByRole("heading", { name: heading, exact: true }),
+    ).toBeVisible();
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
@@ -189,11 +307,22 @@ test("panel en móvil: barra inferior, agenda en lista y accesible", async ({
       tab,
     ).toEqual([]);
   }
+  await expect(page.getByRole("button", { name: "Nueva cita" })).toBeVisible();
   await tabs.getByRole("button", { name: "Agenda" }).click();
-  await expect(page.locator(".agenda-row").first()).toBeVisible();
+  await expect(page.locator(".agenda-hour").first()).toBeVisible();
   await expect(page.locator(".cal")).toHaveCount(0);
-  await page.getByRole("button", { name: "Semana", exact: true }).click();
-  await expect(page.locator(".agenda-list-head").first()).toBeVisible();
   await page.locator(".agenda-row").first().click();
   await expect(page.getByRole("dialog")).toContainText("Detalle de la cita");
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+  // Conversaciones en móvil: lista y detalle apilado con botón atrás.
+  await tabs.getByRole("button", { name: "Chats" }).click();
+  await page.locator(".inbox-item").first().click();
+  await expect(page.getByRole("log", { name: "Transcripción" })).toBeVisible();
+  await page.getByRole("button", { name: "Conversaciones", exact: true }).click();
+  await expect(page.locator(".inbox-item").first()).toBeVisible();
+  // Ficha de cliente a pantalla completa.
+  await tabs.getByRole("button", { name: "Clientes" }).click();
+  await page.locator(".client-name-button").first().click();
+  await expect(page.locator(".drawer")).toBeVisible();
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
 });

@@ -10,7 +10,7 @@ test("contraste, etiquetas y adaptación en cliente y negocio", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/demo?vista=negocio");
   await expect(
-    page.getByRole("heading", { name: "Buenos días, equipo" }),
+    page.getByRole("heading", { name: "Hoy", exact: true }),
   ).toBeVisible({ timeout: 30000 });
   const desktop = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
@@ -33,8 +33,9 @@ test("contraste, etiquetas y adaptación en cliente y negocio", async ({
   });
   for (const section of [
     "Agenda",
+    "Conversaciones",
     "Clientes",
-    "Cómo va el negocio",
+    "Informes",
     "Configuración",
   ]) {
     await page.getByRole("button", { name: section, exact: true }).click();

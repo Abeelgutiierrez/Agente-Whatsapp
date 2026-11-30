@@ -18,13 +18,19 @@ Al entrar en `/demo`, el visitante escribe el nombre de su negocio y elige el se
 
 ![Vista doble: el cliente reserva por WhatsApp y la cita llega al panel](docs/screenshots/vista-doble.png)
 
-![Centro de trabajo diario](docs/screenshots/hoy.png)
+![Hoy: el agente trabajando, lo que necesita atención y la línea del día](docs/screenshots/hoy.png)
+
+![Conversaciones del agente con su transcripción](docs/screenshots/conversaciones.png)
+
+![Agenda: clic en un hueco para crear, arrastrar para mover](docs/screenshots/agenda.png)
+
+![Clientes por segmentos y reactivación](docs/screenshots/clientes.png)
 
 | WhatsApp simulado en el móvil                                 | Reserva hecha: aviso de lo que le llega al negocio                 |
 | ------------------------------------------------------------- | ------------------------------------------------------------------ |
 | ![Mensaje de bienvenida](docs/screenshots/whatsapp-movil.png) | ![Hoja inferior tras reservar](docs/screenshots/reserva-movil.png) |
 
-![Conclusiones basadas en la agenda](docs/screenshots/negocio.png)
+![Informes: impacto del agente, tendencia, mapa de calor y recomendaciones](docs/screenshots/informes.png)
 
 ## Tecnologías y funciones incluidas
 
@@ -132,7 +138,11 @@ Usa un nombre inventado y el teléfono `000 987 654`. Los contactos semilla usan
 
 ## Estructura
 
-- `src/components`: interfaces de cliente y negocio.
+- `src/components`: interfaces de cliente y negocio. El panel está en `src/components/business/` (`index.tsx` con la estructura y los diálogos; `today`, `conversations`, `agenda`, `clients`, `insights`, `details` y `shared`).
+- `src/domain/conversations.ts`: conversaciones del agente (transcripción, escaladas, respuestas del negocio), lista de espera y envíos simulados.
+- `src/domain/insights.ts`: `agentImpact` (conversaciones, reservas, €, % fuera de horario, llamadas y minutos ahorrados, con variación), segmentos de clientes, tendencia, mapa de calor, desglose por profesional y recomendaciones con acción.
+- `src/domain/seed.ts`: datos de ejemplo con historia (18 semanas al alza, el agente pasa de ≈ 20 % a ≈ 60 % de las reservas, ≈ 38 % fuera de horario, clientes en riesgo, una escalada hoy y lista de espera). Admite sector (`createSeed(fecha, sector, nombre)`).
+- `src/config/demo.ts`: `MINUTES_PER_CALL` (minutos de recepción que ahorra cada conversación resuelta por el agente; 4 por defecto).
 - `src/domain`: modelo, reglas, semillas, cálculos y presentación de datos.
 - `src/server`: SQLite y migración inicial versionada.
 - `src/app/api`: API local con validación y respuestas públicas sin notas internas.

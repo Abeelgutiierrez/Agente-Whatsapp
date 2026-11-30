@@ -17,7 +17,7 @@ test("conversación de WhatsApp → reserva → aviso en la vista negocio", asyn
   panel.on("pageerror", (e) => errors.push(e.message));
   await panel.goto("/demo?vista=negocio");
   await expect(
-    panel.getByRole("heading", { name: "Buenos días, equipo" }),
+    panel.getByRole("heading", { name: "Hoy", exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await page.goto("/demo?vista=cliente");
   const chat = page.getByRole("log", { name: "Conversación" });
@@ -49,9 +49,19 @@ test("conversación de WhatsApp → reserva → aviso en la vista negocio", asyn
     { timeout: 15000 },
   );
   await expect(panel.locator(".push")).toContainText("Bruno Prueba WhatsApp");
-  await expect(panel.locator(".whatsapp-item")).toContainText(
+  await expect(panel.locator(".just-in")).toContainText(
     "Bruno Prueba WhatsApp",
   );
+  // La conversación completa llega a Conversaciones, la primera y enlazada a la cita.
+  await panel.getByRole("button", { name: "Conversaciones", exact: true }).click();
+  const first = panel.locator(".inbox-item").first();
+  await expect(first).toContainText("Bruno Prueba WhatsApp");
+  await expect(first).toContainText("Reservada");
+  const thread = panel.getByRole("log", { name: "Transcripción" });
+  await expect(thread).toContainText("Hola, quiero fisio");
+  await expect(thread).toContainText("Repasamos tu cita");
+  await expect(thread).toContainText("Tu cita de Fisioterapia está confirmada");
+  await expect(panel.locator(".conv-booking")).toContainText("Fisioterapia");
   // En el móvil aparece la hoja inferior que lleva al panel con la cita.
   const sheet = page.getByRole("dialog", {
     name: "Lo que le acaba de llegar al negocio",
