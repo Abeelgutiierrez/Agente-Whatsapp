@@ -51,6 +51,13 @@ try {
   });
   // Vista doble: reserva por WhatsApp y llegada al panel.
   await desktop.goto(`${origin}/demo`);
+  // Pantalla inicial: nombre y tipo de negocio del visitante.
+  await desktop
+    .getByRole("heading", { name: "¿Cómo se llama tu negocio?" })
+    .waitFor();
+  await desktop.getByLabel("Nombre del negocio").fill("Fisioterapia Núria");
+  await desktop.screenshot({ path: "docs/screenshots/demo-inicio.png" });
+  await desktop.getByRole("button", { name: "Crear mi demo" }).click();
   await desktop.getByRole("heading", { name: "Buenos días, equipo" }).waitFor();
   const replies = desktop.getByRole("group", { name: "Respuestas rápidas" });
   await replies.getByRole("button", { name: "Reservar cita" }).click();
@@ -79,6 +86,9 @@ try {
     deviceScaleFactor: 2,
   });
   await mobile.goto(`${origin}/demo`);
+  await mobile
+    .getByRole("button", { name: "Prefiero ver un negocio de prueba" })
+    .click();
   const chat = mobile.getByRole("group", { name: "Respuestas rápidas" });
   await chat.getByRole("button", { name: "Reservar cita" }).waitFor();
   await mobile.screenshot({ path: "docs/screenshots/whatsapp-movil.png" });

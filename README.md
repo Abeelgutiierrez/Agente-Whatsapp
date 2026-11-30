@@ -12,6 +12,10 @@ La demo muestra cómo reducir las llamadas para reservar y dar a recepción una 
 
 Capturas de la demo con datos ficticios; las fechas concretas dependen de cuándo se generaron las semillas.
 
+Al entrar en `/demo`, el visitante escribe el nombre de su negocio y elige el sector (clínica, taller, peluquería/estética u otro), o usa el negocio de prueba. La demo se monta con ese nombre y con servicios y precios de su sector (`src/domain/sectors.ts`). Las landings de sector abren la demo con el sector ya elegido (`/demo?sector=taller`). Con `?vista=` en la URL se entra directamente.
+
+![Pantalla inicial de la demo](docs/screenshots/demo-inicio.png)
+
 ![Vista doble: el cliente reserva por WhatsApp y la cita llega al panel](docs/screenshots/vista-doble.png)
 
 ![Centro de trabajo diario](docs/screenshots/hoy.png)

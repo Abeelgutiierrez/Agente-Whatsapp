@@ -132,7 +132,7 @@ export function Settings({
   return (
     <>
       <PageTitle
-        eyebrow="TU CLÍNICA, A TU MANERA"
+        eyebrow="TU NEGOCIO, A TU MANERA"
         title="Configuración"
         description="Un espacio adaptable a cómo trabaja tu equipo."
         action={
@@ -667,7 +667,7 @@ export function Settings({
                     setBlock({ ...block, professionalId: e.target.value })
                   }
                 >
-                  <option value="">Toda la clínica</option>
+                  <option value="">Todo el negocio</option>
                   {draft.professionals.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -723,7 +723,7 @@ export function Settings({
                         ? draft.professionals.find(
                             (p) => p.id === b.professionalId,
                           )?.name
-                        : "Toda la clínica"}{" "}
+                        : "Todo el negocio"}{" "}
                       · {dateLabel(b.start, "dd MMM")} {timeLabel(b.start)} →{" "}
                       {dateLabel(b.end, "dd MMM")} {timeLabel(b.end)}
                     </small>
@@ -791,7 +791,7 @@ export function Settings({
                   {
                     key: "cancellationHours",
                     label: "Cambiar o cancelar hasta (horas antes)",
-                    help: "Después de este plazo, el cliente contacta con la clínica.",
+                    help: "Después de este plazo, el cliente contacta con el negocio.",
                     min: 0,
                     max: 168,
                   },

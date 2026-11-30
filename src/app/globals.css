@@ -6394,3 +6394,129 @@ button.cal-col-head:hover {
     justify-content: flex-start;
   }
 }
+/* Pantalla inicial de la demo: nombre y tipo de negocio */
+.onboarding-main {
+  max-width: 640px;
+}
+.onboarding-form {
+  display: grid;
+  gap: 22px;
+  text-align: left;
+}
+.onboarding-name {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: #c4c4cc;
+}
+.onboarding-name input {
+  width: 100%;
+  min-height: 60px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 1px solid #ffffff33;
+  background: #0d0d10;
+  color: #fff;
+  font-size: 20px;
+}
+.onboarding-name input::placeholder {
+  color: #8b8b95;
+}
+.onboarding-name input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.onboarding-sectors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.onboarding-sectors legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #c4c4cc;
+}
+.onboarding-sectors label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  border: 1px solid #ffffff24;
+  background: #0f0f12;
+  color: #d4d4d8;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+.onboarding-sectors label:hover {
+  border-color: #ffffff59;
+}
+.onboarding-sectors label.is-selected {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+}
+.onboarding-sectors input {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #000;
+}
+.onboarding-sectors label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.onboarding-submit {
+  justify-self: stretch;
+  min-height: 58px;
+  font-size: 17px;
+}
+.onboarding-submit:disabled {
+  opacity: 0.45;
+}
+.onboarding-skip {
+  margin-top: 18px;
+  padding: 8px;
+  background: transparent;
+  color: #e4e4e7;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.onboarding-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #9d9da7;
+}
+.onboarding-loading {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 80px 0;
+  font-size: 20px;
+  color: #e4e4e7;
+}
+.onboarding-loading strong {
+  color: #fff;
+}
+@media (max-width: 560px) {
+  .onboarding-sectors {
+    grid-template-columns: 1fr 1fr;
+  }
+  .onboarding .chooser-main {
+    padding-top: 24px;
+  }
+  .onboarding h1 {
+    font-size: 32px;
+  }
+}

@@ -111,10 +111,15 @@ export interface Operation {
   bookingId: string;
   fingerprint: string;
 }
+export const sectors = ["clinica", "taller", "peluqueria", "otro"] as const;
+export type Sector = (typeof sectors)[number];
 export interface Meta {
   id: string;
   now: string;
   revision: number;
+  /** El visitante ya ha elegido nombre y sector (o el negocio de prueba). */
+  onboarded?: boolean;
+  sector?: Sector;
 }
 export interface State {
   business: Business;

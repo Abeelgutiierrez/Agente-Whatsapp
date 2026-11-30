@@ -12,9 +12,12 @@ test("landing: hero lleva a la demo, que abre en vista doble", async ({
   ).toBeVisible();
   await page.locator('[data-cta="hero-demo"]').click();
   await expect(page).toHaveURL(/\/demo$/);
+  await page.getByLabel("Nombre del negocio").fill("Clínica Sol");
+  await page.getByRole("button", { name: "Crear mi demo" }).click();
   await expect(
     page.getByRole("button", { name: "A la vez", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".demo-home")).toContainText("Clínica Sol");
   await page.getByRole("button", { name: "Solo negocio", exact: true }).click();
   await expect(page).toHaveURL(/vista=negocio/);
   await page.getByRole("button", { name: "Solo cliente", exact: true }).click();
@@ -108,4 +111,18 @@ test("landings por sector, secciones y CTAs medibles", async ({ page }) => {
     "flotante",
   ])
     await expect(page.locator(`[data-cta="${id}"]`)).toHaveCount(1);
+});
+
+test("desde una landing de sector, la demo llega con el sector elegido", async ({
+  page,
+}) => {
+  await page.goto("/talleres");
+  await page.locator('[data-cta="hero-demo"]').click();
+  await expect(page).toHaveURL(/\/demo\?sector=taller$/);
+  await expect(page.getByRole("radio", { name: "Taller" })).toBeChecked();
+  await page.getByLabel("Nombre del negocio").fill("Talleres Prueba");
+  await page.getByRole("button", { name: "Crear mi demo" }).click();
+  await page.getByRole("button", { name: "Solo negocio", exact: true }).click();
+  await page.getByRole("button", { name: "Agenda", exact: true }).click();
+  await expect(page.locator(".cal").first()).toContainText(/Pre-ITV|Cambio/);
 });

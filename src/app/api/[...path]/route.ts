@@ -10,6 +10,7 @@ import {
   updateClient,
   updateConfig,
   simulateMessage,
+  personalize,
   DomainError,
 } from "@/domain/operations";
 import { dayKey, nextDay } from "@/domain/time";
@@ -177,6 +178,8 @@ export async function POST(
           if (body.action === "change") return changeBooking(state, body.data);
           if (body.action === "client") return updateClient(state, body.data);
           if (body.action === "config") return updateConfig(state, body.data);
+          if (body.action === "personalize")
+            return personalize(state, body.data);
           if (body.action === "message")
             return simulateMessage(state, body.data);
           throw new DomainError("Esta acción no está disponible.");

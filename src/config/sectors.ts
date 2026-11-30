@@ -15,12 +15,15 @@ export type SectorCopy = {
   exampleMessage: string;
   /** Ejemplos de servicios que se citan en "Cómo funciona". */
   services: string[];
+  /** Enlace a la demo, con el tipo de negocio ya elegido. */
+  demoHref: string;
 };
 
 const title = "Menos llamadas. Más tiempo para tus clientes.";
 
 export const SECTORS = {
   general: {
+    demoHref: "/demo",
     slug: "",
     sector: "",
     title,
@@ -32,6 +35,7 @@ export const SECTORS = {
     services: ["una revisión", "un corte", "una sesión"],
   },
   clinicas: {
+    demoHref: "/demo?sector=clinica",
     slug: "clinicas",
     sector: "clínicas",
     title,
@@ -43,6 +47,7 @@ export const SECTORS = {
     services: ["fisioterapia", "podología", "una primera visita"],
   },
   talleres: {
+    demoHref: "/demo?sector=taller",
     slug: "talleres",
     sector: "talleres",
     title,
@@ -54,6 +59,7 @@ export const SECTORS = {
     services: ["un cambio de aceite", "la pre-ITV", "un cambio de neumáticos"],
   },
   peluquerias: {
+    demoHref: "/demo?sector=peluqueria",
     slug: "peluquerias",
     sector: "peluquerías",
     title,

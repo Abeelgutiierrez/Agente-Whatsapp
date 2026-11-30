@@ -10,9 +10,22 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/demo");
+  // Antes de nada, la demo pide el nombre y el tipo de negocio.
+  await expect(
+    page.getByRole("heading", { name: "¿Cómo se llama tu negocio?" }),
+  ).toBeVisible();
+  const onboardingAxe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(onboardingAxe.violations.map((v) => v.id)).toEqual([]);
+  await page.getByLabel("Nombre del negocio").fill("Peluquería Prueba");
+  await page.getByRole("radio", { name: "Peluquería / estética" }).check();
+  await page.getByRole("button", { name: "Crear mi demo" }).click();
   await expect(
     page.getByRole("button", { name: "A la vez", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+  const log = page.getByRole("log", { name: "Conversación" });
+  await expect(log).toContainText("Soy el asistente de Peluquería Prueba");
   await expect(
     page.getByRole("heading", { name: "Buenos días, equipo" }),
   ).toBeVisible({ timeout: 30000 });
@@ -34,6 +47,12 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
     taps++;
   };
   await tap("Reservar cita");
+  await expect(
+    page
+      .getByRole("group", { name: "Respuestas rápidas" })
+      .getByRole("button")
+      .first(),
+  ).toContainText("Corte y peinado");
   await tap(); // servicio
   await tap(); // día
   await tap(); // hora
@@ -124,7 +143,13 @@ test("en móvil abre el chat a pantalla completa con la guía", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo");
+  await page
+    .getByRole("button", { name: "Prefiero ver un negocio de prueba" })
+    .click();
   await expect(page.getByRole("log", { name: "Conversación" })).toBeVisible();
+  await expect(page.getByRole("log", { name: "Conversación" })).toContainText(
+    "Clínica Armonía",
+  );
   await expect(page.getByText("Ponte en el lugar de tu cliente")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "A la vez", exact: true }),

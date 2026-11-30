@@ -6,7 +6,6 @@ import {
   Camera,
   CheckCheck,
   EllipsisVertical,
-  Leaf,
   Mic,
   Paperclip,
   Phone,
@@ -27,6 +26,7 @@ import { dateLabel, dayKey, money, nextDay, timeLabel } from "@/domain/time";
 import { api, uid } from "@/lib/http";
 import { demoCustomer } from "@/domain/seed";
 import { trackEvent } from "@/lib/track";
+import { SectorIcon } from "./sector-icon";
 
 // Asistente de WhatsApp simulado: conversación guiada y determinista (sin IA ni
 // envíos reales). Usa las mismas API públicas que el formulario de reserva, así
@@ -97,7 +97,7 @@ export function WhatsAppAgent({
   const menu: Reply[] = [
     { label: "Reservar cita", value: "reservar" },
     { label: "Consultar o gestionar mi cita", value: "gestionar" },
-    { label: "Hablar con la clínica", value: "humano" },
+    { label: "Hablar con una persona", value: "humano" },
   ];
   const [messages, setMessages] = useState<Msg[]>([
     {
@@ -228,14 +228,14 @@ export function WhatsAppAgent({
           "service",
           [
             ...serviceReplies(),
-            { label: "Hablar con la clínica", value: "humano" },
+            { label: "Hablar con una persona", value: "humano" },
           ],
         );
         return;
       }
       say(
         [
-          `Genial, ${service.name} 🙌\nSon ${service.duration} minutos y cuesta ${money(service.price)} (se paga en la clínica).`,
+          `Genial, ${service.name} 🙌\nSon ${service.duration} minutos y cuesta ${money(service.price)} (se paga allí mismo).`,
           "¿Qué día te viene bien? Estos son los primeros con hueco:",
         ],
         "day",
@@ -430,7 +430,7 @@ export function WhatsAppAgent({
         ) {
           say(
             [
-              "Te paso con el equipo de la clínica 🤝 Mientras, aquí tienes nuestros datos.",
+              `Te paso con el equipo de ${business.name} 🤝 Mientras, aquí tienes nuestros datos.`,
             ],
             step,
             step === "done" ? replies : menu,
@@ -486,7 +486,7 @@ export function WhatsAppAgent({
       }
       case "service": {
         if (value === "humano") {
-          say(["Te paso con el equipo de la clínica 🤝"], "menu", menu);
+          say([`Te paso con el equipo de ${business.name} 🤝`], "menu", menu);
           timers.current.push(setTimeout(onContact, TYPING_MS + 300));
           return;
         }
@@ -669,7 +669,7 @@ export function WhatsAppAgent({
       <header className="wa-header">
         <ArrowLeft size={20} aria-hidden />
         <span className="wa-avatar" aria-hidden>
-          <Leaf size={20} />
+          <SectorIcon sector={config.meta.sector} />
         </span>
         <div className="wa-contact">
           <strong>{business.name}</strong>
@@ -714,7 +714,7 @@ export function WhatsAppAgent({
                   onContact();
                 }}
               >
-                Datos de la clínica
+                Datos del negocio
               </button>
             </div>
           )}

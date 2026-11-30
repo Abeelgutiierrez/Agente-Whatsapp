@@ -84,3 +84,38 @@ describe("sandbox de la demo por visitante", () => {
     expect(() => book(store, "a", "x".repeat(61))).toThrow(/Máximo 60/);
   });
 });
+
+describe("demo personalizada", () => {
+  it("cambia nombre, servicios, precios y roles según el sector", async () => {
+    const { personalize } = await import("@/domain/operations");
+    const store = new Store(":memory:");
+    const before = store.read("p");
+    expect(before.meta.onboarded).toBeUndefined();
+    store.mutate(
+      (s) =>
+        personalize(s, { name: "  Talleres <b>Pepe</b> ", sector: "taller" }),
+      "p",
+    );
+    const after = store.read("p");
+    expect(after.business.name).toBe("Talleres bPepe/b");
+    expect(after.meta).toMatchObject({ onboarded: true, sector: "taller" });
+    expect(after.services.find((s) => s.id === "osteo")?.name).toBe("Pre-ITV");
+    const pre = after.bookings.find((b) => b.serviceId === "osteo");
+    expect(pre?.serviceName).toBe("Pre-ITV");
+    expect(pre?.price).toBe(4500);
+    expect(after.professionals.find((p) => p.id === "carlos")?.role).toBe(
+      "Electrónica del automóvil",
+    );
+    // La agenda de ejemplo no se mueve: mismas citas, mismas horas.
+    expect(after.bookings.map((b) => b.start)).toEqual(
+      before.bookings.map((b) => b.start),
+    );
+  });
+  it("el negocio de prueba conserva Clínica Armonía", async () => {
+    const { personalize } = await import("@/domain/operations");
+    const store = new Store(":memory:");
+    store.mutate((s) => personalize(s, { sector: "clinica" }), "q");
+    expect(store.read("q").business.name).toBe("Clínica Armonía");
+    expect(store.read("q").meta.onboarded).toBe(true);
+  });
+});

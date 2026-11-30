@@ -29,6 +29,9 @@ import { BookingFlow, Confirmation } from "./booking-flow";
 import { Business, type FlashKind } from "./business";
 import { WhatsAppAgent, type AgentProgress } from "./whatsapp-agent";
 import { WhatsAppIcon } from "./whatsapp-icon";
+import { Onboarding } from "./onboarding";
+import { SECTOR_PRESETS } from "@/domain/sectors";
+import type { Sector } from "@/domain/types";
 import { whatsappUrl } from "@/config/site";
 import { trackEvent } from "@/lib/track";
 import { AnaLogo, AnaMark } from "./brand";
@@ -98,6 +101,8 @@ export function Workspace() {
   const [cta, setCta] = useState(false);
   const [sheet, setSheet] = useState<PublicBooking | null>(null);
   const [progress, setProgress] = useState<AgentProgress>(0);
+  const [onboarding, setOnboarding] = useState(false);
+  const [startSector, setStartSector] = useState<Sector>("clinica");
   const revision = useRef(-1);
   const snapshot = useRef<Snapshot | null>(null);
   const refresh = useCallback(async (force = false) => {
@@ -172,7 +177,10 @@ export function Workspace() {
     const update = () => setWide(media.matches);
     update();
     media.addEventListener("change", update);
-    const vista = new URLSearchParams(window.location.search).get("vista");
+    const params = new URLSearchParams(window.location.search);
+    const vista = params.get("vista");
+    const sector = params.get("sector") as Sector | null;
+    if (sector && sector in SECTOR_PRESETS) setStartSector(sector);
     setView(
       vista === "cliente"
         ? "client"
@@ -183,7 +191,12 @@ export function Workspace() {
             : "client",
     );
     api<PublicConfig>("config")
-      .then(setConfig)
+      .then((c) => {
+        setConfig(c);
+        // Primera visita: pedimos el nombre del negocio antes de enseñar nada.
+        // Con ?vista= en la URL (enlaces directos y pruebas) se entra sin preguntar.
+        if (!c.meta.onboarded && !vista) setOnboarding(true);
+      })
       .catch((e) => setError(e.message));
     // Foto inicial de la agenda para detectar después las reservas nuevas.
     api<State>("business?revision=-1")
@@ -242,6 +255,20 @@ export function Workspace() {
     setCoach(null);
     showCta();
   }
+  if (config && onboarding)
+    return (
+      <Onboarding
+        initialSector={startSector}
+        onDone={async () => {
+          try {
+            setConfig(await api<PublicConfig>("config"));
+            await refresh(true);
+          } finally {
+            setOnboarding(false);
+          }
+        }}
+      />
+    );
   if (!config || !shown)
     return (
       <>
@@ -357,7 +384,7 @@ export function Workspace() {
           ) : null}
           {shown === "business" ? (
             <div className="breadcrumb">
-              Mi clínica
+              Mi negocio
               <ChevronRight size={13} />
               <strong>
                 {section === "settings"
@@ -370,7 +397,7 @@ export function Workspace() {
               <AnaMark size={36} />
               <span>
                 <strong>Demo interactiva</strong>
-                <small>Clínica Armonía · negocio ficticio</small>
+                <small>{business.name} · demo</small>
               </span>
             </Link>
           )}
@@ -467,7 +494,7 @@ export function Workspace() {
         {shown !== "dual" && (
           <footer className="app-footer">
             <AnaLogo className="app-footer-logo" title="ANA" />
-            Demo de ANA · {business.name} es un negocio ficticio
+            Demo de ANA · datos de ejemplo
             <Link href="/">Volver a la web</Link>
           </footer>
         )}
@@ -499,7 +526,7 @@ export function Workspace() {
         open={newBooking}
         onClose={() => setNewBooking(false)}
         title="Nueva cita"
-        description="Para una reserva por teléfono o en la clínica."
+        description="Para una reserva por teléfono o en persona."
         wide
       >
         {state && (
@@ -638,15 +665,21 @@ function SectionNav({
     </nav>
   );
 }
-const guideSteps = [
-  "Eres cliente de Clínica Armonía",
+const guideSteps = (name: string) => [
+  `Eres cliente de ${name}`,
   "Reserva una cita por WhatsApp",
   "Mira cómo le llega al negocio",
 ];
-function GuideProgress({ progress }: { progress: AgentProgress }) {
+function GuideProgress({
+  progress,
+  name,
+}: {
+  progress: AgentProgress;
+  name: string;
+}) {
   return (
     <ol className="guide-progress" aria-label="Progreso de la demo">
-      {guideSteps.map((label, i) => (
+      {guideSteps(name).map((label, i) => (
         <li
           key={label}
           className={i < progress ? "done" : i === progress ? "active" : ""}
@@ -738,7 +771,7 @@ function PatientExperience({
               <p className="guide-kicker">Demo interactiva · 1 minuto</p>
               <h1>Ponte en el lugar de tu cliente</h1>
               <ol className="guide-steps">
-                {guideSteps.map((label, i) => (
+                {guideSteps(config.business.name).map((label, i) => (
                   <li
                     key={label}
                     className={
@@ -773,7 +806,7 @@ function PatientExperience({
             </div>
           )}
           <div className="chat-column">
-            <GuideProgress progress={progress} />
+            <GuideProgress progress={progress} name={config.business.name} />
             <WhatsAppAgent
               config={config}
               onManage={() => {
@@ -877,7 +910,7 @@ function PatientExperience({
                 <p className="policy">
                   Puedes cambiar o cancelar hasta{" "}
                   {config.business.cancellationHours} h antes. Después, habla
-                  con la clínica.
+                  con nosotros.
                 </p>
                 <div className="button-row">
                   <button
@@ -890,7 +923,7 @@ function PatientExperience({
                         config.business.cancellationHours
                       ) {
                         setError(
-                          "Para cambiar una cita tan próxima, habla con la clínica.",
+                          "Para cambiar una cita tan próxima, habla con nosotros.",
                         );
                         return;
                       }
@@ -916,7 +949,7 @@ function PatientExperience({
                 setContact(true);
               }}
             >
-              Hablar con la clínica
+              Hablar con el negocio
               <ArrowRight size={15} />
             </button>
           </div>

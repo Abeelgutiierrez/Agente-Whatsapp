@@ -540,7 +540,7 @@ function Today({
     <div className="today">
       <PageTitle
         eyebrow={dateLabel(state.meta.now).toUpperCase()}
-        title="Buenos días, equipo"
+        title={`Buenos días, equipo de ${state.business.name}`}
         description="Tu día de un vistazo."
         action={
           <button className="button primary" onClick={newBooking}>
@@ -625,7 +625,7 @@ function Today({
           <div className="next-card-top">
             <span>
               <span className="live-dot" />
-              {remaining === 0 ? "AHORA EN LA CLÍNICA" : "TU PRÓXIMA CITA"}
+              {remaining === 0 ? "AHORA MISMO" : "TU PRÓXIMA CITA"}
             </span>
             <span>
               {next
@@ -1497,7 +1497,7 @@ function BookingDetails({
             if (note === b.internalNote) setNoteVersion(b.version);
             setNote(e.target.value);
           }}
-          placeholder="Preferencias y detalles de atención. Sin información clínica."
+          placeholder="Preferencias y detalles de atención. Sin datos sensibles."
         />
       </label>
       <button
@@ -1894,7 +1894,7 @@ function ClientDetails({
             setForm({ ...form, communicationConsent: e.target.checked })
           }
         />
-        Consiente recibir comunicaciones de la clínica.
+        Consiente recibir comunicaciones del negocio.
       </label>
       <button className="button primary" disabled={busy} onClick={save}>
         Guardar ficha

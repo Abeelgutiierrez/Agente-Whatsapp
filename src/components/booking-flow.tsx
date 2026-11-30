@@ -152,7 +152,7 @@ export function BookingFlow({
         setStep(2);
       } else
         setError(
-          "No hay huecos dentro del plazo de reserva. Habla con la clínica para que te ayudemos.",
+          "No hay huecos dentro del plazo de reserva. Habla con nosotros y te ayudamos.",
         );
     } catch (e) {
       setError((e as Error).message);
@@ -317,7 +317,7 @@ export function BookingFlow({
           </div>
           <button className="subtle-contact" onClick={() => setHelp(true)}>
             <MessageCircle size={17} />
-            ¿No sabes cuál elegir? Habla con la clínica
+            ¿No sabes cuál elegir? Habla con nosotros
           </button>
         </>
       )}
@@ -608,8 +608,8 @@ export function BookingFlow({
               }
             />
             <span>
-              Acepto que la clínica utilice estos datos para gestionar mi cita.
-              En esta demo se guardan solo en el ordenador que la ejecuta.
+              Acepto que {config.business.name} utilice estos datos para
+              gestionar mi cita. En esta demo solo se guardan en tu sesión.
             </span>
           </label>
           <label className="check-field">
@@ -620,7 +620,10 @@ export function BookingFlow({
                 setForm({ ...form, communicationConsent: e.target.checked })
               }
             />
-            <span>Quiero recibir comunicaciones de la clínica (opcional).</span>
+            <span>
+              Quiero recibir comunicaciones de {config.business.name}{" "}
+              (opcional).
+            </span>
           </label>
           <button className="button primary full" type="submit">
             Revisar mi cita
@@ -669,11 +672,11 @@ export function BookingFlow({
           </div>
           <p className="quiet">
             <ShieldCheck size={16} />
-            Pago en la clínica. Sin pagos online.
+            Se paga allí mismo. Sin pagos online.
           </p>
           <p className="policy">
             Puedes cambiar o cancelar hasta {config.business.cancellationHours}{" "}
-            horas antes. Después, contacta con la clínica.
+            horas antes. Después, contacta con nosotros.
           </p>
           <button
             className="button primary full"
@@ -820,7 +823,7 @@ export function Confirmation({
         {config.business.name} · {config.business.address}
       </p>
       <button className="button secondary full" onClick={onContact}>
-        <MessageCircle size={16} /> Hablar con la clínica
+        <MessageCircle size={16} /> Hablar con {config.business.name}
       </button>
       <button className="text-link" onClick={onHome}>
         Volver al inicio

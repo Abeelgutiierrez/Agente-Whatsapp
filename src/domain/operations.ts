@@ -1,7 +1,8 @@
 import { randomUUID, createHash } from "node:crypto";
 import { z } from "zod";
 import type { State, Booking, PublicBooking, Status, Client } from "./types";
-import { statuses } from "./types";
+import { sectors, statuses } from "./types";
+import { SECTOR_PRESETS } from "./sectors";
 import { availability, slotIsFree } from "./availability";
 import { dateLabel, dayKey, timeLabel } from "./time";
 export class DomainError extends Error {
@@ -201,7 +202,7 @@ export function changeBooking(
       state.business.cancellationHours
   )
     throw new DomainError(
-      `Quedan menos de ${state.business.cancellationHours} horas. Habla con la clínica para gestionar este cambio.`,
+      `Quedan menos de ${state.business.cancellationHours} horas. Habla con el negocio para gestionar este cambio.`,
     );
   if (
     isCustomer &&
@@ -209,7 +210,7 @@ export function changeBooking(
       (input.status && input.status !== "cancelada") ||
       (input.serviceId && input.serviceId !== booking.serviceId))
   )
-    throw new DomainError("Este cambio debe gestionarlo la clínica.", 403);
+    throw new DomainError("Este cambio debe gestionarlo el negocio.", 403);
   const before = `${dateLabel(booking.start, "dd/MM/yyyy")} ${timeLabel(booking.start)} · ${state.professionals.find((p) => p.id === booking.professionalId)?.name} · ${booking.serviceName} · ${booking.status}`;
   if (input.start || input.serviceId || input.professionalId) {
     if (!["pendiente", "confirmada"].includes(booking.status))
@@ -572,4 +573,37 @@ export function simulateMessage(state: State, raw: unknown) {
       input.kind,
     );
   return message;
+}
+
+/** Adapta la demo al negocio del visitante: nombre, servicios, precios y roles. */
+export function personalize(state: State, raw: unknown) {
+  const input = z
+    .object({
+      name: line(60, 2, "Escribe el nombre de tu negocio.").optional(),
+      sector: z.enum(sectors).default("clinica"),
+    })
+    .parse(raw);
+  const preset = SECTOR_PRESETS[input.sector];
+  if (input.name) state.business.name = input.name;
+  state.business.tagline = preset.tagline;
+  state.business.version++;
+  for (const service of state.services) {
+    const p = preset.services[service.id as keyof typeof preset.services];
+    if (p) Object.assign(service, p);
+  }
+  for (const booking of state.bookings) {
+    const p =
+      preset.services[booking.serviceId as keyof typeof preset.services];
+    if (p) {
+      booking.serviceName = p.name;
+      booking.price = p.price;
+    }
+  }
+  for (const pro of state.professionals) {
+    const role = preset.roles[pro.id as keyof typeof preset.roles];
+    if (role) pro.role = role;
+  }
+  state.meta.onboarded = true;
+  state.meta.sector = input.sector;
+  return { business: state.business, meta: state.meta };
 }

@@ -161,7 +161,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
               <div className="lp-cta-main">
                 <Link
                   className="lp-btn lp-btn-primary lp-btn-lg"
-                  href="/demo"
+                  href={copy.demoHref}
                   data-cta="hero-demo"
                 >
                   Pruébalo ahora · sin registro{" "}
@@ -200,7 +200,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
             <div className="lp-after">
               <Link
                 className="lp-btn lp-btn-ghost"
-                href="/demo"
+                href={copy.demoHref}
                 data-cta="video-demo"
               >
                 Pruébalo tú en la demo <ArrowRight size={16} aria-hidden />
@@ -382,7 +382,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
             </div>
             <Link
               className="lp-btn lp-btn-ghost lp-btn-lg lp-final-demo"
-              href="/demo"
+              href={copy.demoHref}
               data-cta="cta-final-demo"
             >
               Entrar en la demo <ArrowRight size={18} aria-hidden />

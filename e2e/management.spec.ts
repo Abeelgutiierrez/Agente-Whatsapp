@@ -17,7 +17,7 @@ test("recepción crea, cambia servicio y profesional, y cancela una cita", async
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByLabel("Nombre y apellidos").fill("Reserva Recepción Prueba");
   await page.getByLabel("Teléfono", { exact: true }).fill("000444555");
-  await page.getByLabel(/Acepto que la clínica/).check();
+  await page.getByLabel(/Acepto que .* utilice estos datos/).check();
   await page.getByRole("button", { name: "Revisar mi cita" }).click();
   await page.getByRole("button", { name: "Confirmar mi reserva" }).click();
   await expect(page.getByText("Cita guardada en la agenda.")).toBeVisible();

@@ -31,7 +31,7 @@ test("reserva móvil → agenda en otro navegador → hueco ocupado", async ({
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByLabel("Nombre y apellidos").fill("Alba Prueba Vertical");
   await page.getByLabel("Teléfono", { exact: true }).fill("000987654");
-  await page.getByLabel(/Acepto que la clínica/).check();
+  await page.getByLabel(/Acepto que .* utilice estos datos/).check();
   await page.getByRole("button", { name: "Revisar mi cita" }).click();
   const freeByStart = async () => {
     const meta = (await (await request.get("/api/config")).json()).meta;
