@@ -48,7 +48,11 @@ export function LandingVideo() {
             el negocio.
           </p>
           <div className="lp-ended-actions">
-            <Link className="lp-btn lp-btn-primary" href="/demo">
+            <Link
+              className="lp-btn lp-btn-primary"
+              href="/demo"
+              data-cta="video-final-demo"
+            >
               Probar la demo <ArrowRight size={18} aria-hidden />
             </Link>
             <button className="lp-btn lp-btn-ghost" onClick={play}>

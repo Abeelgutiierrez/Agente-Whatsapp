@@ -52,6 +52,14 @@ npm start
 
 Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos.
 
+## Web comercial (landing)
+
+- Textos y datos de ANA: **`src/config/site.ts`**. Todo lo pendiente va entre `[CORCHETES]` (precio, teléfonos, WhatsApp, equipo, cifras, respuestas de la FAQ). `SHOW_PRICE = false` oculta la línea de precio.
+- Copy por sector: **`src/config/sectors.ts`**. Rutas: `/` (genérica), `/clinicas`, `/talleres`, `/peluquerias`.
+- Nuevo sector: añade una entrada en `SECTORS` y copia `src/app/clinicas/page.tsx` a `src/app/<slug>/page.tsx` cambiando la clave.
+- Fotos del equipo: `public/team/alejandro.jpg` y `public/team/socio.jpg` (si no existen se muestran las iniciales).
+- Analítica: cada CTA lleva `data-cta="<id>"` y llama a `trackEvent(id)` en `src/lib/track.ts` (ahora no hace nada).
+
 ## Publicar en Easypanel
 
 El repositorio incluye un `Dockerfile` listo para Easypanel.
