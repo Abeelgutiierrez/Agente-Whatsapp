@@ -128,18 +128,9 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
         <header className="lp-nav">
           <div className="lp-nav-inner">
             <Link href="/" className="lp-logo" aria-label={`${BRAND}, inicio`}>
-              <AnaMark size={34} />
-              <span className="lp-logo-text">{BRAND}</span>
-              {product && <span className="lp-logo-product">{product}</span>}
+              <AnaMark size={38} />
             </Link>
             <nav className="lp-nav-actions" aria-label="Acciones principales">
-              <Link
-                className="lp-btn lp-btn-ghost lp-btn-sm lp-hide-xs"
-                href="/demo"
-                data-cta="header-demo"
-              >
-                Probar la demo
-              </Link>
               <a
                 className="lp-btn lp-btn-primary lp-btn-sm"
                 href={whatsappUrl()}
@@ -147,7 +138,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <WhatsAppIcon size={16} /> Hablemos
+                <WhatsAppIcon size={16} /> Contactar
               </a>
             </nav>
           </div>
