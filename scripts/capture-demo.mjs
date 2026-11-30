@@ -42,50 +42,53 @@ try {
     throw new Error(
       "El servidor de capturas no respondió. Ejecuta npm run build antes.",
     );
-  await fetch(`${origin}/api/admin`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "reset", confirmation: "RESTABLECER" }),
-  });
+  // Cada contexto del navegador es una demo nueva (sesión propia con datos de ejemplo).
   await mkdir("docs/screenshots", { recursive: true });
   browser = await chromium.launch();
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 1060 },
+  const desktop = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   });
-  await page.goto(`${origin}/demo?vista=negocio`);
-  await page.getByRole("heading", { name: "Buenos días, equipo" }).waitFor();
-  await page.screenshot({ path: "docs/screenshots/hoy.png" });
-  await page
+  // Vista doble: reserva por WhatsApp y llegada al panel.
+  await desktop.goto(`${origin}/demo`);
+  await desktop.getByRole("heading", { name: "Buenos días, equipo" }).waitFor();
+  const replies = desktop.getByRole("group", { name: "Respuestas rápidas" });
+  await replies.getByRole("button", { name: "Reservar cita" }).click();
+  for (let i = 0; i < 3; i++) await replies.getByRole("button").first().click();
+  await replies.getByRole("button", { name: "Usar datos de prueba" }).click();
+  await replies.getByRole("button", { name: "Sí, confirmar" }).click();
+  await desktop.locator(".coachmark").waitFor();
+  await desktop.waitForTimeout(900);
+  await desktop.screenshot({ path: "docs/screenshots/vista-doble.png" });
+  await desktop.goto(`${origin}/demo?vista=negocio`);
+  await desktop.getByRole("heading", { name: "Buenos días, equipo" }).waitFor();
+  await desktop.screenshot({ path: "docs/screenshots/hoy.png" });
+  await desktop
     .getByRole("button", { name: "Cómo va el negocio", exact: true })
     .click();
-  await page
+  await desktop
     .getByRole("heading", { name: "Lo que nos cuentan tus datos" })
     .waitFor();
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
+  await desktop.evaluate(() => window.scrollTo(0, 0));
+  await desktop.screenshot({
     path: "docs/screenshots/negocio.png",
     fullPage: true,
   });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${origin}/demo?vista=cliente`);
-  await page
-    .getByRole("button", { name: "Reservar cita", exact: true })
-    .waitFor();
-  await page.screenshot({
-    path: "docs/screenshots/whatsapp-movil.png",
-    fullPage: true,
+  const mobile = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
   });
-  await page
-    .getByRole("button", { name: "Reservar cita", exact: true })
-    .click();
-  await page
-    .getByRole("heading", { name: "¿En qué podemos ayudarte?" })
-    .waitFor();
-  await page.screenshot({
-    path: "docs/screenshots/reserva-movil.png",
-    fullPage: true,
-  });
+  await mobile.goto(`${origin}/demo`);
+  const chat = mobile.getByRole("group", { name: "Respuestas rápidas" });
+  await chat.getByRole("button", { name: "Reservar cita" }).waitFor();
+  await mobile.screenshot({ path: "docs/screenshots/whatsapp-movil.png" });
+  await chat.getByRole("button", { name: "Reservar cita" }).click();
+  for (let i = 0; i < 3; i++) await chat.getByRole("button").first().click();
+  await chat.getByRole("button", { name: "Usar datos de prueba" }).click();
+  await chat.getByRole("button", { name: "Sí, confirmar" }).click();
+  await mobile.locator(".sheet").waitFor();
+  await mobile.waitForTimeout(600);
+  await mobile.screenshot({ path: "docs/screenshots/reserva-movil.png" });
   console.log(
     "Capturas guardadas en docs/screenshots. Solo contienen datos ficticios.",
   );

@@ -2,7 +2,7 @@
 
 > ⚠️ Este proyecto es una demostración comercial. No es una aplicación preparada para producción ni debe utilizarse para gestionar datos médicos o personales reales.
 
-Piloto comercial de reservas para una clínica ficticia. Interfaz en español, aplicación local y base SQLite compartida entre móvil y ordenador. Los mensajes y recordatorios son simulados; no se necesitan cuentas externas.
+Piloto comercial de reservas para una clínica ficticia. Interfaz en español y base SQLite. Cada visitante de `/demo` tiene su propia demo aislada (cookie `demo_sid`, 24 h): nadie ve las reservas de otro. Los mensajes y recordatorios son simulados; no se necesitan cuentas externas.
 
 La demo muestra cómo reducir las llamadas para reservar y dar a recepción una visión clara de su día. El cliente elige servicio, fecha y hora, recibe confirmación inmediata, descarga su calendario y gestiona cambios o cancelaciones. El negocio crea y modifica citas, registra asistencia, consulta clientes, prepara mensajes, interpreta indicadores y exporta datos filtrados.
 
@@ -12,11 +12,13 @@ La demo muestra cómo reducir las llamadas para reservar y dar a recepción una 
 
 Capturas de la demo con datos ficticios; las fechas concretas dependen de cuándo se generaron las semillas.
 
+![Vista doble: el cliente reserva por WhatsApp y la cita llega al panel](docs/screenshots/vista-doble.png)
+
 ![Centro de trabajo diario](docs/screenshots/hoy.png)
 
-| Reserva desde el móvil                                       | Entrada desde WhatsApp simulado                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------- |
-| ![Selección de servicio](docs/screenshots/reserva-movil.png) | ![Mensaje de bienvenida](docs/screenshots/whatsapp-movil.png) |
+| WhatsApp simulado en el móvil                                 | Reserva hecha: aviso de lo que le llega al negocio                 |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Mensaje de bienvenida](docs/screenshots/whatsapp-movil.png) | ![Hoja inferior tras reservar](docs/screenshots/reserva-movil.png) |
 
 ![Conclusiones basadas en la agenda](docs/screenshots/negocio.png)
 
@@ -60,6 +62,18 @@ Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos
 - Fotos del equipo: `public/team/alejandro.jpg` y `public/team/socio.jpg` (si no existen se muestran las iniciales).
 - Analítica: cada CTA lleva `data-cta="<id>"` y llama a `trackEvent(id)` en `src/lib/track.ts` (ahora no hace nada).
 
+## Variables de entorno
+
+| Variable                    | Para qué sirve                                                                                                            | Por defecto       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `LEAD_WEBHOOK_URL`          | Webhook (p. ej. n8n) que recibe los contactos del formulario. Sin ella, el formulario responde con un aviso amable (503). | —                 |
+| `DEMO_DB_PATH`              | Archivo SQLite con las sesiones de la demo.                                                                               | `data/armonia.db` |
+| `DEMO_SESSION_TTL_HOURS`    | Horas sin actividad tras las que se borra una sesión de demo.                                                             | `24`              |
+| `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                       | `30`              |
+| `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                    | `20`              |
+
+El webhook recibe un JSON con `name`, `business`, `type`, `phone`, `message`, `origin` (de qué botón viene: `header`, `oferta`, `contacto`, `demo-final`…), `page`, `privacyAccepted` y `receivedAt`. Los contactos no se guardan en la base de la demo.
+
 ## Publicar en Easypanel
 
 El repositorio incluye un `Dockerfile` listo para Easypanel.
@@ -75,7 +89,7 @@ Variables opcionales: `PORT` (por defecto 3000) y `DEMO_DB_PATH` (por defecto `/
 
 ## Restablecer los datos ficticios
 
-Abre **Vista negocio → Configuración → Restablecer demo**, escribe `RESTABLECER` y confirma. Se recuperan la marca, los servicios, clientes y citas iniciales; se eliminan los cambios de la demostración y se fija una nueva fecha interna. No se publica ni se incluye una base SQLite inicial: se genera automáticamente.
+Abre **Solo negocio → Configuración → Restablecer demo**, escribe `RESTABLECER` y confirma. Solo afecta a tu propia demo (tu sesión), no a la de otros visitantes. Se recuperan la marca, los servicios, clientes y citas iniciales; se eliminan los cambios de la demostración y se fija una nueva fecha interna. No se publica ni se incluye una base SQLite inicial: se genera automáticamente.
 
 ## Móvil y ordenador
 

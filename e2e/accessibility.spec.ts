@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, openBookingForm } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 test("contraste, etiquetas y adaptación en cliente y negocio", async ({
   page,
@@ -57,12 +57,11 @@ test("contraste, etiquetas y adaptación en cliente y negocio", async ({
   await page.getByRole("button", { name: "Semana", exact: true }).click();
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 820);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page
-    .getByRole("button", { name: "Vista cliente", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Solo cliente", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Reservar cita", exact: true }),
   ).toBeVisible();
+  await expect(page.locator(".wa-header")).toBeVisible();
   const mobile = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();
@@ -85,9 +84,7 @@ test("contraste, etiquetas y adaptación en cliente y negocio", async ({
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
   expect(desktop.violations.map((v) => v.id)).toEqual([]);
   expect(mobile.violations.map((v) => v.id)).toEqual([]);
-  await page
-    .getByRole("button", { name: "Prefiero reservar con el formulario" })
-    .click();
+  await openBookingForm(page);
   const services = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();

@@ -1,5 +1,12 @@
 "use client";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -62,6 +69,9 @@ import type { Section } from "./workspace";
 // durante unos segundos para que se vea en directo qué ha cambiado.
 type FlashKind = "new" | "changed";
 const FlashContext = createContext<Map<string, FlashKind>>(new Map());
+/** Animación de entrada (sin etiqueta "Nuevo" superpuesta). */
+const enterClass = (kind?: FlashKind | false) =>
+  kind ? (kind === "new" ? " is-new" : " is-changed") : "";
 const flashClass = (kind?: FlashKind | false) =>
   kind ? (kind === "new" ? " flash" : " flash flash-changed") : "";
 type Props = {
@@ -76,6 +86,9 @@ type Props = {
   onFocusHandled?: () => void;
   recentWhatsApp?: string[];
   flash?: Record<string, FlashKind>;
+  /** Reserva señalada por el coachmark del momento "wow". */
+  coach?: string | null;
+  onCoachDone?: () => void;
 };
 export type { FlashKind };
 export function Business({
@@ -90,6 +103,8 @@ export function Business({
   onFocusHandled,
   recentWhatsApp = [],
   flash = {},
+  coach = null,
+  onCoachDone,
 }: Props) {
   const flashSet = useMemo(
     () => new Map(Object.entries(flash) as [string, FlashKind][]),
@@ -170,6 +185,8 @@ export function Business({
           onMessage={openMessage}
           act={act}
           recentWhatsApp={recentWhatsApp}
+          coach={coach}
+          onCoachDone={onCoachDone}
         />
       )}
       {section === "agenda" && (
@@ -325,6 +342,39 @@ export function Business({
     </FlashContext.Provider>
   );
 }
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Reserva hecha por el agente de WhatsApp durante esta demo. */
+const isAgentBooking = (state: State, b: Booking) =>
+  b.source === "WhatsApp" && b.createdAt === state.meta.now;
+/** Número que sube con animación (sin animación si se prefiere movimiento reducido). */
+function CountUp({
+  value,
+  format = String,
+}: {
+  value: number;
+  format?: (n: number) => string;
+}) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    from.current = value;
+    if (start === value) return;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    let frame = 0;
+    const began = performance.now();
+    const tick = (now: number) => {
+      const k = reduce ? 1 : Math.min(1, (now - began) / 900);
+      setShown(Math.round(start + (value - start) * (1 - (1 - k) ** 3)));
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <span className="count-up">{format(shown)}</span>;
+}
 function Today({
   state,
   openBooking,
@@ -332,11 +382,15 @@ function Today({
   goInsights,
   newBooking,
   recentWhatsApp,
+  coach,
+  onCoachDone,
 }: {
   state: State;
   openBooking: (id: string) => void;
   goAgenda: (date?: string, serviceId?: string, status?: string) => void;
   goInsights: () => void;
+  coach?: string | null;
+  onCoachDone?: () => void;
   newBooking: () => void;
   onMessage: (b: Booking) => void;
   act: (b: Booking, status: Status) => Promise<void>;
@@ -386,6 +440,11 @@ function Today({
     : 0;
   const name = (b: Booking) =>
     state.clients.find((c) => c.id === b.clientId)?.name || "Cliente";
+  // Reservas que ha hecho el agente de WhatsApp en esta demo.
+  const byAgent = state.bookings.filter(
+    (b) => isAgentBooking(state, b) && b.status !== "cancelada",
+  );
+  const agentRevenue = byAgent.reduce((sum, b) => sum + b.price, 0);
   const pro = (b: Booking) =>
     state.professionals.find((p) => p.id === b.professionalId);
   const kpis = [
@@ -490,6 +549,64 @@ function Today({
           </button>
         }
       />
+      <div className="agent-counters" aria-live="polite">
+        <span className={byAgent.length ? "is-on" : ""}>
+          <MessageCircle size={15} aria-hidden />
+          Reservas sin coger el teléfono:{" "}
+          <strong>
+            <CountUp value={byAgent.length} />
+          </strong>
+        </span>
+        <span className={byAgent.length ? "is-on" : ""}>
+          Ingresos previstos:{" "}
+          <strong>
+            +<CountUp value={agentRevenue} format={money} />
+          </strong>
+        </span>
+      </div>
+      {latestWhatsApp && (
+        <div className="just-in-wrap">
+          <button
+            key={latestWhatsApp.id}
+            className={`just-in${enterClass(flash.get(latestWhatsApp.id))}`}
+            onClick={() => openBooking(latestWhatsApp.id)}
+            aria-label={`Abrir la reserva de ${latestClient?.name} hecha por el agente`}
+          >
+            <span className="just-in-icon" aria-hidden>
+              <MessageCircle size={18} />
+            </span>
+            <span className="just-in-main">
+              <small>Acaba de entrar por WhatsApp</small>
+              <strong>
+                {latestClient?.name} · {latestWhatsApp.serviceName}
+              </strong>
+              <span>
+                {capitalize(
+                  dateLabel(latestWhatsApp.start, "EEEE d 'de' MMMM"),
+                )}{" "}
+                · {timeLabel(latestWhatsApp.start)} ·{" "}
+                {pro(latestWhatsApp)?.name}
+              </span>
+            </span>
+            <span className="agent-chip">Hecha por el agente</span>
+          </button>
+          {coach === latestWhatsApp.id && (
+            <div
+              className="coachmark"
+              role="dialog"
+              aria-label="Una reserva hecha por el agente"
+            >
+              <p>
+                <strong>Esta cita la ha gestionado el agente solo.</strong> Tú
+                no has hecho nada.
+              </p>
+              <button className="coachmark-ok" onClick={onCoachDone}>
+                Entendido
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <div className="today-kpis">
         {kpis.map((k) => (
           <button key={k.label} className="kpi" onClick={k.onClick}>
@@ -594,7 +711,10 @@ function Today({
           </div>
           <ul className="recent-list">
             {recent.map((b) => (
-              <li key={b.id} className={flashClass(flash.get(b.id)).trim()}>
+              <li
+                key={b.id}
+                className={`${enterClass(flash.get(b.id)).trim()}${b.id === coach ? " is-coached" : ""}`}
+              >
                 <button
                   aria-label={`Abrir cita de ${name(b)} a las ${timeLabel(b.start)}`}
                   onClick={() => openBooking(b.id)}
@@ -610,7 +730,11 @@ function Today({
                       {timeLabel(b.start)}
                     </small>
                   </span>
-                  <span className="recent-source">{b.source}</span>
+                  {isAgentBooking(state, b) ? (
+                    <span className="agent-chip">Hecha por el agente</span>
+                  ) : (
+                    <span className="recent-source">{b.source}</span>
+                  )}
                 </button>
               </li>
             ))}
@@ -1003,7 +1127,7 @@ function Agenda({
                     return (
                       <button
                         key={b.id}
-                        className={`cal-event ev-${b.status.replace(" ", "-")}${flashClass(flash.get(b.id))}`}
+                        className={`cal-event ev-${b.status.replace(" ", "-")}${enterClass(flash.get(b.id))}`}
                         style={
                           {
                             top: pct(top),
@@ -1022,7 +1146,11 @@ function Agenda({
                         </strong>
                         <small>
                           {b.serviceName}
-                          {view === "week" ? "" : ` · ${b.status}`}
+                          {view === "week"
+                            ? ""
+                            : isAgentBooking(state, b)
+                              ? " · Hecha por el agente"
+                              : ` · ${b.status}`}
                         </small>
                       </button>
                     );
@@ -1321,6 +1449,8 @@ function Clients({
         .sort(
           (a, b) =>
             Number(flash.has(b.client.id)) - Number(flash.has(a.client.id)) ||
+            Number(b.client.createdAt === state.meta.now) -
+              Number(a.client.createdAt === state.meta.now) ||
             a.client.name.localeCompare(b.client.name, "es"),
         ),
     [state, inactive, query, flash],
@@ -1410,7 +1540,12 @@ function Clients({
                   </span>
                   <ArrowUpRight size={17} />
                 </div>
-                <h3>{c.name}</h3>
+                <h3>
+                  {c.name}
+                  {c.createdAt === state.meta.now && (
+                    <span className="new-tag">Nuevo</span>
+                  )}
+                </h3>
                 <p>{c.phone}</p>
                 <span
                   className={`client-tag ${summary.label === "Habitual" ? "habitual" : ""}`}

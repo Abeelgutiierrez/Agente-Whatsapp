@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test.beforeEach(async ({ request }) => {
   const r = await request.post("/api/admin", {
     data: { action: "reset", confirmation: "RESTABLECER" },

@@ -10,7 +10,13 @@ export default defineConfig({
     command: "npm run dev -- --port 3100",
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
-    env: { DEMO_DB_PATH: "./data/e2e.db", NEXT_DIST_DIR: ".next-e2e" },
+    env: {
+      DEMO_DB_PATH: "./data/e2e.db",
+      NEXT_DIST_DIR: ".next-e2e",
+      // Las pruebas abren muchas sesiones desde la misma IP.
+      DEMO_SESSIONS_PER_IP_HOUR: "10000",
+      LEAD_WEBHOOK_URL: "",
+    },
     timeout: 120000,
   },
 });

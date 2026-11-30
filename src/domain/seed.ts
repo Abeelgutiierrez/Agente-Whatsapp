@@ -30,6 +30,23 @@ const names = [
   "Cristina Costa",
 ];
 const REGULARS = 14;
+/** Clientes ficticios para el botón «Usar datos de prueba» del chat. */
+export const DEMO_CUSTOMERS = [
+  "Laura Martín",
+  "Jordi Puig",
+  "Marta Soler",
+  "Pau Ferrer",
+  "Nuria Casas",
+  "Sergi Vidal",
+  "Elena Roca",
+  "Marc Font",
+];
+export function demoCustomer() {
+  const name =
+    DEMO_CUSTOMERS[Math.floor(Math.random() * DEMO_CUSTOMERS.length)];
+  const suffix = String(Math.floor(Math.random() * 90) + 10);
+  return { name, phone: `600 000 0${suffix}` };
+}
 export function createSeed(reference = new Date()): State {
   let today = dayKey(reference);
   if (zoned(atTime(today, "12:00")).getDay() === 0) today = nextDay(today, 1);
@@ -109,7 +126,7 @@ export function createSeed(reference = new Date()): State {
       )[n % 6],
       customerNote: "",
       internalNote: "",
-      createdAt: atTime(nextDay(date, -4), "10:00"),
+      createdAt: atTime(nextDay(date, -4), "09:30"),
       version: 1,
     };
     state.bookings.push(booking);

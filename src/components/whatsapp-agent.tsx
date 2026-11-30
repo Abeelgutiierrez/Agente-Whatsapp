@@ -1,12 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowUpRight,
+  ArrowLeft,
+  BatteryFull,
+  Camera,
   CheckCheck,
+  EllipsisVertical,
   Leaf,
-  MoreHorizontal,
+  Mic,
+  Paperclip,
+  Phone,
   SendHorizontal,
-  ShieldCheck,
+  Signal,
+  Smile,
+  Video,
+  Wifi,
 } from "lucide-react";
 import type {
   AvailabilityDay,
@@ -17,6 +25,8 @@ import type {
 } from "@/domain/types";
 import { dateLabel, dayKey, money, nextDay, timeLabel } from "@/domain/time";
 import { api, uid } from "@/lib/http";
+import { demoCustomer } from "@/domain/seed";
+import { trackEvent } from "@/lib/track";
 
 // Asistente de WhatsApp simulado: conversación guiada y determinista (sin IA ni
 // envíos reales). Usa las mismas API públicas que el formulario de reserva, así
@@ -29,8 +39,6 @@ type Step =
   | "time"
   | "name"
   | "phone"
-  | "privacy"
-  | "marketing"
   | "review"
   | "sending"
   | "done";
@@ -42,8 +50,10 @@ type Draft = {
   slot?: Slot;
   name?: string;
   phone?: string;
-  communicationConsent?: boolean;
 };
+/** Progreso de la guía: 0 = aún no ha empezado, 1 = reservando, 2 = reservada. */
+export type AgentProgress = 0 | 1 | 2;
+const DEMO_DATA: Reply = { label: "Usar datos de prueba", value: "demo-data" };
 
 const norm = (s: string) =>
   s.toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
@@ -55,7 +65,6 @@ const yes = (s: string) =>
   /^(si|vale|ok|okay|claro|acepto|de acuerdo|confirmo|confirmar|perfecto|correcto|adelante)\b/.test(
     norm(s),
   );
-const no = (s: string) => /^(no|nop|nunca|prefiero que no)\b/.test(norm(s));
 const weekdays = [
   "domingo",
   "lunes",
@@ -73,14 +82,14 @@ export function WhatsAppAgent({
   onContact,
   onForm,
   onBooked,
-  onSeeBusiness,
+  onProgress,
 }: {
   config: PublicConfig;
   onManage: () => void;
   onContact: () => void;
   onForm: () => void;
   onBooked: (booking: PublicBooking) => void;
-  onSeeBusiness: (booking: PublicBooking) => void;
+  onProgress?: (progress: AgentProgress) => void;
 }) {
   const business = config.business;
   const today = dayKey(config.meta.now);
@@ -104,8 +113,10 @@ export function WhatsAppAgent({
   const [draft, setDraft] = useState<Draft>({});
   const [days, setDays] = useState<AvailabilityDay[]>([]);
   const [dayPage, setDayPage] = useState(0);
-  const [booking, setBooking] = useState<PublicBooking | null>(null);
+  const [, setBooking] = useState<PublicBooking | null>(null);
   const [operationKey, setOperationKey] = useState(uid);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const started = useRef(false);
   const list = useRef<HTMLDivElement>(null);
   const counter = useRef(1);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -259,13 +270,14 @@ export function WhatsAppAgent({
         "Para guardar la cita necesito un par de datos. ¿Cómo te llamas? (nombre y apellido)",
       ],
       "name",
+      [DEMO_DATA],
     );
   }
   function review(d: Draft) {
     if (!d.service || !d.slot || !d.day) return;
     say(
       [
-        `Repasamos tu cita 📋\n\n• ${d.service.name}\n• ${capital(dateLabel(d.slot.start))} a las ${timeLabel(d.slot.start)}\n• Con ${professional(d.slot.professionalId)}\n• ${d.service.duration} min · ${money(d.service.price)}\n• A nombre de ${d.name} (${d.phone})\n\nPuedes cambiarla o cancelarla hasta ${business.cancellationHours} h antes. ¿La confirmo?`,
+        `Repasamos tu cita 📋\n\n• ${d.service.name}\n• ${capital(dateLabel(d.slot.start))} a las ${timeLabel(d.slot.start)}\n• Con ${professional(d.slot.professionalId)}\n• ${d.service.duration} min · ${money(d.service.price)}\n• A nombre de ${d.name} (${d.phone})\n\nPuedes cambiarla o cancelarla hasta ${business.cancellationHours} h antes. Al confirmar aceptas que ${business.name} use tu nombre y teléfono solo para gestionar la cita. ¿La confirmo?`,
       ],
       "review",
       [
@@ -290,12 +302,14 @@ export function WhatsAppAgent({
           phone: d.phone,
           email: "",
           privacyConsent: true,
-          communicationConsent: Boolean(d.communicationConsent),
+          communicationConsent: false,
         },
         customerNote: "",
         source: "WhatsApp",
       });
       setBooking(result);
+      trackEvent("demo-reserva-completada");
+      onProgress?.(2);
       onBooked(result);
       say(
         [
@@ -332,6 +346,12 @@ export function WhatsAppAgent({
     }
   }
 
+  function markStarted() {
+    if (started.current) return;
+    started.current = true;
+    trackEvent("demo-reserva-inicio");
+    onProgress?.(1);
+  }
   function startBooking() {
     say(["¡Claro! ¿Qué servicio necesitas?"], "service", serviceReplies());
   }
@@ -545,84 +565,47 @@ export function WhatsAppAgent({
         return;
       }
       case "name": {
+        if (value === "demo-data") {
+          const demo = demoCustomer();
+          const next = { ...draft, ...demo };
+          setDraft(next);
+          review(next);
+          return;
+        }
         const name = input.trim().replace(/\s+/g, " ");
-        if (name.length < 2 || name.length > 100 || !/\p{L}/u.test(name)) {
-          say(["¿Me dices tu nombre y apellido, por favor?"], "name");
+        if (name.length < 2 || name.length > 60 || !/\p{L}/u.test(name)) {
+          say(["¿Me dices tu nombre y apellido, por favor?"], "name", [
+            DEMO_DATA,
+          ]);
           return;
         }
         setDraft((d) => ({ ...d, name }));
         say(
           [
-            `Un placer, ${name.split(" ")[0]} 😊 ¿A qué teléfono te escribimos para la confirmación? (usa uno ficticio, es una demo)`,
+            `Un placer, ${name.split(" ")[0]} 😊 ¿A qué teléfono te escribimos para la confirmación?`,
           ],
           "phone",
+          [{ label: "Usar un teléfono de prueba", value: "demo-phone" }],
         );
         return;
       }
       case "phone": {
-        const phone = input.trim();
+        const phone =
+          value === "demo-phone" ? demoCustomer().phone : input.trim();
         if (
           !/^[+0-9 ()-]{9,22}$/.test(phone) ||
           phone.replace(/\D/g, "").length < 9
         ) {
           say(
             [
-              "Ese teléfono no parece válido. Escríbelo con 9 cifras, por ejemplo 000 987 654.",
+              "Ese teléfono no parece válido. Escríbelo con 9 cifras, por ejemplo 600 000 000.",
             ],
             "phone",
+            [{ label: "Usar un teléfono de prueba", value: "demo-phone" }],
           );
           return;
         }
-        setDraft((d) => ({ ...d, phone }));
-        say(
-          [
-            `Una última cosa 🔒 Para guardar tu cita, ${business.name} usará tu nombre y teléfono solo para gestionarla. En esta demo se guardan únicamente en el ordenador que la ejecuta. ¿Lo aceptas?`,
-          ],
-          "privacy",
-          [
-            { label: "Acepto", value: "si" },
-            { label: "No acepto", value: "no" },
-          ],
-        );
-        return;
-      }
-      case "privacy": {
-        if (value === "si" || (!value && yes(input))) {
-          say(
-            [
-              "¡Gracias! Y, solo si te apetece: ¿quieres recibir novedades y promociones de la clínica? (opcional)",
-            ],
-            "marketing",
-            [
-              { label: "Sí, quiero", value: "si" },
-              { label: "No, gracias", value: "no" },
-            ],
-          );
-        } else if (value === "no" || no(input)) {
-          say(
-            [
-              "Lo entiendo. Sin ese permiso no puedo guardar la cita por aquí. Si cambias de opinión, pulsa «Acepto» o habla con la clínica.",
-            ],
-            "privacy",
-            [
-              { label: "Acepto", value: "si" },
-              { label: "Hablar con la clínica", value: "humano" },
-            ],
-          );
-        } else
-          say(
-            ["¿Aceptas que usemos tus datos para gestionar la cita?"],
-            "privacy",
-            [
-              { label: "Acepto", value: "si" },
-              { label: "No acepto", value: "no" },
-            ],
-          );
-        return;
-      }
-      case "marketing": {
-        const communicationConsent = value ? value === "si" : yes(input);
-        const next = { ...draft, communicationConsent };
+        const next = { ...draft, phone };
         setDraft(next);
         review(next);
         return;
@@ -650,11 +633,7 @@ export function WhatsAppAgent({
 
   function answer(reply: Reply) {
     if (typing || step === "sending") return;
-    if (step === "privacy" && reply.value === "humano") {
-      push("user", reply.label);
-      onContact();
-      return;
-    }
+    markStarted();
     push("user", reply.label);
     handle(reply.label, reply.value);
   }
@@ -662,6 +641,7 @@ export function WhatsAppAgent({
     e.preventDefault();
     const value = text.trim();
     if (!value || typing || step === "sending") return;
+    markStarted();
     push("user", value);
     setText("");
     handle(value);
@@ -669,119 +649,158 @@ export function WhatsAppAgent({
 
   const placeholder: Partial<Record<Step, string>> = {
     name: "Escribe tu nombre y apellido",
-    phone: "Escribe tu teléfono (ficticio)",
+    phone: "Escribe tu teléfono",
     day: "Por ejemplo: mañana, el jueves…",
     time: "Por ejemplo: a las 17:00",
   };
 
+  const status = typing ? "escribiendo…" : "en línea";
   return (
-    <div className="agent-wrap">
-      <section
-        className="chat-preview agent-chat"
-        aria-label="WhatsApp simulado"
+    <section className="wa-phone" aria-label="WhatsApp simulado">
+      <div className="wa-statusbar" aria-hidden>
+        <span>{clock}</span>
+        <span className="wa-island" />
+        <span className="wa-status-icons">
+          <Signal size={13} />
+          <Wifi size={13} />
+          <BatteryFull size={16} />
+        </span>
+      </div>
+      <header className="wa-header">
+        <ArrowLeft size={20} aria-hidden />
+        <span className="wa-avatar" aria-hidden>
+          <Leaf size={20} />
+        </span>
+        <div className="wa-contact">
+          <strong>{business.name}</strong>
+          <small>{status}</small>
+        </div>
+        <Video size={20} aria-hidden />
+        <Phone size={18} aria-hidden />
+        <div className="wa-menu">
+          <button
+            type="button"
+            className="wa-menu-button"
+            aria-label="Más opciones"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <EllipsisVertical size={20} />
+          </button>
+          {menuOpen && (
+            <div className="wa-menu-list" role="menu">
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onForm();
+                }}
+              >
+                Reservar con el formulario
+              </button>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onManage();
+                }}
+              >
+                Gestionar mi cita
+              </button>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onContact();
+                }}
+              >
+                Datos de la clínica
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+      <div
+        className="wa-body"
+        ref={list}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversación"
       >
-        <div className="chat-top">
-          <span className="chat-avatar">
-            <Leaf size={25} />
-          </span>
-          <div>
-            <strong>{business.name}</strong>
-            <small>
-              <span />
-              {typing ? "escribiendo…" : "Cuenta de empresa · en línea"}
-            </small>
+        <span className="wa-date">HOY</span>
+        <p className="wa-notice">
+          🔒 Conversación simulada. No se envía ningún mensaje real.
+        </p>
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className={`wa-msg ${m.from === "user" ? "wa-out" : "wa-in"}`}
+          >
+            <div className="wa-bubble">
+              {m.text}
+              <span className="wa-time">
+                {clock}
+                {m.from === "user" && (
+                  <CheckCheck
+                    size={15}
+                    className="wa-ticks"
+                    aria-label="Leído"
+                  />
+                )}
+              </span>
+            </div>
           </div>
-          <MoreHorizontal size={22} />
-        </div>
-        <div
-          className="chat-body agent-body"
-          ref={list}
-          role="log"
-          aria-live="polite"
-          aria-label="Conversación"
-        >
-          <span className="chat-today">HOY</span>
-          <div className="chat-security">
-            <ShieldCheck size={12} />
-            Conversación simulada. No se envía ningún mensaje real.
+        ))}
+        {typing && (
+          <div
+            className="wa-msg wa-in"
+            aria-label="El asistente está escribiendo"
+          >
+            <div className="wa-bubble wa-typing">
+              <i />
+              <i />
+              <i />
+            </div>
           </div>
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`agent-msg ${m.from === "user" ? "from-user" : "from-bot"}`}
-            >
-              <div className="agent-bubble">
-                {m.text}
-                <span className="agent-time">
-                  {clock}
-                  {m.from === "user" && <CheckCheck size={13} />}
-                </span>
-              </div>
-            </div>
-          ))}
-          {typing && (
-            <div
-              className="agent-msg from-bot"
-              aria-label="El asistente está escribiendo"
-            >
-              <div className="agent-bubble agent-typing">
-                <i />
-                <i />
-                <i />
-              </div>
-            </div>
-          )}
-          {replies.length > 0 && (
-            <div
-              className="agent-replies"
-              role="group"
-              aria-label="Respuestas rápidas"
-            >
-              {replies.map((r) => (
-                <button key={r.value + r.label} onClick={() => answer(r)}>
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <form className="agent-input" onSubmit={send}>
+        )}
+        {replies.length > 0 && (
+          <div
+            className="wa-replies"
+            role="group"
+            aria-label="Respuestas rápidas"
+          >
+            {replies.map((r) => (
+              <button key={r.value + r.label} onClick={() => answer(r)}>
+                {r.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <form className="wa-input" onSubmit={send}>
+        <div className="wa-field">
+          <Smile size={22} aria-hidden />
           <input
             aria-label="Escribe un mensaje"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={placeholder[step] || "Escribe un mensaje"}
+            placeholder={placeholder[step] || "Mensaje"}
             maxLength={200}
             inputMode={step === "phone" ? "tel" : undefined}
             disabled={step === "sending"}
           />
-          <button
-            type="submit"
-            aria-label="Enviar mensaje"
-            disabled={!text.trim() || typing || step === "sending"}
-          >
-            <SendHorizontal size={18} />
-          </button>
-        </form>
-      </section>
-      {booking && step === "done" && (
-        <div className="agent-demo-callout" role="status">
-          <span>
-            <strong>Así lo ve la clínica:</strong> la reserva ya está en su
-            agenda.
-          </span>
-          <button
-            className="button primary"
-            onClick={() => onSeeBusiness(booking)}
-          >
-            Ver en la vista negocio
-            <ArrowUpRight size={16} />
-          </button>
+          <Paperclip size={20} aria-hidden />
+          {!text && <Camera size={20} aria-hidden />}
         </div>
-      )}
-      <button className="text-link agent-form-link" onClick={onForm}>
-        Prefiero reservar con el formulario
-      </button>
-    </div>
+        <button
+          type="submit"
+          className="wa-send"
+          aria-label="Enviar mensaje"
+          disabled={!text.trim() || typing || step === "sending"}
+        >
+          {text.trim() ? <SendHorizontal size={20} /> : <Mic size={20} />}
+        </button>
+      </form>
+    </section>
   );
 }

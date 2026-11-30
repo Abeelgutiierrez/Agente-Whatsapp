@@ -1,19 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test("conversación de WhatsApp → reserva → aviso en la vista negocio", async ({
   browser,
-  request,
 }) => {
+  // Misma persona (misma sesión de demo) con el móvil y el panel abiertos.
+  const context = await browser.newContext();
+  const request = context.request;
   await request.post("/api/admin", {
     data: { action: "reset", confirmation: "RESTABLECER" },
   });
-  const customer = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-  });
-  const owner = await browser.newContext({
-    viewport: { width: 1440, height: 1000 },
-  });
-  const page = await customer.newPage();
-  const panel = await owner.newPage();
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 1440, height: 1000 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   panel.on("pageerror", (e) => errors.push(e.message));
@@ -33,31 +31,38 @@ test("conversación de WhatsApp → reserva → aviso en la vista negocio", asyn
   await expect(chat).toContainText("Tengo estas horas libres");
   await replies.getByRole("button").first().click();
   await expect(chat).toContainText("¿Cómo te llamas?");
+  await expect(chat).not.toContainText("usa uno ficticio");
   await input.fill("Bruno Prueba WhatsApp");
   await input.press("Enter");
   await expect(chat).toContainText("¿A qué teléfono");
   await input.fill("000 987 655");
   await input.press("Enter");
-  await replies.getByRole("button", { name: "Acepto", exact: true }).click();
-  await replies.getByRole("button", { name: "No, gracias" }).click();
   await expect(chat).toContainText("Repasamos tu cita");
+  await expect(chat).toContainText("Al confirmar aceptas");
   await replies.getByRole("button", { name: "Sí, confirmar" }).click();
   await expect(chat).toContainText("Tu cita está confirmada");
   await expect(chat).toContainText(/Localizador: AR-/);
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
-  // El panel del negocio, abierto en otro navegador, recibe el aviso.
-  await expect(panel.locator(".toast")).toContainText(
-    "Nueva reserva por WhatsApp: Bruno Prueba WhatsApp",
+  // El panel del negocio (otra pestaña de la misma demo) recibe la notificación.
+  await expect(panel.locator(".push")).toContainText(
+    "Nueva reserva por WhatsApp",
     { timeout: 15000 },
   );
+  await expect(panel.locator(".push")).toContainText("Bruno Prueba WhatsApp");
   await expect(panel.locator(".whatsapp-item")).toContainText(
     "Bruno Prueba WhatsApp",
   );
-  // Desde el móvil, el atajo de la demo abre la cita en la vista negocio.
-  await page.getByRole("button", { name: "Ver en la vista negocio" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Reserva por WhatsApp");
-  await expect(page.getByRole("dialog")).toContainText("Bruno Prueba WhatsApp");
+  // En el móvil aparece la hoja inferior que lleva al panel con la cita.
+  const sheet = page.getByRole("dialog", {
+    name: "Lo que le acaba de llegar al negocio",
+  });
+  await expect(sheet).toContainText(
+    "Mira lo que le acaba de llegar al negocio",
+  );
+  await sheet.getByRole("button", { name: "Abrir el panel" }).click();
+  await expect(page).toHaveURL(/vista=negocio/);
+  await expect(page.locator(".just-in")).toContainText("Bruno Prueba WhatsApp");
+  await expect(page.locator(".just-in")).toContainText("Hecha por el agente");
   expect(errors).toEqual([]);
-  await customer.close();
-  await owner.close();
+  await context.close();
 });

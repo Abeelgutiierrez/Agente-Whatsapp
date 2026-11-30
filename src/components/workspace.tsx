@@ -5,16 +5,17 @@ import {
   ArrowRight,
   CalendarDays,
   ChartNoAxesCombined,
+  Check,
   ChevronRight,
   Clock3,
-  HeartHandshake,
+  Columns2,
   House,
   LayoutDashboard,
-  Leaf,
   Settings2,
   ShieldCheck,
   Smartphone,
   UsersRound,
+  X,
 } from "lucide-react";
 import type {
   PublicConfig,
@@ -26,7 +27,10 @@ import { dateLabel, timeLabel, money } from "@/domain/time";
 import { api } from "@/lib/http";
 import { BookingFlow, Confirmation } from "./booking-flow";
 import { Business, type FlashKind } from "./business";
-import { WhatsAppAgent } from "./whatsapp-agent";
+import { WhatsAppAgent, type AgentProgress } from "./whatsapp-agent";
+import { WhatsAppIcon } from "./whatsapp-icon";
+import { useContact } from "./contact";
+import { trackEvent } from "@/lib/track";
 import { AnaLogo, AnaMark } from "./brand";
 import { Badge, ErrorBox, Loading, Modal } from "./ui";
 export type Section = "today" | "agenda" | "clients" | "insights" | "settings";
@@ -45,21 +49,56 @@ const takeSnapshot = (s: State): Snapshot => ({
   bookings: new Map(s.bookings.map((b) => [b.id, signature(b)])),
   clients: new Set(s.clients.map((c) => c.id)),
 });
+type View = "dual" | "client" | "business";
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const WIDE_QUERY = "(min-width: 1100px)";
+const viewParam: Record<View, string> = {
+  dual: "doble",
+  client: "cliente",
+  business: "negocio",
+};
+// Marcas de una sola vez por sesión del navegador.
+const once = {
+  get: (key: string) => {
+    try {
+      return sessionStorage.getItem(key) === "1";
+    } catch {
+      return false;
+    }
+  },
+  set: (key: string) => {
+    try {
+      sessionStorage.setItem(key, "1");
+    } catch {}
+  },
+};
+const COACH_KEY = "ana-demo-coach";
+const CTA_KEY = "ana-demo-cta";
+const PUSH_MS = 6000;
+const CTA_DELAY_MS = 4000;
+
 export function Workspace() {
-  const [view, setView] = useState<"business" | "client" | "choose" | null>(
-    null,
-  );
+  const [view, setView] = useState<View | null>(null);
+  const [wide, setWide] = useState(true);
   const [section, setSection] = useState<Section>("today");
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState("");
   const [newBooking, setNewBooking] = useState(false);
   const [toast, setToast] = useState("");
-  const [focusBooking, setFocusBooking] = useState<string | null>(null);
   // Reservas de WhatsApp que han entrado mientras la demo está abierta.
   const [recentWhatsApp, setRecentWhatsApp] = useState<string[]>([]);
   // Elementos recién llegados o cambiados: se resaltan unos segundos.
   const [flash, setFlash] = useState<Record<string, FlashKind>>({});
+  // Momento "wow": notificación, coachmark y llamada a la acción.
+  const [push, setPush] = useState<{ booking: Booking; client: string } | null>(
+    null,
+  );
+  const [coach, setCoach] = useState<string | null>(null);
+  const [cta, setCta] = useState(false);
+  const [sheet, setSheet] = useState<PublicBooking | null>(null);
+  const [progress, setProgress] = useState<AgentProgress>(0);
+  const openContact = useContact();
   const revision = useRef(-1);
   const snapshot = useRef<Snapshot | null>(null);
   const refresh = useCallback(async (force = false) => {
@@ -93,7 +132,7 @@ export function Workspace() {
             FLASH_MS,
           );
         }
-        // Aviso en vivo cuando entra una reserva nueva por WhatsApp.
+        // Reserva nueva por WhatsApp: notificación push simulada y coachmark.
         const fresh = before
           ? data.bookings.filter(
               (b) => !before.bookings.has(b.id) && b.source === "WhatsApp",
@@ -107,9 +146,13 @@ export function Workspace() {
           ]);
         if (last) {
           const person = data.clients.find((c) => c.id === last.clientId);
-          setToast(
-            `Nueva reserva por WhatsApp: ${person?.name || "cliente"} · ${last.serviceName} · ${dateLabel(last.start, "EEEE d")} a las ${timeLabel(last.start)}`,
-          );
+          setPush({ booking: last, client: person?.name || "Cliente" });
+          setSection("today");
+          if (!once.get(COACH_KEY)) {
+            once.set(COACH_KEY);
+            setCoach(last.id);
+            trackEvent("demo-coachmark");
+          }
         }
         revision.current = data.meta.revision;
         setState(data);
@@ -126,13 +169,19 @@ export function Workspace() {
     }
   }, []);
   useEffect(() => {
+    const media = window.matchMedia(WIDE_QUERY);
+    const update = () => setWide(media.matches);
+    update();
+    media.addEventListener("change", update);
     const vista = new URLSearchParams(window.location.search).get("vista");
     setView(
       vista === "cliente"
         ? "client"
         : vista === "negocio"
           ? "business"
-          : "choose",
+          : vista === "doble" || media.matches
+            ? "dual"
+            : "client",
     );
     api<PublicConfig>("config")
       .then(setConfig)
@@ -143,9 +192,13 @@ export function Workspace() {
         snapshot.current ??= takeSnapshot(data);
       })
       .catch(() => {});
+    return () => media.removeEventListener("change", update);
   }, []);
+  // En pantallas estrechas la vista doble se muestra como "solo cliente".
+  const shown: View | null = view === "dual" && !wide ? "client" : view;
+  const withBusiness = shown === "business" || shown === "dual";
   useEffect(() => {
-    if (view !== "business") return;
+    if (!withBusiness) return;
     refresh(true);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") refresh();
@@ -156,7 +209,7 @@ export function Workspace() {
       clearInterval(timer);
       window.removeEventListener("focus", focus);
     };
-  }, [view, refresh]);
+  }, [withBusiness, refresh]);
   useEffect(() => {
     if (toast) {
       const t = setTimeout(() => setToast(""), 7000);
@@ -164,18 +217,33 @@ export function Workspace() {
     }
   }, [toast]);
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, [section, view]);
-  function switchView(next: "business" | "client") {
-    setView(next);
-    window.history.replaceState(
-      null,
-      "",
-      next === "client" ? "/demo?vista=cliente" : "/demo?vista=negocio",
-    );
+    if (push) {
+      const t = setTimeout(() => setPush(null), PUSH_MS);
+      return () => clearTimeout(t);
+    }
+  }, [push]);
+  // La llamada a la acción aparece unos segundos después del coachmark.
+  useEffect(() => {
+    if (!coach) return;
+    const t = setTimeout(showCta, CTA_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [coach]);
+  useEffect(() => {
+    if (shown !== "dual") window.scrollTo({ top: 0, behavior: "instant" });
+  }, [section, shown]);
+  function showCta() {
+    if (!once.get(CTA_KEY)) setCta(true);
   }
-  if (view === "choose") return <DemoChooser onPick={switchView} />;
-  if (!config || !view)
+  function switchView(next: View) {
+    setView(next);
+    setSheet(null);
+    window.history.replaceState(null, "", `/demo?vista=${viewParam[next]}`);
+  }
+  function closeCoach() {
+    setCoach(null);
+    showCta();
+  }
+  if (!config || !shown)
     return (
       <>
         <ErrorBox error={error} />
@@ -183,12 +251,67 @@ export function Workspace() {
       </>
     );
   const business = config.business;
+  const businessPanel = (
+    <>
+      <ErrorBox error={error} />
+      {!state ? (
+        <Loading />
+      ) : (
+        <Business
+          state={state}
+          config={config}
+          section={section}
+          onSection={setSection}
+          refresh={refresh}
+          notify={setToast}
+          newBooking={() => setNewBooking(true)}
+          recentWhatsApp={recentWhatsApp}
+          flash={flash}
+          coach={coach}
+          onCoachDone={closeCoach}
+        />
+      )}
+    </>
+  );
+  const patient = (
+    <PatientExperience
+      config={config}
+      layout={shown === "dual" ? "compact" : wide ? "guide" : "mobile"}
+      progress={progress}
+      onProgress={setProgress}
+      onBooked={(b) => {
+        if (shown === "dual") refresh();
+        else setSheet(b);
+      }}
+    />
+  );
+  const views: { id: View; label: string; hint: string; icon: typeof House }[] =
+    [
+      {
+        id: "dual",
+        label: "A la vez",
+        hint: "Cliente y negocio",
+        icon: Columns2,
+      },
+      {
+        id: "client",
+        label: "Solo cliente",
+        hint: "Así reserva tu cliente",
+        icon: Smartphone,
+      },
+      {
+        id: "business",
+        label: "Solo negocio",
+        hint: "Así gestionas tu agenda",
+        icon: LayoutDashboard,
+      },
+    ];
   return (
     <div
-      className={`app-shell ${view === "client" ? "client-shell" : ""}`}
+      className={`app-shell view-${shown} ${shown === "client" ? "client-shell" : ""}`}
       style={{ "--brand": business.primaryColor } as React.CSSProperties}
     >
-      {view === "business" && (
+      {shown === "business" && (
         <aside className="sidebar">
           <Link
             className="brand"
@@ -202,20 +325,7 @@ export function Workspace() {
             </div>
           </Link>
           <div className="workspace-label">TU ESPACIO DE TRABAJO</div>
-          <nav aria-label="Navegación del negocio">
-            {navigation.map((item) => (
-              <button
-                key={item.id}
-                aria-label={item.label}
-                className={section === item.id ? "active" : ""}
-                onClick={() => setSection(item.id)}
-              >
-                <item.icon size={19} />
-                <span>{item.label}</span>
-                {item.id === "today" && <span className="nav-dot" />}
-              </button>
-            ))}
-          </nav>
+          <SectionNav section={section} onSection={setSection} />
           <div className="sidebar-bottom">
             <button
               className={
@@ -241,7 +351,7 @@ export function Workspace() {
       )}
       <div className="main-shell">
         <header className="topbar">
-          {view === "business" ? (
+          {shown === "business" ? (
             <div className="breadcrumb">
               Mi clínica
               <ChevronRight size={13} />
@@ -252,12 +362,13 @@ export function Workspace() {
               </strong>
             </div>
           ) : (
-            <a className="brand client-brand" href="/demo?vista=cliente">
-              <div className="brand-symbol">
-                <Leaf size={22} />
-              </div>
-              <strong>{business.name}</strong>
-            </a>
+            <Link className="demo-home" href="/" aria-label="Volver a ANA">
+              <AnaMark size={36} />
+              <span>
+                <strong>Demo interactiva</strong>
+                <small>Clínica Armonía · negocio ficticio</small>
+              </span>
+            </Link>
           )}
           <div className="topbar-right">
             <div
@@ -265,34 +376,31 @@ export function Workspace() {
               role="group"
               aria-label="Cambiar experiencia"
             >
-              <button
-                className={view === "client" ? "selected" : ""}
-                aria-pressed={view === "client"}
-                aria-label="Vista cliente"
-                onClick={() => switchView("client")}
-              >
-                <Smartphone size={17} aria-hidden />
-                <span>
-                  Vista cliente
-                  <small>Así reserva tu cliente</small>
-                </span>
-              </button>
-              <button
-                className={view === "business" ? "selected" : ""}
-                aria-pressed={view === "business"}
-                aria-label="Vista negocio"
-                onClick={() => switchView("business")}
-              >
-                <LayoutDashboard size={17} aria-hidden />
-                <span>
-                  Vista negocio
-                  <small>Así gestionas tu agenda</small>
-                </span>
-              </button>
+              {views
+                .filter((v) => wide || v.id !== "dual")
+                .map((v) => (
+                  <button
+                    key={v.id}
+                    className={shown === v.id ? "selected" : ""}
+                    aria-pressed={shown === v.id}
+                    aria-label={v.label}
+                    onClick={() => switchView(v.id)}
+                  >
+                    <v.icon size={17} aria-hidden />
+                    <span>
+                      {v.label}
+                      <small>{v.hint}</small>
+                    </span>
+                  </button>
+                ))}
             </div>
-            <Link className="demo-exit" href="/" aria-label="Volver a ANA">
-              <AnaLogo title="" />
-            </Link>
+            <button
+              className="want-button"
+              data-cta="demo-lo-quiero"
+              onClick={() => openContact("demo-barra")}
+            >
+              Lo quiero
+            </button>
           </div>
         </header>
         <div className="demo-date">
@@ -302,48 +410,59 @@ export function Workspace() {
             {timeLabel(config.meta.now)}
           </span>
           <span className="demo-date-note">
-            Datos ficticios · mensajes simulados
+            Tu propia demo: nadie más ve tus cambios · mensajes simulados
           </span>
         </div>
-        {view === "client" ? (
-          <PatientExperience
-            config={config}
-            onSeeBusiness={(b) => {
-              setFocusBooking(b.id);
-              setRecentWhatsApp((ids) =>
-                ids.includes(b.id) ? ids : [...ids, b.id],
-              );
-              setSection("today");
-              switchView("business");
-            }}
-          />
-        ) : (
+        {shown === "client" && patient}
+        {shown === "business" && (
           <main id="main-content" className="business-main">
-            <ErrorBox error={error} />
-            {!state ? (
-              <Loading />
-            ) : (
-              <Business
-                state={state}
-                config={config}
-                section={section}
-                onSection={setSection}
-                refresh={refresh}
-                notify={setToast}
-                newBooking={() => setNewBooking(true)}
-                focusBooking={focusBooking}
-                recentWhatsApp={recentWhatsApp}
-                flash={flash}
-                onFocusHandled={() => setFocusBooking(null)}
-              />
-            )}
+            {businessPanel}
           </main>
         )}
-        <footer className="app-footer">
-          <AnaLogo className="app-footer-logo" title="ANA" />
-          Demo de ANA · {business.name} es un negocio ficticio
-          <Link href="/">Volver a la web</Link>
-        </footer>
+        {shown === "dual" && (
+          <div className="dual">
+            <section className="dual-client" aria-label="Lo que ve tu cliente">
+              <p className="dual-label">
+                <Smartphone size={14} aria-hidden /> Tu cliente, en WhatsApp
+              </p>
+              {patient}
+            </section>
+            <section
+              className="dual-business"
+              aria-label="Lo que ve tu negocio"
+            >
+              <div className="dual-head">
+                <p className="dual-label">
+                  <LayoutDashboard size={14} aria-hidden /> Tu panel, en directo
+                </p>
+                <nav className="dual-tabs" aria-label="Navegación del negocio">
+                  {[
+                    ...navigation,
+                    { id: "settings", label: "Configuración" },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      className={section === item.id ? "active" : ""}
+                      onClick={() => setSection(item.id as Section)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+              <main id="main-content" className="business-main">
+                {businessPanel}
+              </main>
+            </section>
+          </div>
+        )}
+        {shown !== "dual" && (
+          <footer className="app-footer">
+            <AnaLogo className="app-footer-logo" title="ANA" />
+            Demo de ANA · {business.name} es un negocio ficticio
+            <Link href="/">Volver a la web</Link>
+          </footer>
+        )}
       </div>
       <Modal
         open={newBooking}
@@ -365,6 +484,92 @@ export function Workspace() {
           />
         )}
       </Modal>
+      {push && withBusiness && (
+        <div className="push" role="status" aria-live="polite">
+          <span className="push-icon">
+            <WhatsAppIcon size={20} />
+          </span>
+          <div>
+            <strong>Nueva reserva por WhatsApp</strong>
+            <p>
+              {push.client} · {push.booking.serviceName}
+            </p>
+            <small>
+              {capitalize(dateLabel(push.booking.start, "EEEE d"))} a las{" "}
+              {timeLabel(push.booking.start)}
+            </small>
+          </div>
+          <button
+            className="push-close"
+            aria-label="Cerrar notificación"
+            onClick={() => setPush(null)}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {sheet && shown === "client" && (
+        <div
+          className="sheet"
+          role="dialog"
+          aria-label="Lo que le acaba de llegar al negocio"
+        >
+          <p className="sheet-title">
+            📲 Mira lo que le acaba de llegar al negocio
+          </p>
+          <div className="sheet-card">
+            <span className="agent-chip">Hecha por el agente</span>
+            <strong>{sheet.serviceName}</strong>
+            <span>
+              {capitalize(dateLabel(sheet.start, "EEEE d 'de' MMMM"))} ·{" "}
+              {timeLabel(sheet.start)} · con {sheet.professionalName}
+            </span>
+          </div>
+          <div className="sheet-actions">
+            <button
+              className="button primary"
+              data-cta="demo-abrir-panel"
+              onClick={() => {
+                setSheet(null);
+                setSection("today");
+                switchView("business");
+              }}
+            >
+              Abrir el panel
+              <ArrowRight size={16} />
+            </button>
+            <button className="button secondary" onClick={() => setSheet(null)}>
+              Seguir en el chat
+            </button>
+          </div>
+        </div>
+      )}
+      {cta && (
+        <aside className="demo-cta" aria-label="¿Lo quieres así en tu negocio?">
+          <div>
+            <strong>¿Lo quieres así en tu negocio?</strong>
+            <p>Te lo dejamos montado con tus servicios y horarios.</p>
+          </div>
+          <div className="demo-cta-actions">
+            <button
+              className="button primary"
+              data-cta="demo-final"
+              onClick={() => openContact("demo-final")}
+            >
+              Quiero que me contactéis
+            </button>
+            <button
+              className="button secondary"
+              onClick={() => {
+                once.set(CTA_KEY);
+                setCta(false);
+              }}
+            >
+              Seguir probando
+            </button>
+          </div>
+        </aside>
+      )}
       {toast && (
         <div className="toast" role="status">
           <ShieldCheck size={18} />
@@ -374,12 +579,64 @@ export function Workspace() {
     </div>
   );
 }
+function SectionNav({
+  section,
+  onSection,
+}: {
+  section: Section;
+  onSection: (s: Section) => void;
+}) {
+  return (
+    <nav aria-label="Navegación del negocio">
+      {navigation.map((item) => (
+        <button
+          key={item.id}
+          aria-label={item.label}
+          className={section === item.id ? "active" : ""}
+          onClick={() => onSection(item.id)}
+        >
+          <item.icon size={19} />
+          <span>{item.label}</span>
+          {item.id === "today" && <span className="nav-dot" />}
+        </button>
+      ))}
+    </nav>
+  );
+}
+const guideSteps = [
+  "Eres cliente de Clínica Armonía",
+  "Reserva una cita por WhatsApp",
+  "Mira cómo le llega al negocio",
+];
+function GuideProgress({ progress }: { progress: AgentProgress }) {
+  return (
+    <ol className="guide-progress" aria-label="Progreso de la demo">
+      {guideSteps.map((label, i) => (
+        <li
+          key={label}
+          className={i < progress ? "done" : i === progress ? "active" : ""}
+          aria-current={i === progress ? "step" : undefined}
+        >
+          <span>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 function PatientExperience({
   config,
-  onSeeBusiness,
+  layout,
+  progress,
+  onProgress,
+  onBooked,
 }: {
   config: PublicConfig;
-  onSeeBusiness: (booking: PublicBooking) => void;
+  /** guide: guía + chat (escritorio), mobile: chat a pantalla completa,
+   *  compact: solo el chat (vista doble). */
+  layout: "guide" | "mobile" | "compact";
+  progress: AgentProgress;
+  onProgress: (p: AgentProgress) => void;
+  onBooked: (booking: PublicBooking) => void;
 }) {
   const [mode, setMode] = useState<"welcome" | "book" | "done" | "edit">(
     "welcome",
@@ -440,61 +697,64 @@ function PatientExperience({
       className={`patient-main ${mode !== "welcome" ? "patient-narrow" : ""}`}
     >
       {mode === "welcome" && (
-        <div className="welcome-layout">
-          <section className="welcome-intro">
-            <div className="welcome-eyebrow">
-              <span />
-              CERCA DE TI, TAMBIÉN ONLINE
+        <div className={`welcome-layout layout-${layout}`}>
+          {layout === "guide" && (
+            <section className="guide">
+              <p className="guide-kicker">Demo interactiva · 1 minuto</p>
+              <h1>Ponte en el lugar de tu cliente</h1>
+              <ol className="guide-steps">
+                {guideSteps.map((label, i) => (
+                  <li
+                    key={label}
+                    className={
+                      i < progress ? "done" : i === progress ? "active" : ""
+                    }
+                  >
+                    <span className="guide-dot" aria-hidden>
+                      {i < progress ? <Check size={14} /> : i + 1}
+                    </span>
+                    <span>
+                      {label}
+                      <small>
+                        {i < progress
+                          ? "Hecho"
+                          : i === progress
+                            ? "Ahora"
+                            : "Pendiente"}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="guide-tip">
+                Usa los botones del chat: en 6 toques tienes la cita reservada.
+              </p>
+            </section>
+          )}
+          {layout === "mobile" && (
+            <div className="guide-mobile">
+              <p className="guide-kicker">Demo interactiva · 1 minuto</p>
+              <strong>Ponte en el lugar de tu cliente</strong>
             </div>
-            <h1>
-              Tu bienestar <br />
-              empieza con <br />
-              <em>
-                un momento
-                <br className="desktop-only" /> para ti.
-              </em>
-            </h1>
-            <p>
-              Reserva tu próxima visita en menos de un minuto. Sin llamadas, sin
-              esperas. A tu ritmo.
-            </p>
-            <div className="welcome-trust">
-              <div>
-                <ShieldCheck size={19} />
-                <span>
-                  Confirmación
-                  <br />
-                  <strong>al instante</strong>
-                </span>
-              </div>
-              <div>
-                <HeartHandshake size={19} />
-                <span>
-                  El equipo de siempre,
-                  <br />
-                  <strong>más cerca</strong>
-                </span>
-              </div>
-            </div>
-            <div className="welcome-decoration" aria-hidden="true">
-              <Leaf size={135} strokeWidth={0.55} />
-              <span />
-            </div>
-          </section>
-          <WhatsAppAgent
-            config={config}
-            onManage={() => {
-              setManage(true);
-              setError("");
-            }}
-            onContact={() => setContact(true)}
-            onForm={() => setMode("book")}
-            onBooked={(b) => {
-              setCode(b.code);
-              setPhone(b.phone);
-            }}
-            onSeeBusiness={onSeeBusiness}
-          />
+          )}
+          <div className="chat-column">
+            <GuideProgress progress={progress} />
+            <WhatsAppAgent
+              config={config}
+              onManage={() => {
+                setManage(true);
+                setError("");
+              }}
+              onContact={() => setContact(true)}
+              onForm={() => setMode("book")}
+              onProgress={onProgress}
+              onBooked={(b) => {
+                setCode(b.code);
+                setPhone(b.phone);
+                onBooked(b);
+              }}
+            />
+          </div>
         </div>
       )}
       {(mode === "book" || mode === "edit") && (
@@ -502,7 +762,11 @@ function PatientExperience({
           config={config}
           editing={mode === "edit" && booking ? booking : undefined}
           onExit={() => setMode(booking ? "done" : "welcome")}
-          onComplete={complete}
+          onComplete={(r) => {
+            complete(r);
+            // Solo las reservas nuevas muestran la hoja "mira lo que le ha llegado".
+            if (mode === "book") onBooked(r as PublicBooking);
+          }}
         />
       )}
       {mode === "done" && booking && (
@@ -672,64 +936,5 @@ function PatientExperience({
         </button>
       </Modal>
     </main>
-  );
-}
-
-function DemoChooser({
-  onPick,
-}: {
-  onPick: (view: "business" | "client") => void;
-}) {
-  return (
-    <div className="chooser">
-      <header className="chooser-top">
-        <Link href="/" aria-label="ANA, volver a la web">
-          <AnaMark size={36} />
-        </Link>
-        <span className="chooser-chip">Demo interactiva</span>
-      </header>
-      <main className="chooser-main">
-        <p className="chooser-kicker">Paso 2 · Pruébalo tú</p>
-        <h1>¿Cómo quieres verlo?</h1>
-        <p className="chooser-lead">
-          La demo tiene dos caras. Elige una: podrás cambiar a la otra cuando
-          quieras desde arriba.
-        </p>
-        <div className="chooser-grid">
-          <button className="chooser-card" onClick={() => onPick("client")}>
-            <span className="chooser-icon">
-              <Smartphone size={26} aria-hidden />
-            </span>
-            <span className="chooser-tag">Vista cliente</span>
-            <strong>Soy cliente</strong>
-            <span className="chooser-text">
-              Reserva una cita desde el móvil o por WhatsApp, como lo haría
-              cualquiera de tus clientes.
-            </span>
-            <span className="chooser-go">
-              Reservar una cita <ArrowRight size={16} aria-hidden />
-            </span>
-          </button>
-          <button className="chooser-card" onClick={() => onPick("business")}>
-            <span className="chooser-icon">
-              <LayoutDashboard size={26} aria-hidden />
-            </span>
-            <span className="chooser-tag">Vista negocio</span>
-            <strong>Soy el negocio</strong>
-            <span className="chooser-text">
-              Gestiona la agenda, los clientes y los horarios desde el panel, y
-              mira cómo va el negocio.
-            </span>
-            <span className="chooser-go">
-              Abrir el panel <ArrowRight size={16} aria-hidden />
-            </span>
-          </button>
-        </div>
-        <p className="chooser-tip">
-          Consejo: reserva primero como cliente y después abre la vista negocio
-          para ver cómo llega la cita al momento.
-        </p>
-      </main>
-    </div>
   );
 }

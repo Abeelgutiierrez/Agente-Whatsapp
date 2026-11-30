@@ -1,19 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, openBookingForm } from "./fixtures";
 test("reserva móvil → agenda en otro navegador → hueco ocupado", async ({
   browser,
-  request,
 }) => {
+  // Misma persona (misma sesión de demo) con el móvil y el panel abiertos.
+  const context = await browser.newContext();
+  const request = context.request;
   await request.post("/api/admin", {
     data: { action: "reset", confirmation: "RESTABLECER" },
   });
-  const customer = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-  });
-  const owner = await browser.newContext({
-    viewport: { width: 1440, height: 1000 },
-  });
-  const page = await customer.newPage();
-  const panel = await owner.newPage();
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 1440, height: 1000 });
   panel.on("pageerror", (error) =>
     console.error("Error navegador negocio:", error.message),
   );
@@ -25,9 +23,7 @@ test("reserva móvil → agenda en otro navegador → hueco ocupado", async ({
     panel.getByRole("heading", { name: "Buenos días, equipo" }),
   ).toBeVisible({ timeout: 30000 });
   await page.goto("/demo?vista=cliente");
-  await page
-    .getByRole("button", { name: "Prefiero reservar con el formulario" })
-    .click();
+  await openBookingForm(page);
   await page.getByRole("button", { name: /Fisioterapia Recupera/ }).click();
   await page.locator(".calendar-week button:not([disabled])").first().click();
   const selected = await page.locator(".time-grid button").first().innerText();
@@ -70,9 +66,7 @@ test("reserva móvil → agenda en otro navegador → hueco ocupado", async ({
     .click();
   await expect(page.locator(".manage-result")).toContainText("Fisioterapia");
   await page.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Prefiero reservar con el formulario" })
-    .click();
+  await openBookingForm(page);
   await page.getByRole("button", { name: /Fisioterapia Recupera/ }).click();
   await page.locator(".calendar-week button:not([disabled])").first().click();
   // La plaza reservada ya no se ofrece: a esa hora queda un profesional libre menos.
@@ -97,6 +91,5 @@ test("reserva móvil → agenda en otro navegador → hueco ocupado", async ({
     path: "test-results/business-desktop.png",
     fullPage: true,
   });
-  await customer.close();
-  await owner.close();
+  await context.close();
 });
