@@ -16,6 +16,21 @@ export const normalizePhone = (value: string) => {
   const digits = value.replace(/\D/g, "");
   return digits.length === 9 ? `+34${digits}` : `+${digits.replace(/^00/, "")}`;
 };
+// Texto libre saneado: sin caracteres de control ni < >, y con longitud máxima.
+const strip = (value: string) =>
+  value.replace(/[\u0000-\u0008\u000b-\u001f\u007f<>]/g, "");
+/** Una línea: colapsa espacios y saltos. */
+export const line = (max: number, min = 0, message?: string) =>
+  z
+    .string()
+    .transform((v) => strip(v).replace(/\s+/g, " ").trim())
+    .pipe(z.string().min(min, message).max(max, `Máximo ${max} caracteres.`));
+/** Texto de varias líneas (notas, mensajes). */
+export const paragraph = (max: number, min = 0) =>
+  z
+    .string()
+    .transform((v) => strip(v).trim())
+    .pipe(z.string().min(min).max(max, `Máximo ${max} caracteres.`));
 const phoneSchema = z
   .string()
   .trim()
@@ -28,11 +43,7 @@ const phoneSchema = z
   )
   .transform(normalizePhone);
 export const clientInput = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Escribe tu nombre, al menos dos letras.")
-    .max(100),
+  name: line(60, 2, "Escribe tu nombre, al menos dos letras."),
   phone: phoneSchema,
   email: z
     .union([
@@ -51,7 +62,7 @@ const bookingInput = z.object({
   start: z.iso.datetime({ offset: true }),
   operationKey: z.string().min(8).max(150),
   client: clientInput,
-  customerNote: z.string().max(500).default(""),
+  customerNote: paragraph(500).default(""),
   source: z
     .enum(["WhatsApp", "teléfono", "presencial", "web"])
     .default("WhatsApp"),
@@ -168,7 +179,7 @@ export const changeSchema = z.object({
   serviceId: z.string().optional(),
   professionalId: z.string().optional(),
   start: z.iso.datetime({ offset: true }).optional(),
-  internalNote: z.string().max(2000).optional(),
+  internalNote: paragraph(1000).optional(),
 });
 export function changeBooking(
   state: State,
@@ -341,10 +352,10 @@ export function updateClient(state: State, raw: unknown): Client {
   const input = z
     .object({
       id: z.string(),
-      name: z.string().trim().min(2).max(100),
+      name: line(60, 2),
       phone: phoneSchema,
       email: z.union([z.literal(""), z.email()]),
-      notes: z.string().max(2000),
+      notes: paragraph(1000),
       communicationConsent: z.boolean(),
     })
     .parse(raw);
@@ -358,10 +369,10 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const configSchema = z.object({
   business: z.object({
     id: z.literal("armonia"),
-    name: z.string().trim().min(2).max(100),
-    tagline: z.string().max(200),
-    address: z.string().max(200),
-    phone: z.string().max(30),
+    name: line(60, 2),
+    tagline: line(120),
+    address: line(150),
+    phone: line(30),
     primaryColor: color,
     timezone: z.literal("Europe/Madrid"),
     minNoticeHours: z.number().int().min(0).max(168),
@@ -369,16 +380,16 @@ const configSchema = z.object({
     bufferMinutes: z.number().int().min(0).max(60),
     slotStepMinutes: z.number().int().min(5).max(60),
     cancellationHours: z.number().int().min(0).max(168),
-    confirmationText: z.string().min(10).max(2000),
-    reminderText: z.string().min(10).max(2000),
+    confirmationText: paragraph(1000, 10),
+    reminderText: paragraph(1000, 10),
     version: z.number().int(),
   }),
   services: z
     .array(
       z.object({
         id: z.string().min(1),
-        name: z.string().min(2),
-        description: z.string(),
+        name: line(60, 2),
+        description: line(300),
         duration: z.number().int().min(10).max(240),
         price: z.number().int().min(0).max(100000),
         active: z.boolean(),
@@ -390,8 +401,8 @@ const configSchema = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        name: z.string().min(2),
-        role: z.string(),
+        name: line(60, 2),
+        role: line(60),
         active: z.boolean(),
         color,
       }),
@@ -419,7 +430,7 @@ const configSchema = z.object({
       professionalId: z.string().nullable(),
       start: z.iso.datetime({ offset: true }),
       end: z.iso.datetime({ offset: true }),
-      reason: z.string().min(2).max(150),
+      reason: line(150, 2),
     }),
   ),
 });
@@ -534,8 +545,8 @@ export function simulateMessage(state: State, raw: unknown) {
     .object({
       bookingId: z.string().nullable().default(null),
       clientId: z.string().nullable().default(null),
-      kind: z.string().max(100),
-      text: z.string().trim().min(1).max(2000),
+      kind: line(100),
+      text: paragraph(1000, 1),
     })
     .parse(raw);
   if (

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
-import { getStore } from "@/server/db";
+import { getStore, LOCAL_SID } from "@/server/db";
 import { availability } from "@/domain/availability";
 import {
   createBooking,
@@ -17,6 +17,15 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
+// Sesión de demo del visitante (la cookie la asigna src/proxy.ts).
+function session(request: NextRequest) {
+  const sid = request.cookies.get("demo_sid")?.value || LOCAL_SID;
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    request.headers.get("x-real-ip") ||
+    "";
+  return { sid, ip };
+}
 function failure(error: unknown) {
   if (error instanceof ZodError)
     return json({ error: error.issues.map((i) => i.message).join(" ") }, 400);
@@ -40,7 +49,8 @@ export async function GET(
 ) {
   try {
     const path = (await context.params).path.join("/");
-    const state = getStore().read();
+    const { sid, ip } = session(request);
+    const state = getStore().read(sid, ip);
     const q = request.nextUrl.searchParams;
     if (path === "config")
       return json({
@@ -102,12 +112,13 @@ export async function POST(
       return json({ error: "Abre esta acción desde la aplicación." }, 403);
     const path = (await context.params).path.join("/");
     const body = await request.json();
+    const { sid, ip } = session(request);
     const store = getStore();
+    const mutate = <T>(action: Parameters<typeof store.mutate<T>>[0]) =>
+      store.mutate(action, sid, ip);
     if (path === "bookings")
       return json(
-        store.mutate((state) =>
-          publicBooking(state, createBooking(state, body)),
-        ),
+        mutate((state) => publicBooking(state, createBooking(state, body))),
         201,
       );
     if (path === "manage") {
@@ -119,7 +130,7 @@ export async function POST(
         })
         .parse(body);
       if (credentials.action === "lookup") {
-        const state = store.read();
+        const state = store.read(sid, ip);
         return json(
           publicBooking(
             state,
@@ -128,7 +139,7 @@ export async function POST(
         );
       }
       return json(
-        store.mutate((state) => {
+        mutate((state) => {
           const original = lookupBooking(
             state,
             credentials.code,
@@ -157,10 +168,10 @@ export async function POST(
           throw new DomainError(
             "Escribe RESTABLECER para recuperar los datos iniciales.",
           );
-        return json(store.reset());
+        return json(store.reset(undefined, sid, ip));
       }
       return json(
-        store.mutate((state) => {
+        mutate((state) => {
           if (body.action === "book")
             return createBooking(state, body.data, "Negocio");
           if (body.action === "change") return changeBooking(state, body.data);

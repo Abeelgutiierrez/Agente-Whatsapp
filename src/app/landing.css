@@ -1,3 +1,6 @@
+html:has(.lp) {
+  scroll-behavior: smooth;
+}
 .lp {
   --bg: #050506;
   --fg: #f5f5f7;
@@ -177,6 +180,7 @@
 }
 /* 2. Vídeo */
 .lp-stage {
+  scroll-margin-top: 80px;
   max-width: 1040px;
   margin: 0 auto;
   padding: 0 16px;
@@ -328,7 +332,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   border-top: 1px solid var(--edge);
   border-bottom: 1px solid var(--edge);
 }
@@ -515,8 +519,43 @@
   border-bottom: 1px solid var(--edge);
   padding-bottom: 2px;
 }
-.lp-team-contact a:hover {
+.lp-team-contact a:hover,
+.lp-linkbtn:hover {
   border-color: var(--fg);
+}
+.lp-linkbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  padding: 0 0 2px;
+  border-radius: 0;
+}
+.lp-inline-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lp-contact-card {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px;
+  text-align: left;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: #0d0d10;
+}
+.lp-final-demo {
+  margin-top: 24px;
 }
 /* 8. FAQ */
 .lp-faq {
@@ -688,6 +727,7 @@
     max-width: none;
   }
   .lp-btn-lg,
+  .lp-contact-card .cf-submit,
   .lp-after .lp-btn,
   .lp-offer .lp-btn {
     width: 100%;
@@ -707,6 +747,9 @@
   }
   .lp-offer {
     padding: 32px 20px;
+  }
+  .lp-contact-card {
+    padding: 20px 16px;
   }
   .lp-video {
     border-radius: 14px;
@@ -740,18 +783,20 @@
     align-items: flex-start;
   }
   .lp-float {
-    display: grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     position: fixed;
     right: 16px;
     bottom: 16px;
     z-index: 50;
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    background: #25d366;
-    color: #fff !important;
-    box-shadow: 0 10px 30px #00000080;
+    padding: 14px 20px;
+    border-radius: 999px;
+    background: #fff;
+    color: #000 !important;
+    font-weight: 600;
+    font-size: 15px;
+    box-shadow: 0 10px 30px #00000099;
     opacity: 0;
     transform: translateY(12px) scale(0.9);
     pointer-events: none;
@@ -766,6 +811,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  html:has(.lp) {
+    scroll-behavior: auto;
+  }
   .lp-ended,
   .lp-card,
   .lp-float,

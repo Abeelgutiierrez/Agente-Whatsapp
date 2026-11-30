@@ -3,129 +3,135 @@ import fs from "node:fs";
 import path from "node:path";
 import type { State } from "@/domain/types";
 import { createSeed } from "@/domain/seed";
-const tables = [
-  "business",
-  "meta",
-  "services",
-  "professionals",
-  "assignments",
-  "schedules",
-  "blocks",
-  "clients",
-  "bookings",
-  "events",
-  "messages",
-  "operations",
-] as const;
-const bools = new Set(["active", "privacyConsent", "communicationConsent"]);
-type Row = Record<string, string | number | boolean | null>;
+import { DomainError } from "@/domain/operations";
+
+/** Sesión usada por los tests y scripts que no pasan una cookie. */
+export const LOCAL_SID = "local";
+const HOUR = 60 * 60 * 1000;
+const number = (value: string | undefined, fallback: number) =>
+  Number.isFinite(Number(value)) && value !== "" && value !== undefined
+    ? Number(value)
+    : fallback;
+export const LIMITS = {
+  /** Horas que vive una sesión de demo sin actividad. */
+  ttlMs: number(process.env.DEMO_SESSION_TTL_HOURS, 24) * HOUR,
+  /** Reservas nuevas máximas por sesión. */
+  bookingsPerSession: number(process.env.DEMO_MAX_BOOKINGS, 30),
+  /** Sesiones nuevas máximas por IP y hora. */
+  sessionsPerIpHour: number(process.env.DEMO_SESSIONS_PER_IP_HOUR, 20),
+};
+
+type SessionRow = { state: string; base_bookings: number };
+
+/**
+ * Cada visitante de la demo tiene su propio estado (JSON) en la tabla
+ * `sessions`. Así nadie ve ni modifica las reservas de otro.
+ */
 export class Store {
   db: Database.Database;
+  private calls = 0;
   constructor(filename: string) {
     if (filename !== ":memory:")
       fs.mkdirSync(path.dirname(filename), { recursive: true });
     this.db = new Database(filename);
     this.db.pragma("journal_mode = WAL");
-    this.db.pragma("foreign_keys = ON");
     this.db.pragma("busy_timeout = 5000");
     this.db.exec(
       fs.readFileSync(
-        path.join(process.cwd(), "src/server/migrations/001_initial.sql"),
+        path.join(process.cwd(), "src/server/migrations/002_sessions.sql"),
         "utf8",
       ),
     );
-    if (
-      !(
-        this.db.prepare("SELECT COUNT(*) AS n FROM business").get() as {
-          n: number;
-        }
-      ).n
-    )
-      this.reset();
+    this.cleanup();
   }
-  read(): State {
-    const result: Record<string, unknown> = {};
-    for (const table of tables) {
-      const rows = (
-        this.db.prepare(`SELECT * FROM ${table}`).all() as Row[]
-      ).map((row) =>
-        Object.fromEntries(
-          Object.entries(row).map(([key, value]) => [
-            key,
-            bools.has(key) ? Boolean(value) : value,
-          ]),
-        ),
-      );
-      result[table] = table === "business" || table === "meta" ? rows[0] : rows;
-    }
-    return result as unknown as State;
+  /** Borra las sesiones sin actividad desde hace más de 24 h. */
+  cleanup(now = Date.now()) {
+    return this.db
+      .prepare("DELETE FROM sessions WHERE updated_at < ?")
+      .run(now - LIMITS.ttlMs).changes;
   }
-  private persist(state: State, previous?: State) {
-    const rows = (
-      s: State | undefined,
-      table: (typeof tables)[number],
-    ): Row[] =>
-      s
-        ? ((table === "business" || table === "meta"
-            ? [s[table]]
-            : s[table]) as unknown as Row[])
-        : [];
-    for (const table of [...tables].reverse()) {
-      const ids = new Set(rows(state, table).map((r) => r.id));
-      const remove = this.db.prepare(`DELETE FROM ${table} WHERE id = ?`);
-      for (const row of rows(previous, table))
-        if (!ids.has(row.id)) remove.run(row.id as string);
-    }
-    for (const table of tables) {
-      const before = new Map(
-        rows(previous, table).map((r) => [r.id, JSON.stringify(r)]),
-      );
-      const data = rows(state, table);
-      if (!data.length) continue;
-      const keys = Object.keys(data[0]);
-      const stmt = this.db.prepare(
-        `INSERT INTO ${table} (${keys.map((k) => `"${k}"`).join(",")}) VALUES (${keys.map((k) => `@${k}`).join(",")}) ON CONFLICT(id) DO UPDATE SET ${keys
-          .filter((k) => k !== "id")
-          .map((k) => `"${k}"=excluded."${k}"`)
-          .join(",")}`,
-      );
-      for (const row of data)
-        if (before.get(row.id) !== JSON.stringify(row))
-          stmt.run(
-            Object.fromEntries(
-              Object.entries(row).map(([k, v]) => [
-                k,
-                typeof v === "boolean" ? Number(v) : v,
-              ]),
-            ),
-          );
-    }
+  private tick() {
+    if (++this.calls % 200 === 0) this.cleanup();
   }
-  mutate<T>(action: (state: State) => T): T {
+  private row(sid: string) {
+    return this.db
+      .prepare("SELECT state, base_bookings FROM sessions WHERE sid = ?")
+      .get(sid) as SessionRow | undefined;
+  }
+  private create(sid: string, ip: string, reference?: Date): State {
+    const now = Date.now();
+    if (ip) {
+      const recent = (
+        this.db
+          .prepare(
+            "SELECT COUNT(*) AS n FROM sessions WHERE ip = ? AND created_at > ?",
+          )
+          .get(ip, now - HOUR) as { n: number }
+      ).n;
+      if (recent >= LIMITS.sessionsPerIpHour)
+        throw new DomainError(
+          "Se han abierto demasiadas demos desde esta conexión. Espera un rato y vuelve a probar.",
+          429,
+        );
+    }
+    const seed = createSeed(reference);
+    this.db
+      .prepare(
+        "INSERT INTO sessions (sid, state, ip, base_bookings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(sid, JSON.stringify(seed), ip, seed.bookings.length, now, now);
+    return seed;
+  }
+  private write(sid: string, state: State) {
+    this.db
+      .prepare("UPDATE sessions SET state = ?, updated_at = ? WHERE sid = ?")
+      .run(JSON.stringify(state), Date.now(), sid);
+  }
+  /** Estado de la sesión; si no existe, se crea desde el seed. */
+  read(sid = LOCAL_SID, ip = ""): State {
+    this.tick();
+    const row = this.row(sid);
+    return row
+      ? (JSON.parse(row.state) as State)
+      : this.db.transaction(() => this.create(sid, ip)).immediate();
+  }
+  mutate<T>(action: (state: State) => T, sid = LOCAL_SID, ip = ""): T {
+    this.tick();
     return this.db
       .transaction(() => {
-        const state = this.read();
-        const previous = structuredClone(state);
+        const row = this.row(sid);
+        const state = row
+          ? (JSON.parse(row.state) as State)
+          : this.create(sid, ip);
+        const base = row?.base_bookings ?? state.bookings.length;
         const result = action(state);
+        if (state.bookings.length - base > LIMITS.bookingsPerSession)
+          throw new DomainError(
+            "Has llegado al máximo de reservas de esta demo. Restablécela desde Configuración para seguir probando.",
+            429,
+          );
         state.meta.revision++;
-        this.persist(state, previous);
+        this.write(sid, state);
         return result;
       })
       .immediate();
   }
-  reset(reference?: Date) {
+  /** Vuelve a los datos iniciales solo en esta sesión. */
+  reset(reference?: Date, sid = LOCAL_SID, ip = ""): State {
     return this.db
       .transaction(() => {
-        const revision =
-          (
-            this.db.prepare("SELECT revision FROM meta LIMIT 1").get() as
-              { revision: number } | undefined
-          )?.revision || 0;
-        for (const table of [...tables].reverse())
-          this.db.prepare(`DELETE FROM ${table}`).run();
+        const row = this.row(sid);
+        const revision = row
+          ? (JSON.parse(row.state) as State).meta.revision
+          : 0;
+        if (!row) this.create(sid, ip, reference);
         const seed = createSeed(reference);
         seed.meta.revision = revision + 1;
-        this.persist(seed);
+        this.db
+          .prepare(
+            "UPDATE sessions SET state = ?, base_bookings = ?, updated_at = ? WHERE sid = ?",
+          )
+          .run(JSON.stringify(seed), seed.bookings.length, Date.now(), sid);
         return seed;
       })
       .immediate();

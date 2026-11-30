@@ -4,21 +4,17 @@
 // Editar solo este archivo (y sectors.ts para el copy por sector).
 // ─────────────────────────────────────────────────────────────
 
+/** true si el texto ya no contiene ningún [PLACEHOLDER]. */
+export const isFilled = (value: string) => !/\[[^\]]+\]/.test(value);
+
 export const BRAND = "ANA";
 export const PRODUCT_NAME = "[NOMBRE_PRODUCTO]";
 export const CITY = "Terrassa";
 
-/** Número del agente de WhatsApp de demostración (para "Pruébalo por WhatsApp"). */
-export const WHATSAPP_AGENT_URL =
-  "https://wa.me/[NUMERO_AGENTE]?text=Hola,%20quiero%20reservar%20una%20cita";
-
-/** Número de contacto comercial (para "Hablemos", "Quiero una plaza", botón flotante...). */
-export const WHATSAPP_CONTACT_URL = `https://wa.me/[NUMERO_CONTACTO]?text=Hola,%20me%20interesa%20${encodeURIComponent(PRODUCT_NAME)}%20para%20mi%20negocio`;
-
 export const PHONE = "[TELEFONO]";
 export const EMAIL = "[EMAIL]";
 
-/** Precio mensual "desde". Si SHOW_PRICE es false, la línea de precio no se muestra. */
+/** Precio mensual "desde". Se oculta si SHOW_PRICE es false o si sigue sin rellenar. */
 export const PRICE_FROM = "[XX]";
 export const SHOW_PRICE = true;
 
@@ -26,7 +22,8 @@ export const SHOW_PRICE = true;
 export const LAUNCH_SLOTS = 10;
 
 export type Founder = { name: string; role: string; photo: string };
-/** Si la foto no existe en /public, se muestra un avatar con las iniciales. */
+/** Si la foto no existe en /public, se muestra un avatar con las iniciales.
+ *  Los fundadores con el nombre sin rellenar no se muestran. */
 export const FOUNDERS: Founder[] = [
   { name: "Alejandro", role: "[ROL]", photo: "/team/alejandro.jpg" },
   { name: "[SOCIO]", role: "[ROL]", photo: "/team/socio.jpg" },
@@ -74,3 +71,39 @@ export const LEGAL_LINKS = [
 
 /** URL pública de la web (para Open Graph). */
 export const SITE_URL = "[URL_WEB]";
+
+/** Tipos de negocio del formulario de contacto. */
+export const BUSINESS_TYPES = [
+  "Clínica",
+  "Taller",
+  "Peluquería / estética",
+  "Otro",
+] as const;
+
+/** Lista de textos con placeholders pendientes (se avisa en desarrollo). */
+export function pendingPlaceholders(): string[] {
+  const values: [string, string][] = [
+    ["PRODUCT_NAME", PRODUCT_NAME],
+    ["PHONE", PHONE],
+    ["EMAIL", EMAIL],
+    ["PRICE_FROM", PRICE_FROM],
+    ["SITE_URL", SITE_URL],
+    ...FOUNDERS.flatMap((f, i): [string, string][] => [
+      [`FOUNDERS[${i}].name`, f.name],
+      [`FOUNDERS[${i}].role`, f.role],
+    ]),
+    ...PROBLEM_POINTS.map((p, i): [string, string] => [
+      `PROBLEM_POINTS[${i}]`,
+      p,
+    ]),
+    ...FAQ.map((f, i): [string, string] => [
+      `FAQ[${i}] ${f.question}`,
+      f.answer,
+    ]),
+    ...LEGAL_LINKS.map((l): [string, string] => [
+      `LEGAL_LINKS ${l.label}`,
+      l.href === "#" ? "[URL]" : l.href,
+    ]),
+  ];
+  return values.filter(([, v]) => !isFilled(v)).map(([k]) => k);
+}
