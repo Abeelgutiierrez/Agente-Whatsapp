@@ -115,7 +115,7 @@
 .lp-video {
   position: relative;
   width: 100%;
-  aspect-ratio: 832 / 464;
+  aspect-ratio: 16 / 9;
   border-radius: 20px;
   overflow: hidden;
   background: #000;
@@ -140,7 +140,7 @@
   justify-content: center;
   padding-bottom: 9%;
   gap: 14px;
-  background: linear-gradient(transparent 40%, #000000b0);
+  background: linear-gradient(transparent 35%, #000000cc);
   color: #fff;
   border: 0;
 }
@@ -159,6 +159,9 @@
   transform: scale(1.07);
 }
 .lp-play-text {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #000000b3;
   text-align: left;
   font-size: 17px;
   font-weight: 600;

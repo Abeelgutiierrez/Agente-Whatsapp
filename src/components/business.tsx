@@ -10,9 +10,7 @@ import {
   Clock3,
   Copy,
   History,
-  Leaf,
   MessageCircle,
-  MoreHorizontal,
   Phone,
   Plus,
   Search,
@@ -167,6 +165,7 @@ export function Business({
           state={state}
           openBooking={setBookingId}
           goAgenda={goAgenda}
+          goInsights={() => onSection("insights")}
           newBooking={newBooking}
           onMessage={openMessage}
           act={act}
@@ -330,13 +329,14 @@ function Today({
   state,
   openBooking,
   goAgenda,
+  goInsights,
   newBooking,
-  onMessage,
   recentWhatsApp,
 }: {
   state: State;
   openBooking: (id: string) => void;
   goAgenda: (date?: string, serviceId?: string, status?: string) => void;
+  goInsights: () => void;
   newBooking: () => void;
   onMessage: (b: Booking) => void;
   act: (b: Booking, status: Status) => Promise<void>;
@@ -345,12 +345,12 @@ function Today({
   const today = dayKey(state.meta.now);
   const flash = useContext(FlashContext);
   const data = useMemo(() => metrics(state, today, today), [state, today]);
-  const [showPast, setShowPast] = useState(false);
   const upcoming = data.all.filter(
     (b) =>
       ["confirmada", "pendiente"].includes(b.status) && b.end > state.meta.now,
   );
   const next = upcoming[0];
+  const later = upcoming.slice(1, 4);
   const nextClient = state.clients.find((c) => c.id === next?.clientId);
   const pending = upcoming.filter((b) => b.status === "pendiente");
   const gaps = useMemo(
@@ -358,17 +358,6 @@ function Today({
     [state, today],
   );
   const cancelled = data.all.find((b) => b.status === "cancelada");
-  const waiting = state.messages.find(
-    (m) =>
-      m.status.includes("sin respuesta") &&
-      state.bookings.some(
-        (b) =>
-          b.id === m.bookingId &&
-          dayKey(b.start) === today &&
-          b.status === "pendiente",
-      ),
-  );
-  // Reservas que han entrado por WhatsApp mientras la demo está abierta.
   const fromWhatsApp = recentWhatsApp
     .map((id) => state.bookings.find((b) => b.id === id))
     .filter((b): b is Booking => Boolean(b) && b!.status !== "cancelada");
@@ -376,7 +365,17 @@ function Today({
   const latestClient = state.clients.find(
     (c) => c.id === latestWhatsApp?.clientId,
   );
-  const visible = data.all.filter((b) => showPast || b.end > state.meta.now);
+  // Últimas reservas recibidas, de la más nueva a la más antigua.
+  const recent = useMemo(
+    () =>
+      state.bookings
+        .map((b, i) => ({ b, i }))
+        .filter(({ b }) => b.createdAt <= state.meta.now)
+        .sort((x, y) => y.b.createdAt.localeCompare(x.b.createdAt) || y.i - x.i)
+        .slice(0, 6)
+        .map(({ b }) => b),
+    [state.bookings, state.meta.now],
+  );
   const remaining = next
     ? Math.max(
         0,
@@ -385,25 +384,105 @@ function Today({
         ),
       )
     : 0;
-  const timeline: (
-    | { type: "booking"; start: string; booking: Booking }
-    | { type: "gap"; start: string; gap: (typeof gaps)[number] }
-  )[] = [
-    ...visible.map((booking) => ({
-      type: "booking" as const,
-      start: booking.start,
-      booking,
-    })),
-    ...gaps
-      .slice(0, 5)
-      .map((gap) => ({ type: "gap" as const, start: gap.start, gap })),
-  ].sort((a, b) => a.start.localeCompare(b.start));
+  const name = (b: Booking) =>
+    state.clients.find((c) => c.id === b.clientId)?.name || "Cliente";
+  const pro = (b: Booking) =>
+    state.professionals.find((p) => p.id === b.professionalId);
+  const kpis = [
+    {
+      label: "Citas hoy",
+      value: data.all.filter((b) => b.status !== "cancelada").length,
+      detail: `${data.all.filter((b) => b.status === "atendida").length} ya atendidas`,
+      onClick: () => goAgenda(),
+    },
+    {
+      label: "Por confirmar",
+      value: pending.length,
+      detail: pending.length ? "Revisar ahora" : "Todo confirmado",
+      onClick: () => goAgenda(today, "", "pendiente"),
+    },
+    {
+      label: "Huecos libres hoy",
+      value: gaps.length,
+      detail: "Para nuevas reservas",
+      onClick: () => goAgenda(),
+    },
+    {
+      label: "Ingresos previstos",
+      value: money(data.revenue),
+      detail: "Ver cómo va el negocio",
+      onClick: goInsights,
+    },
+  ];
+  const alerts = [
+    latestWhatsApp && (
+      <button
+        key="wa"
+        className={`alert-row whatsapp-item${flashClass(flash.get(latestWhatsApp.id))}`}
+        onClick={() => openBooking(latestWhatsApp.id)}
+      >
+        <span className="alert-icon">
+          <MessageCircle size={15} />
+        </span>
+        <span>
+          <strong>
+            {fromWhatsApp.length === 1
+              ? "Nueva reserva por WhatsApp"
+              : `${fromWhatsApp.length} reservas nuevas por WhatsApp`}
+          </strong>
+          <small>
+            {latestClient?.name} · {latestWhatsApp.serviceName} ·{" "}
+            {dateLabel(latestWhatsApp.start, "EEEE d")}{" "}
+            {timeLabel(latestWhatsApp.start)}
+          </small>
+        </span>
+        <ArrowUpRight size={15} />
+      </button>
+    ),
+    pending.length > 0 && (
+      <button
+        key="pending"
+        className="alert-row"
+        onClick={() => goAgenda(today, "", "pendiente")}
+      >
+        <span className="alert-icon">
+          <Clock3 size={15} />
+        </span>
+        <span>
+          <strong>
+            {pending.length}{" "}
+            {pending.length === 1
+              ? "cita por confirmar"
+              : "citas por confirmar"}
+          </strong>
+          <small>Un mensaje lo deja todo listo.</small>
+        </span>
+        <ArrowUpRight size={15} />
+      </button>
+    ),
+    cancelled && (
+      <button
+        key="cancel"
+        className="alert-row"
+        onClick={() => openBooking(cancelled.id)}
+      >
+        <span className="alert-icon">
+          <CalendarDays size={15} />
+        </span>
+        <span>
+          <strong>Hueco liberado a las {timeLabel(cancelled.start)}</strong>
+          <small>{cancelled.serviceName} · cita cancelada</small>
+        </span>
+        <ArrowUpRight size={15} />
+      </button>
+    ),
+  ].filter(Boolean);
   return (
-    <>
+    <div className="today">
       <PageTitle
-        eyebrow="TU DÍA, EN EQUILIBRIO"
+        eyebrow={dateLabel(state.meta.now).toUpperCase()}
         title="Buenos días, equipo"
-        description={`${dateLabel(state.meta.now)} · Un buen día empieza con todo en su sitio.`}
+        description="Tu día de un vistazo."
         action={
           <button className="button primary" onClick={newBooking}>
             <Plus size={17} />
@@ -411,8 +490,21 @@ function Today({
           </button>
         }
       />
-      <div className="daily-overview">
-        <div className={`next-card${flashClass(next && flash.get(next.id))}`}>
+      <div className="today-kpis">
+        {kpis.map((k) => (
+          <button key={k.label} className="kpi" onClick={k.onClick}>
+            <span>{k.label}</span>
+            <strong>{k.value}</strong>
+            <small>
+              {k.detail} <ArrowUpRight size={12} />
+            </small>
+          </button>
+        ))}
+      </div>
+      <div className="today-grid">
+        <section
+          className={`next-card${flashClass(next && flash.get(next.id))}`}
+        >
           <div className="next-card-top">
             <span>
               <span className="live-dot" />
@@ -423,350 +515,108 @@ function Today({
                 ? remaining === 0
                   ? "Es la hora"
                   : `En ${remaining} min`
-                : "Un momento de calma"}
+                : "Sin más citas"}
             </span>
           </div>
           {next && nextClient ? (
-            <>
-              <div className="next-person">
-                <span className="next-avatar">
-                  {nextClient.name
-                    .split(" ")
-                    .slice(0, 2)
-                    .map((n) => n[0])
-                    .join("")}
-                </span>
-                <div>
-                  <h2>{nextClient.name}</h2>
-                  <p>
-                    {next.serviceName} ·{" "}
-                    {
-                      state.professionals.find(
-                        (p) => p.id === next.professionalId,
-                      )?.name
-                    }
-                  </p>
-                </div>
-                <strong>
-                  {timeLabel(next.start)}
-                  <small>{next.duration} min</small>
-                </strong>
+            <div className="next-person">
+              <span className="next-avatar">
+                {nextClient.name
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((n) => n[0])
+                  .join("")}
+              </span>
+              <div>
+                <h2>{nextClient.name}</h2>
+                <p>
+                  {next.serviceName} · {pro(next)?.name}
+                </p>
               </div>
-              <div className="next-card-bottom">
-                <span>
-                  <UserRound size={13} />
-                  {clientSummary(state, nextClient).label}
-                </span>
-                <button onClick={() => openBooking(next.id)}>
-                  Ver cita
-                  <ArrowUpRight size={15} />
-                </button>
-              </div>
-            </>
+              <strong>
+                {timeLabel(next.start)}
+                <small>{next.duration} min</small>
+              </strong>
+            </div>
           ) : (
             <div className="next-person">
-              <Leaf size={35} />
               <div>
                 <h2>Todo al día</h2>
                 <p>No quedan citas pendientes para hoy.</p>
               </div>
             </div>
           )}
-        </div>
-        <div className="daily-note">
-          <span className="note-illustration">
-            <Sparkles size={25} strokeWidth={1.3} />
-          </span>
-          <span className="eyebrow">UN POCO MÁS DE PERSPECTIVA</span>
-          <h3>
-            {gaps.length
-              ? "Todavía hay espacio para cuidar."
-              : "La agenda está bien encaminada."}
-          </h3>
-          <p>
-            {gaps.length
-              ? `Hay huecos reservables hoy. Puedes revisar la agenda y encontrar el que mejor encaje.`
-              : "Revisa las próximas citas y prepara la atención con calma."}
-          </p>
-          <TextLink onClick={() => goAgenda()}>Explorar la agenda</TextLink>
-        </div>
-      </div>
-      <div className="metric-strip">
-        <Metric
-          label="Citas de hoy"
-          value={data.all.length}
-          detail={`${data.all.filter((b) => b.status === "atendida").length} ya atendidas`}
-          help="Todas las citas fechadas hoy, incluidas las canceladas. Te da una vista del movimiento del día."
-        />
-        <Metric
-          label="Confirmadas"
-          value={data.all.filter((b) => b.status === "confirmada").length}
-          help="Citas de hoy en estado confirmado, todavía sin marcar como atendidas."
-        />
-        <Metric
-          label="Pendientes"
-          value={pending.length}
-          detail="Por confirmar"
-          help="Reservas de hoy que aún necesitan confirmación. Mantienen su hueco reservado."
-        />
-        <Metric
-          label="Canceladas"
-          value={data.cancellations}
-          help="Citas de hoy canceladas. Sus huecos se vuelven a ofrecer si aún cumplen la antelación."
-        />
-        <Metric
-          label="Ocupación"
-          value={`${data.occupancy}%`}
-          help="Minutos de servicio no cancelados divididos entre minutos de trabajo tras bloqueos. No equivale a asistencia; no incluye los márgenes como tiempo ocupado."
-        />
-        <Metric
-          label="Ingresos previstos"
-          value={money(data.revenue)}
-          help="Precio acordado de citas confirmadas o atendidas de hoy. No equivale a cobros ni contabilidad."
-        />
-      </div>
-      <div className="work-grid">
-        <section className="panel timeline-panel">
-          <div className="panel-heading">
-            <div className="heading-with-count">
-              <h2>La agenda de hoy</h2>
-              <span>{data.all.length}</span>
-            </div>
-            <TextLink onClick={() => goAgenda()}>Ver agenda completa</TextLink>
-          </div>
-          <div className="agenda-legend">
-            <span>
-              <i className="legend-dot" />
-              Citas y huecos disponibles
-            </span>
-            <button onClick={() => setShowPast(!showPast)}>
-              {showPast
-                ? "Ocultar citas terminadas"
-                : "Ver también las terminadas"}
+          {later.length > 0 && (
+            <ul className="next-later" aria-label="Después">
+              {later.map((b) => (
+                <li key={b.id}>
+                  <span>{timeLabel(b.start)}</span>
+                  {name(b)}
+                  <small>{b.serviceName}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="next-card-bottom">
+            {next ? (
+              <button onClick={() => openBooking(next.id)}>
+                Ver cita
+                <ArrowUpRight size={15} />
+              </button>
+            ) : (
+              <span />
+            )}
+            <button onClick={() => goAgenda()}>
+              Agenda de hoy
+              <ArrowUpRight size={15} />
             </button>
           </div>
-          {timeline.length ? (
-            timeline.map((row) =>
-              row.type === "gap" ? (
-                <button
-                  className="gap-row"
-                  key={`gap-${row.gap.professionalId}-${row.start}`}
-                  onClick={newBooking}
-                >
-                  <span>{timeLabel(row.start)}</span>
-                  <span className="gap-line" />
-                  <Plus size={13} />
-                  <div>
-                    <strong>Un hueco disponible</strong>
-                    <small>
-                      {row.gap.professionalName} · Cabe{" "}
-                      {row.gap.serviceName.toLowerCase()}
-                    </small>
-                  </div>
-                  <ArrowUpRight size={14} />
-                </button>
-              ) : (
-                <AppointmentRow
-                  key={row.booking.id}
-                  state={state}
-                  booking={row.booking}
-                  onOpen={() => openBooking(row.booking.id)}
-                  onMessage={() => onMessage(row.booking)}
-                />
-              ),
-            )
-          ) : (
-            <Empty
-              title="Todo listo por hoy"
-              text="Puedes revisar los próximos días o crear una nueva cita."
-            />
-          )}
-          <div className="panel-bottom">
-            <span className="live-dot" />
-            Los cambios de tus clientes aparecen aquí automáticamente.
+        </section>
+        <section className="panel today-panel">
+          <div className="panel-heading">
+            <h2>Avisos</h2>
+            <span className="attention-count">{alerts.length}</span>
+          </div>
+          <div className="alert-list">
+            {alerts.length ? (
+              alerts
+            ) : (
+              <p className="today-empty">Nada pendiente. Todo bajo control.</p>
+            )}
           </div>
         </section>
-        <aside className="work-aside">
-          <section className="panel attention-panel">
-            <div className="panel-heading">
-              <h2>Un momento de atención</h2>
-              <span className="attention-count">
-                {Number(Boolean(latestWhatsApp)) +
-                  Number(pending.length > 0) +
-                  Number(Boolean(cancelled)) +
-                  Number(Boolean(waiting)) +
-                  Number(data.occupancy >= 80)}
-              </span>
-            </div>
-            <div className="attention-content">
-              {latestWhatsApp && (
-                <div
-                  className={`attention-item whatsapp-item${flashClass(flash.get(latestWhatsApp.id))}`}
+        <section className="panel today-panel recent-panel">
+          <div className="panel-heading">
+            <h2>Últimas reservas</h2>
+            <span className="live-chip">
+              <span className="live-dot" /> En directo
+            </span>
+          </div>
+          <ul className="recent-list">
+            {recent.map((b) => (
+              <li key={b.id} className={flashClass(flash.get(b.id)).trim()}>
+                <button
+                  aria-label={`Abrir cita de ${name(b)} a las ${timeLabel(b.start)}`}
+                  onClick={() => openBooking(b.id)}
                 >
-                  <span className="attention-icon green">
-                    <MessageCircle size={16} />
+                  <span
+                    className="recent-dot"
+                    style={{ background: pro(b)?.color }}
+                  />
+                  <span className="recent-main">
+                    <strong>{name(b)}</strong>
+                    <small>
+                      {b.serviceName} · {dateLabel(b.start, "EEE d MMM")}{" "}
+                      {timeLabel(b.start)}
+                    </small>
                   </span>
-                  <div>
-                    <h3>
-                      {fromWhatsApp.length === 1
-                        ? "Nueva reserva por WhatsApp"
-                        : `${fromWhatsApp.length} reservas nuevas por WhatsApp`}
-                    </h3>
-                    <p>
-                      {latestClient?.name} · {latestWhatsApp.serviceName} ·{" "}
-                      {dateLabel(latestWhatsApp.start, "EEEE d")} a las{" "}
-                      {timeLabel(latestWhatsApp.start)}. Reservada por el
-                      asistente, sin llamadas.
-                    </p>
-                    <TextLink onClick={() => openBooking(latestWhatsApp.id)}>
-                      Ver la reserva
-                    </TextLink>
-                  </div>
-                </div>
-              )}
-              {pending.length > 0 && (
-                <div className="attention-item">
-                  <span className="attention-icon amber">
-                    <Clock3 size={16} />
-                  </span>
-                  <div>
-                    <h3>
-                      {pending.length}{" "}
-                      {pending.length === 1
-                        ? "cita por confirmar"
-                        : "citas por confirmar"}
-                    </h3>
-                    <p>Un mensaje puede dejarlo todo preparado.</p>
-                    <TextLink onClick={() => goAgenda(today, "", "pendiente")}>
-                      Revisar pendientes
-                    </TextLink>
-                  </div>
-                </div>
-              )}
-              {cancelled && (
-                <div className="attention-item">
-                  <span className="attention-icon rose">
-                    <CalendarDays size={16} />
-                  </span>
-                  <div>
-                    <h3>Se ha liberado un hueco</h3>
-                    <p>
-                      {timeLabel(cancelled.start)} · {cancelled.serviceName}. La
-                      cita está cancelada.
-                    </p>
-                    <TextLink onClick={() => openBooking(cancelled.id)}>
-                      Ver el cambio
-                    </TextLink>
-                  </div>
-                </div>
-              )}
-              {waiting && (
-                <div className="attention-item">
-                  <span className="attention-icon green">
-                    <MessageCircle size={16} />
-                  </span>
-                  <div>
-                    <h3>Una respuesta pendiente</h3>
-                    <p>Hay una confirmación simulada sin respuesta.</p>
-                    <TextLink onClick={() => openBooking(waiting.bookingId!)}>
-                      Consultar la cita
-                    </TextLink>
-                  </div>
-                </div>
-              )}
-              {data.occupancy >= 80 && (
-                <div className="info-box">
-                  La agenda está casi completa. Revisa los márgenes antes de
-                  añadir una cita.
-                </div>
-              )}
-              {!pending.length && !cancelled && !waiting && !latestWhatsApp && (
-                <Empty
-                  title="Todo bajo control"
-                  text="No hay avisos que necesiten tu atención."
-                />
-              )}
-            </div>
-          </section>
-          <section className="care-note">
-            <div className="care-note-art">
-              <Leaf size={41} strokeWidth={1} />
-              <span />
-            </div>
-            <h3>
-              Menos llamadas.
-              <br />
-              Más atención.
-            </h3>
-            <p>
-              Tus clientes pueden reservar mientras tú te ocupas de lo
-              importante.
-            </p>
-            <span>EL EQUILIBRIO ESTÁ EN LOS DETALLES</span>
-          </section>
-        </aside>
+                  <span className="recent-source">{b.source}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-    </>
-  );
-}
-function AppointmentRow({
-  state,
-  booking: b,
-  onOpen,
-  onMessage,
-}: {
-  state: State;
-  booking: Booking;
-  onOpen: () => void;
-  onMessage?: () => void;
-}) {
-  const c = state.clients.find((c) => c.id === b.clientId)!;
-  const p = state.professionals.find((p) => p.id === b.professionalId)!;
-  const flash = useContext(FlashContext);
-  return (
-    <div
-      className={`appointment-row ${b.status === "cancelada" ? "cancelled-row" : ""} ${b.createdAt === state.meta.now ? "new-row" : ""}${flashClass(flash.get(b.id))}`}
-    >
-      <strong>
-        {timeLabel(b.start)}
-        <small>{timeLabel(b.end)}</small>
-      </strong>
-      <span className="appointment-mark" style={{ background: p.color }} />
-      <button className="appointment-person" onClick={onOpen}>
-        <span
-          className="avatar"
-          style={{ background: `${p.color}13`, color: p.color }}
-        >
-          {c.name
-            .split(" ")
-            .slice(0, 2)
-            .map((n) => n[0])
-            .join("")}
-        </span>
-        <span>
-          <strong>{c.name}</strong>
-          <small>
-            {b.serviceName} <b>·</b> {p.name}
-          </small>
-        </span>
-      </button>
-      <Badge status={b.status} />
-      {onMessage && (
-        <button
-          className="icon-button row-message"
-          aria-label={`WhatsApp para ${c.name}`}
-          onClick={onMessage}
-        >
-          <MessageCircle size={16} />
-        </button>
-      )}
-      <button
-        className="icon-button"
-        aria-label={`Abrir cita de ${c.name} a las ${timeLabel(b.start)}`}
-        onClick={onOpen}
-      >
-        <MoreHorizontal size={18} />
-      </button>
     </div>
   );
 }
@@ -851,6 +701,44 @@ function FilterFields({
     </div>
   );
 }
+type Placed = { booking: Booking; lane: number; lanes: number };
+// Reparte las citas que se solapan en carriles para que no se tapen.
+function placeInLanes(list: Booking[]): Placed[] {
+  const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start));
+  const out: Placed[] = [];
+  let group: Placed[] = [];
+  let groupEnd = "";
+  const flush = () => {
+    const lanes = Math.max(1, ...group.map((p) => p.lane + 1));
+    group.forEach((p) => (p.lanes = lanes));
+    out.push(...group);
+    group = [];
+  };
+  for (const b of sorted) {
+    if (group.length && b.start >= groupEnd) flush();
+    const used = group
+      .filter((p) => p.booking.end > b.start)
+      .map((p) => p.lane);
+    let lane = 0;
+    while (used.includes(lane)) lane++;
+    group.push({ booking: b, lane, lanes: 1 });
+    if (b.end > groupEnd) groupEnd = b.end;
+  }
+  if (group.length) flush();
+  return out;
+}
+const toMinutes = (value: string) => {
+  const [h, m] = timeLabel(value).split(":").map(Number);
+  return h * 60 + m;
+};
+const clockMinutes = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+const weekdayOf = (date: string) => {
+  const d = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return d === 0 ? 7 : d;
+};
 function Agenda({
   state,
   filters,
@@ -868,6 +756,7 @@ function Agenda({
 }) {
   const [view, setView] = useState<"day" | "week">("day");
   const flash = useContext(FlashContext);
+  const today = dayKey(state.meta.now);
   const start = view === "week" ? weekStart(filters.from) : filters.from;
   const end = view === "week" ? nextDay(start, 6) : start;
   const bookings = filteredBookings(state, {
@@ -875,6 +764,25 @@ function Agenda({
     from: start,
     to: end,
   });
+  const professionals = state.professionals.filter(
+    (p) =>
+      p.active && (!filters.professionalId || p.id === filters.professionalId),
+  );
+  // Rango horario: del primer horario de apertura al último cierre.
+  const opening = Math.min(
+    ...state.schedules.map((s) => clockMinutes(s.startTime)),
+    ...bookings.map((b) => toMinutes(b.start)),
+  );
+  const closing = Math.max(
+    ...state.schedules.map((s) => clockMinutes(s.endTime)),
+    ...bookings.map((b) => toMinutes(b.end)),
+  );
+  const from = Math.floor((Number.isFinite(opening) ? opening : 540) / 60) * 60;
+  const to = Math.ceil((Number.isFinite(closing) ? closing : 1200) / 60) * 60;
+  const span = to - from;
+  const hours = Array.from({ length: span / 60 }, (_, i) => from / 60 + i);
+  const pct = (m: number) => `${((m - from) / span) * 100}%`;
+  const nowMinutes = toMinutes(state.meta.now);
   function shift(n: number) {
     const date = nextDay(start, n * (view === "week" ? 7 : 1));
     setFilters({
@@ -883,12 +791,57 @@ function Agenda({
       to: view === "week" ? nextDay(date, 6) : date,
     });
   }
+  function goDay(date: string) {
+    setView("day");
+    setFilters({ ...filters, from: date, to: date });
+  }
+  // Franjas sin horario de trabajo (sombreadas en el calendario).
+  function closedBands(date: string, professionalId?: string) {
+    const weekday = weekdayOf(date);
+    const open = state.schedules
+      .filter(
+        (s) =>
+          s.weekday === weekday &&
+          (!professionalId || s.professionalId === professionalId),
+      )
+      .map((s) => [clockMinutes(s.startTime), clockMinutes(s.endTime)])
+      .sort((a, b) => a[0] - b[0]);
+    const bands: [number, number][] = [];
+    let cursor = from;
+    for (const [a, b] of open) {
+      if (a > cursor) bands.push([cursor, a]);
+      cursor = Math.max(cursor, b);
+    }
+    if (cursor < to) bands.push([cursor, to]);
+    return bands;
+  }
+  const columns =
+    view === "day"
+      ? professionals.map((p) => ({
+          key: p.id,
+          date: start,
+          professionalId: p.id as string | undefined,
+          title: p.name,
+          subtitle: p.role,
+          color: p.color,
+          list: bookings.filter((b) => b.professionalId === p.id),
+        }))
+      : daysBetween(start, end).map((date) => ({
+          key: date,
+          date,
+          professionalId: filters.professionalId || undefined,
+          title: dateLabel(date, "EEE d"),
+          subtitle: `${bookings.filter((b) => dayKey(b.start) === date && b.status !== "cancelada").length} citas`,
+          color: "",
+          list: bookings.filter((b) => dayKey(b.start) === date),
+        }));
+  const active = bookings.filter((b) => b.status !== "cancelada").length;
   return (
-    <>
+    <div className="agenda-page">
       <PageTitle
-        eyebrow="ESPACIO PARA CADA PERSONA"
+        eyebrow={view === "week" ? "VISTA SEMANAL" : "VISTA DIARIA"}
         title="Tu agenda"
-        description="Cada cita en su sitio. Los cambios, siempre a mano."
+        description={`${active} ${active === 1 ? "cita" : "citas"} ${view === "week" ? "esta semana" : "este día"}`}
         action={
           <div className="button-row">
             <button className="button secondary" onClick={onExport}>
@@ -926,13 +879,7 @@ function Agenda({
             </button>
             <button
               className="button secondary small"
-              onClick={() =>
-                setFilters({
-                  ...filters,
-                  from: dayKey(state.meta.now),
-                  to: dayKey(state.meta.now),
-                })
-              }
+              onClick={() => setFilters({ ...filters, from: today, to: today })}
             >
               Hoy
             </button>
@@ -950,7 +897,13 @@ function Agenda({
               }}
             />
           </div>
-          <div className="view-switch">
+          <FilterFields
+            state={state}
+            filters={filters}
+            onChange={setFilters}
+            dates={false}
+          />
+          <div className="segmented">
             <button
               className={view === "day" ? "selected" : ""}
               onClick={() => {
@@ -975,92 +928,126 @@ function Agenda({
             </button>
           </div>
         </div>
-        <FilterFields
-          state={state}
-          filters={filters}
-          onChange={setFilters}
-          dates={false}
-        />
-        {view === "day" ? (
-          bookings.length ? (
-            bookings.map((b) => (
-              <AppointmentRow
-                key={b.id}
-                state={state}
-                booking={b}
-                onOpen={() => openBooking(b.id)}
-              />
-            ))
-          ) : (
-            <Empty
-              title="La agenda tiene espacio"
-              text="No hay citas con estos filtros. Puedes crear una nueva o elegir otro día."
-              action={
-                <button className="button secondary" onClick={newBooking}>
-                  Crear cita
-                </button>
-              }
-            />
-          )
-        ) : (
-          <div className="week-scroll">
-            <div className="week-grid">
-              {daysBetween(start, end).map((date) => (
-                <section
-                  key={date}
-                  className={`week-day ${date === dayKey(state.meta.now) ? "is-today" : ""}`}
-                >
-                  <header>
-                    <span>{dateLabel(date, "EEE")}</span>
-                    <strong>{dateLabel(date, "d")}</strong>
+        <div className="cal-scroll">
+          <div
+            className={`cal cal-${view}`}
+            style={{ "--cols": columns.length } as React.CSSProperties}
+          >
+            <div className="cal-head">
+              <span />
+              {columns.map((c) =>
+                view === "week" ? (
+                  <button
+                    key={c.key}
+                    className={`cal-col-head ${c.date === today ? "is-today" : ""}`}
+                    onClick={() => goDay(c.date)}
+                    aria-label={`Ver el día ${dateLabel(c.date)}`}
+                  >
+                    <strong>{c.title}</strong>
+                    <small>{c.subtitle}</small>
+                  </button>
+                ) : (
+                  <div key={c.key} className="cal-col-head">
+                    <strong>
+                      <i style={{ background: c.color }} />
+                      {c.title}
+                    </strong>
                     <small>
-                      {bookings.filter((b) => dayKey(b.start) === date).length}{" "}
+                      {c.list.filter((b) => b.status !== "cancelada").length}{" "}
                       citas
                     </small>
-                  </header>
-                  <div>
-                    {bookings
-                      .filter((b) => dayKey(b.start) === date)
-                      .map((b) => (
-                        <button
-                          key={b.id}
-                          className={`week-booking ${b.status === "cancelada" ? "cancelled-row" : ""}${flashClass(flash.get(b.id))}`}
-                          style={{
-                            borderLeftColor: state.professionals.find(
-                              (p) => p.id === b.professionalId,
-                            )?.color,
-                          }}
-                          onClick={() => openBooking(b.id)}
-                        >
-                          <strong>
-                            {timeLabel(b.start)} ·{" "}
-                            {
-                              state.professionals.find(
-                                (p) => p.id === b.professionalId,
-                              )?.name
-                            }
-                          </strong>
-                          <span>
-                            {
-                              state.clients.find((c) => c.id === b.clientId)
-                                ?.name
-                            }
-                          </span>
-                          <small>{b.serviceName}</small>
-                          <Badge status={b.status} />
-                        </button>
-                      ))}
-                    {!bookings.some((b) => dayKey(b.start) === date) && (
-                      <p className="week-empty">Sin citas</p>
-                    )}
                   </div>
-                </section>
+                ),
+              )}
+            </div>
+            <div className="cal-body">
+              <div className="cal-hours" aria-hidden>
+                {hours.map((h) => (
+                  <span key={h} style={{ top: pct(h * 60) }}>
+                    {String(h).padStart(2, "0")}:00
+                  </span>
+                ))}
+              </div>
+              {columns.map((c) => (
+                <div
+                  key={c.key}
+                  className={`cal-col ${c.date === today ? "is-today" : ""}`}
+                >
+                  {hours.map((h) => (
+                    <i
+                      key={h}
+                      className="cal-line"
+                      style={{ top: pct(h * 60) }}
+                    />
+                  ))}
+                  {closedBands(c.date, c.professionalId).map(([a, b]) => (
+                    <i
+                      key={a}
+                      className="cal-closed"
+                      style={{
+                        top: pct(a),
+                        height: `${((b - a) / span) * 100}%`,
+                      }}
+                    />
+                  ))}
+                  {c.date === today && nowMinutes > from && nowMinutes < to && (
+                    <i className="cal-now" style={{ top: pct(nowMinutes) }} />
+                  )}
+                  {placeInLanes(c.list).map(({ booking: b, lane, lanes }) => {
+                    const p = state.professionals.find(
+                      (p) => p.id === b.professionalId,
+                    );
+                    const who = state.clients.find((x) => x.id === b.clientId);
+                    const top = toMinutes(b.start);
+                    const height = Math.max(toMinutes(b.end) - top, 15);
+                    return (
+                      <button
+                        key={b.id}
+                        className={`cal-event ev-${b.status.replace(" ", "-")}${flashClass(flash.get(b.id))}`}
+                        style={
+                          {
+                            top: pct(top),
+                            height: `${(height / span) * 100}%`,
+                            left: `${(lane / lanes) * 100}%`,
+                            width: `${100 / lanes}%`,
+                            "--pro": p?.color,
+                          } as React.CSSProperties
+                        }
+                        aria-label={`Abrir cita de ${who?.name} a las ${timeLabel(b.start)}`}
+                        title={`${timeLabel(b.start)}–${timeLabel(b.end)} · ${who?.name} · ${b.serviceName} · ${p?.name} · ${b.status}`}
+                        onClick={() => openBooking(b.id)}
+                      >
+                        <strong>
+                          <time>{timeLabel(b.start)}</time> {who?.name}
+                        </strong>
+                        <small>
+                          {b.serviceName}
+                          {view === "week" ? "" : ` · ${b.status}`}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
               ))}
             </div>
           </div>
-        )}
+        </div>
+        <div className="cal-legend">
+          {professionals.map((p) => (
+            <span key={p.id}>
+              <i style={{ background: p.color }} />
+              {p.name}
+            </span>
+          ))}
+          <span className="cal-legend-note">
+            <i className="legend-pending" /> Por confirmar
+          </span>
+          <span className="cal-legend-note">
+            <i className="legend-cancelled" /> Cancelada
+          </span>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 function BookingDetails({

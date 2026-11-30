@@ -6,7 +6,6 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ChevronRight,
-  CircleHelp,
   Clock3,
   HeartHandshake,
   House,
@@ -15,7 +14,6 @@ import {
   Settings2,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   UsersRound,
 } from "lucide-react";
 import type {
@@ -57,7 +55,6 @@ export function Workspace() {
   const [error, setError] = useState("");
   const [newBooking, setNewBooking] = useState(false);
   const [toast, setToast] = useState("");
-  const [help, setHelp] = useState(false);
   const [focusBooking, setFocusBooking] = useState<string | null>(null);
   // Reservas de WhatsApp que han entrado mientras la demo está abierta.
   const [recentWhatsApp, setRecentWhatsApp] = useState<string[]>([]);
@@ -209,6 +206,7 @@ export function Workspace() {
             {navigation.map((item) => (
               <button
                 key={item.id}
+                aria-label={item.label}
                 className={section === item.id ? "active" : ""}
                 onClick={() => setSection(item.id)}
               >
@@ -219,13 +217,6 @@ export function Workspace() {
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <div className="sidebar-note">
-              <span className="sidebar-note-icon">
-                <Sparkles size={18} />
-              </span>
-              <strong>Más tiempo para las personas.</strong>
-              <p>Tu agenda se ocupa del resto.</p>
-            </div>
             <button
               className={
                 section === "settings"
@@ -236,10 +227,6 @@ export function Workspace() {
             >
               <Settings2 size={18} />
               Configuración
-            </button>
-            <button className="sidebar-setting" onClick={() => setHelp(true)}>
-              <CircleHelp size={18} />
-              Ayuda con la demo
             </button>
             <div className="profile">
               <span className="avatar">A</span>
@@ -377,25 +364,6 @@ export function Workspace() {
             }}
           />
         )}
-      </Modal>
-      <Modal
-        open={help}
-        onClose={() => setHelp(false)}
-        title="Un recorrido de 5–7 minutos"
-        description="Todo funciona con datos ficticios y se conserva al recargar."
-      >
-        <ol className="help-steps">
-          <li>Abre Vista cliente y enseña el mensaje de WhatsApp.</li>
-          <li>Reserva Fisioterapia en el primer hueco disponible.</li>
-          <li>Vuelve a Vista negocio: la nueva cita aparece en la agenda.</li>
-          <li>Abre la cita, reprograma y consulta su historial.</li>
-          <li>Visita Clientes y Cómo va el negocio.</li>
-          <li>Exporta las citas filtradas para Excel.</li>
-        </ol>
-        <div className="info-box">
-          La fecha está fijada para enseñar siempre un día con actividad. Puedes
-          recuperar los datos desde Configuración.
-        </div>
       </Modal>
       {toast && (
         <div className="toast" role="status">
