@@ -64,10 +64,13 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
     name: "¿Lo quieres así en tu negocio?",
   });
   await expect(cta).toBeVisible();
-  await cta.getByRole("button", { name: "Quiero que me contactéis" }).click();
-  const contact = page.getByRole("dialog", { name: "¿Hablamos?" });
-  await expect(contact).toBeVisible();
-  await contact.getByRole("button", { name: "Cerrar" }).click();
+  await expect(
+    cta.getByRole("link", { name: "Escríbenos por WhatsApp" }),
+  ).toHaveAttribute("href", /wa\.me\/34665851521/);
+  await expect(page.locator('[data-cta="demo-lo-quiero"]')).toHaveAttribute(
+    "href",
+    /wa\.me\/34665851521/,
+  );
   await cta.getByRole("button", { name: "Seguir probando" }).click();
   await expect(cta).toHaveCount(0);
   await page.getByRole("button", { name: "Clientes", exact: true }).click();
@@ -127,4 +130,45 @@ test("en móvil abre el chat a pantalla completa con la guía", async ({
     page.getByRole("button", { name: "A la vez", exact: true }),
   ).toHaveCount(0);
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
+});
+
+test("panel en móvil: barra inferior, agenda en lista y accesible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo?vista=negocio");
+  await expect(
+    page.getByRole("heading", { name: "Buenos días, equipo" }),
+  ).toBeVisible({ timeout: 30000 });
+  const tabs = page.getByRole("navigation", { name: "Secciones del panel" });
+  await expect(tabs).toBeVisible();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  for (const [tab, heading] of [
+    ["Agenda", "Tu agenda"],
+    ["Clientes", "Tus clientes"],
+    ["Negocio", "Cómo va el negocio"],
+    ["Ajustes", "Configuración"],
+    ["Hoy", "Buenos días, equipo"],
+  ]) {
+    await tabs.getByRole("button", { name: tab }).click();
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    expect(
+      axe.violations.map((v) => ({
+        id: v.id,
+        n: v.nodes.map((x) => x.target),
+      })),
+      tab,
+    ).toEqual([]);
+  }
+  await tabs.getByRole("button", { name: "Agenda" }).click();
+  await expect(page.locator(".agenda-row").first()).toBeVisible();
+  await expect(page.locator(".cal")).toHaveCount(0);
+  await page.getByRole("button", { name: "Semana", exact: true }).click();
+  await expect(page.locator(".agenda-list-head").first()).toBeVisible();
+  await page.locator(".agenda-row").first().click();
+  await expect(page.getByRole("dialog")).toContainText("Detalle de la cita");
 });

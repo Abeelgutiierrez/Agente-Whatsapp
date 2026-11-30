@@ -29,7 +29,7 @@ import { BookingFlow, Confirmation } from "./booking-flow";
 import { Business, type FlashKind } from "./business";
 import { WhatsAppAgent, type AgentProgress } from "./whatsapp-agent";
 import { WhatsAppIcon } from "./whatsapp-icon";
-import { useContact } from "./contact";
+import { whatsappUrl } from "@/config/site";
 import { trackEvent } from "@/lib/track";
 import { AnaLogo, AnaMark } from "./brand";
 import { Badge, ErrorBox, Loading, Modal } from "./ui";
@@ -98,7 +98,6 @@ export function Workspace() {
   const [cta, setCta] = useState(false);
   const [sheet, setSheet] = useState<PublicBooking | null>(null);
   const [progress, setProgress] = useState<AgentProgress>(0);
-  const openContact = useContact();
   const revision = useRef(-1);
   const snapshot = useRef<Snapshot | null>(null);
   const refresh = useCallback(async (force = false) => {
@@ -352,6 +351,11 @@ export function Workspace() {
       <div className="main-shell">
         <header className="topbar">
           {shown === "business" ? (
+            <Link className="topbar-logo" href="/" aria-label="Volver a ANA">
+              <AnaMark size={34} />
+            </Link>
+          ) : null}
+          {shown === "business" ? (
             <div className="breadcrumb">
               Mi clínica
               <ChevronRight size={13} />
@@ -394,13 +398,17 @@ export function Workspace() {
                   </button>
                 ))}
             </div>
-            <button
+            <a
               className="want-button"
               data-cta="demo-lo-quiero"
-              onClick={() => openContact("demo-barra")}
+              href={whatsappUrl(
+                "Hola, he probado la demo de ANA y lo quiero para mi negocio",
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              Lo quiero
-            </button>
+              <WhatsAppIcon size={16} /> Lo quiero
+            </a>
           </div>
         </header>
         <div className="demo-date">
@@ -464,6 +472,29 @@ export function Workspace() {
           </footer>
         )}
       </div>
+      {shown === "business" && (
+        <nav className="tabbar" aria-label="Secciones del panel">
+          {(
+            [
+              ["today", "Hoy", House],
+              ["agenda", "Agenda", CalendarDays],
+              ["clients", "Clientes", UsersRound],
+              ["insights", "Negocio", ChartNoAxesCombined],
+              ["settings", "Ajustes", Settings2],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              className={section === id ? "active" : ""}
+              aria-current={section === id ? "page" : undefined}
+              onClick={() => setSection(id)}
+            >
+              <Icon size={20} aria-hidden />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
       <Modal
         open={newBooking}
         onClose={() => setNewBooking(false)}
@@ -551,13 +582,17 @@ export function Workspace() {
             <p>Te lo dejamos montado con tus servicios y horarios.</p>
           </div>
           <div className="demo-cta-actions">
-            <button
+            <a
               className="button primary"
               data-cta="demo-final"
-              onClick={() => openContact("demo-final")}
+              href={whatsappUrl(
+                "Hola, he probado la demo de ANA y quiero que me lo montéis en mi negocio",
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              Quiero que me contactéis
-            </button>
+              <WhatsAppIcon size={16} /> Escríbenos por WhatsApp
+            </a>
             <button
               className="button secondary"
               onClick={() => {

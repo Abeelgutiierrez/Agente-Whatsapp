@@ -825,6 +825,115 @@ function FilterFields({
     </div>
   );
 }
+/** true cuando la ventana cumple la media query (p. ej. móvil). */
+function useMediaQuery(query: string) {
+  const [match, setMatch] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatch(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+  return match;
+}
+/** Agenda en formato lista para móvil: se lee de arriba abajo, sin rejilla. */
+function AgendaList({
+  state,
+  days,
+  bookings,
+  today,
+  week,
+  openBooking,
+  onDay,
+  newBooking,
+}: {
+  state: State;
+  days: string[];
+  bookings: Booking[];
+  today: string;
+  week: boolean;
+  openBooking: (id: string) => void;
+  onDay: (date: string) => void;
+  newBooking: () => void;
+}) {
+  const flash = useContext(FlashContext);
+  return (
+    <div className="agenda-list">
+      {days.map((date) => {
+        const list = bookings
+          .filter((b) => dayKey(b.start) === date)
+          .sort((a, b) => a.start.localeCompare(b.start));
+        return (
+          <section key={date} className="agenda-list-day">
+            {week && (
+              <button
+                className={`agenda-list-head ${date === today ? "is-today" : ""}`}
+                onClick={() => onDay(date)}
+                aria-label={`Ver el día ${dateLabel(date)}`}
+              >
+                <strong>{capitalize(dateLabel(date, "EEEE d"))}</strong>
+                <small>
+                  {list.filter((b) => b.status !== "cancelada").length} citas
+                </small>
+                <ChevronRight size={16} aria-hidden />
+              </button>
+            )}
+            {list.length ? (
+              <ul>
+                {list.map((b) => {
+                  const p = state.professionals.find(
+                    (x) => x.id === b.professionalId,
+                  );
+                  const who = state.clients.find((x) => x.id === b.clientId);
+                  return (
+                    <li key={b.id}>
+                      <button
+                        className={`agenda-row ev-${b.status.replace(" ", "-")}${enterClass(flash.get(b.id))}`}
+                        style={{ "--pro": p?.color } as React.CSSProperties}
+                        aria-label={`Abrir cita de ${who?.name} a las ${timeLabel(b.start)}`}
+                        onClick={() => openBooking(b.id)}
+                      >
+                        <span className="agenda-row-time">
+                          <strong>{timeLabel(b.start)}</strong>
+                          <small>{timeLabel(b.end)}</small>
+                        </span>
+                        <span className="agenda-row-main">
+                          <strong>{who?.name}</strong>
+                          <small>
+                            {b.serviceName} · {p?.name}
+                          </small>
+                          {isAgentBooking(state, b) && (
+                            <span className="agent-chip">
+                              Hecha por el agente
+                            </span>
+                          )}
+                        </span>
+                        <Badge status={b.status} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : week ? (
+              <p className="agenda-list-empty">Sin citas</p>
+            ) : (
+              <Empty
+                title="La agenda tiene espacio"
+                text="No hay citas con estos filtros. Puedes crear una nueva o elegir otro día."
+                action={
+                  <button className="button secondary" onClick={newBooking}>
+                    Crear cita
+                  </button>
+                }
+              />
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 type Placed = { booking: Booking; lane: number; lanes: number };
 // Reparte las citas que se solapan en carriles para que no se tapen.
 function placeInLanes(list: Booking[]): Placed[] {
@@ -879,6 +988,8 @@ function Agenda({
   onExport: () => void;
 }) {
   const [view, setView] = useState<"day" | "week">("day");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const mobile = useMediaQuery("(max-width: 760px)");
   const flash = useContext(FlashContext);
   const today = dayKey(state.meta.now);
   const start = view === "week" ? weekStart(filters.from) : filters.from;
@@ -992,7 +1103,7 @@ function Agenda({
             <strong>
               {view === "week"
                 ? `${dateLabel(start, "d MMM")} — ${dateLabel(end, "d MMM yyyy")}`
-                : dateLabel(start, "EEEE d 'de' MMMM")}
+                : capitalize(dateLabel(start, "EEEE d 'de' MMMM"))}
             </strong>
             <button
               className="icon-button"
@@ -1021,12 +1132,23 @@ function Agenda({
               }}
             />
           </div>
-          <FilterFields
-            state={state}
-            filters={filters}
-            onChange={setFilters}
-            dates={false}
-          />
+          <button
+            className={`button secondary small filters-toggle ${filtersOpen ? "is-open" : ""}`}
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            Filtros
+            {(filters.professionalId || filters.serviceId || filters.status) &&
+              " ·  activos"}
+          </button>
+          <div className={`agenda-filters ${filtersOpen ? "is-open" : ""}`}>
+            <FilterFields
+              state={state}
+              filters={filters}
+              onChange={setFilters}
+              dates={false}
+            />
+          </div>
           <div className="segmented">
             <button
               className={view === "day" ? "selected" : ""}
@@ -1052,128 +1174,155 @@ function Agenda({
             </button>
           </div>
         </div>
-        <div className="cal-scroll">
-          <div
-            className={`cal cal-${view}`}
-            style={{ "--cols": columns.length } as React.CSSProperties}
-          >
-            <div className="cal-head">
-              <span />
-              {columns.map((c) =>
-                view === "week" ? (
-                  <button
-                    key={c.key}
-                    className={`cal-col-head ${c.date === today ? "is-today" : ""}`}
-                    onClick={() => goDay(c.date)}
-                    aria-label={`Ver el día ${dateLabel(c.date)}`}
-                  >
-                    <strong>{c.title}</strong>
-                    <small>{c.subtitle}</small>
-                  </button>
-                ) : (
-                  <div key={c.key} className="cal-col-head">
-                    <strong>
-                      <i style={{ background: c.color }} />
-                      {c.title}
-                    </strong>
-                    <small>
-                      {c.list.filter((b) => b.status !== "cancelada").length}{" "}
-                      citas
-                    </small>
-                  </div>
-                ),
-              )}
-            </div>
-            <div className="cal-body">
-              <div className="cal-hours" aria-hidden>
-                {hours.map((h) => (
-                  <span key={h} style={{ top: pct(h * 60) }}>
-                    {String(h).padStart(2, "0")}:00
-                  </span>
-                ))}
-              </div>
-              {columns.map((c) => (
-                <div
-                  key={c.key}
-                  className={`cal-col ${c.date === today ? "is-today" : ""}`}
-                >
-                  {hours.map((h) => (
-                    <i
-                      key={h}
-                      className="cal-line"
-                      style={{ top: pct(h * 60) }}
-                    />
-                  ))}
-                  {closedBands(c.date, c.professionalId).map(([a, b]) => (
-                    <i
-                      key={a}
-                      className="cal-closed"
-                      style={{
-                        top: pct(a),
-                        height: `${((b - a) / span) * 100}%`,
-                      }}
-                    />
-                  ))}
-                  {c.date === today && nowMinutes > from && nowMinutes < to && (
-                    <i className="cal-now" style={{ top: pct(nowMinutes) }} />
-                  )}
-                  {placeInLanes(c.list).map(({ booking: b, lane, lanes }) => {
-                    const p = state.professionals.find(
-                      (p) => p.id === b.professionalId,
-                    );
-                    const who = state.clients.find((x) => x.id === b.clientId);
-                    const top = toMinutes(b.start);
-                    const height = Math.max(toMinutes(b.end) - top, 15);
-                    return (
+        {mobile ? (
+          <AgendaList
+            state={state}
+            days={daysBetween(start, end)}
+            bookings={bookings}
+            today={today}
+            week={view === "week"}
+            openBooking={openBooking}
+            onDay={goDay}
+            newBooking={newBooking}
+          />
+        ) : (
+          <>
+            <div className="cal-scroll">
+              <div
+                className={`cal cal-${view}`}
+                style={{ "--cols": columns.length } as React.CSSProperties}
+              >
+                <div className="cal-head">
+                  <span />
+                  {columns.map((c) =>
+                    view === "week" ? (
                       <button
-                        key={b.id}
-                        className={`cal-event ev-${b.status.replace(" ", "-")}${enterClass(flash.get(b.id))}`}
-                        style={
-                          {
-                            top: pct(top),
-                            height: `${(height / span) * 100}%`,
-                            left: `${(lane / lanes) * 100}%`,
-                            width: `${100 / lanes}%`,
-                            "--pro": p?.color,
-                          } as React.CSSProperties
-                        }
-                        aria-label={`Abrir cita de ${who?.name} a las ${timeLabel(b.start)}`}
-                        title={`${timeLabel(b.start)}–${timeLabel(b.end)} · ${who?.name} · ${b.serviceName} · ${p?.name} · ${b.status}`}
-                        onClick={() => openBooking(b.id)}
+                        key={c.key}
+                        className={`cal-col-head ${c.date === today ? "is-today" : ""}`}
+                        onClick={() => goDay(c.date)}
+                        aria-label={`Ver el día ${dateLabel(c.date)}`}
                       >
+                        <strong>{c.title}</strong>
+                        <small>{c.subtitle}</small>
+                      </button>
+                    ) : (
+                      <div key={c.key} className="cal-col-head">
                         <strong>
-                          <time>{timeLabel(b.start)}</time> {who?.name}
+                          <i style={{ background: c.color }} />
+                          {c.title}
                         </strong>
                         <small>
-                          {b.serviceName}
-                          {view === "week"
-                            ? ""
-                            : isAgentBooking(state, b)
-                              ? " · Hecha por el agente"
-                              : ` · ${b.status}`}
+                          {
+                            c.list.filter((b) => b.status !== "cancelada")
+                              .length
+                          }{" "}
+                          citas
                         </small>
-                      </button>
-                    );
-                  })}
+                      </div>
+                    ),
+                  )}
                 </div>
-              ))}
+                <div className="cal-body">
+                  <div className="cal-hours" aria-hidden>
+                    {hours.map((h) => (
+                      <span key={h} style={{ top: pct(h * 60) }}>
+                        {String(h).padStart(2, "0")}:00
+                      </span>
+                    ))}
+                  </div>
+                  {columns.map((c) => (
+                    <div
+                      key={c.key}
+                      className={`cal-col ${c.date === today ? "is-today" : ""}`}
+                    >
+                      {hours.map((h) => (
+                        <i
+                          key={h}
+                          className="cal-line"
+                          style={{ top: pct(h * 60) }}
+                        />
+                      ))}
+                      {closedBands(c.date, c.professionalId).map(([a, b]) => (
+                        <i
+                          key={a}
+                          className="cal-closed"
+                          style={{
+                            top: pct(a),
+                            height: `${((b - a) / span) * 100}%`,
+                          }}
+                        />
+                      ))}
+                      {c.date === today &&
+                        nowMinutes > from &&
+                        nowMinutes < to && (
+                          <i
+                            className="cal-now"
+                            style={{ top: pct(nowMinutes) }}
+                          />
+                        )}
+                      {placeInLanes(c.list).map(
+                        ({ booking: b, lane, lanes }) => {
+                          const p = state.professionals.find(
+                            (p) => p.id === b.professionalId,
+                          );
+                          const who = state.clients.find(
+                            (x) => x.id === b.clientId,
+                          );
+                          const top = toMinutes(b.start);
+                          const height = Math.max(toMinutes(b.end) - top, 15);
+                          return (
+                            <button
+                              key={b.id}
+                              className={`cal-event ev-${b.status.replace(" ", "-")}${enterClass(flash.get(b.id))}`}
+                              style={
+                                {
+                                  top: pct(top),
+                                  height: `${(height / span) * 100}%`,
+                                  left: `${(lane / lanes) * 100}%`,
+                                  width: `${100 / lanes}%`,
+                                  "--pro": p?.color,
+                                } as React.CSSProperties
+                              }
+                              aria-label={`Abrir cita de ${who?.name} a las ${timeLabel(b.start)}`}
+                              title={`${timeLabel(b.start)}–${timeLabel(b.end)} · ${who?.name} · ${b.serviceName} · ${p?.name} · ${b.status}`}
+                              onClick={() => openBooking(b.id)}
+                            >
+                              <strong>
+                                <time>{timeLabel(b.start)}</time> {who?.name}
+                              </strong>
+                              <small>
+                                {b.serviceName}
+                                {view === "week"
+                                  ? ""
+                                  : isAgentBooking(state, b)
+                                    ? " · Hecha por el agente"
+                                    : ` · ${b.status}`}
+                              </small>
+                            </button>
+                          );
+                        },
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-        <div className="cal-legend">
-          {professionals.map((p) => (
-            <span key={p.id}>
-              <i style={{ background: p.color }} />
-              {p.name}
-            </span>
-          ))}
-          <span className="cal-legend-note">
-            <i className="legend-pending" /> Por confirmar
-          </span>
-          <span className="cal-legend-note">
-            <i className="legend-cancelled" /> Cancelada
-          </span>
-        </div>
+            <div className="cal-legend">
+              {professionals.map((p) => (
+                <span key={p.id}>
+                  <i style={{ background: p.color }} />
+                  {p.name}
+                </span>
+              ))}
+              <span className="cal-legend-note">
+                <i className="legend-pending" /> Por confirmar
+              </span>
+              <span className="cal-legend-note">
+                <i className="legend-cancelled" /> Cancelada
+              </span>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

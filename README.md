@@ -72,7 +72,7 @@ Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos
 | `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                       | `30`              |
 | `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                    | `20`              |
 
-El webhook recibe un JSON con `name`, `business`, `type`, `phone`, `message`, `origin` (de qué botón viene: `header`, `oferta`, `contacto`, `demo-final`…), `page`, `privacyAccepted` y `receivedAt`. Los contactos no se guardan en la base de la demo.
+El webhook recibe un JSON con `name`, `business`, `type`, `phone`, `message`, `origin` (de qué botón viene: `header`, `oferta`, `contacto`, `demo-final`…), `page`, `privacyAccepted` y `receivedAt`. Los contactos no se guardan en la base de la demo. Si el webhook no está configurado o falla, el formulario ofrece enviar los mismos datos por WhatsApp. El resto de botones de contacto de la web y de la demo abren WhatsApp directamente (número en `WHATSAPP_NUMBER`, `src/config/site.ts`).
 
 ## Publicar en Easypanel
 

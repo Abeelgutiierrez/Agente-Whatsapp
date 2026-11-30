@@ -822,3 +822,9 @@ html:has(.lp) {
     transition: none;
   }
 }
+/* "Ver vídeo" solo en móvil: en escritorio el vídeo ya se ve sin bajar. */
+@media (min-width: 641px) {
+  .lp-only-mobile {
+    display: none !important;
+  }
+}

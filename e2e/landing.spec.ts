@@ -21,13 +21,17 @@ test("landing: hero lleva a la demo, que abre en vista doble", async ({
   await expect(page).toHaveURL(/vista=cliente/);
 });
 
-test("el HTML público no tiene placeholders ni enlaces de WhatsApp", async ({
+test("el HTML público no tiene placeholders y WhatsApp va a nuestro número", async ({
   request,
 }) => {
   for (const path of pages) {
     const html = await (await request.get(path)).text();
     expect(html, path).not.toMatch(/\[[A-ZÁÉÍÓÚÑ_]+[^\]]*\]/);
-    expect(html, path).not.toContain("wa.me");
+    const numbers = [...html.matchAll(/wa\.me\/(\d+)/g)].map((m) => m[1]);
+    expect(numbers.length, path).toBeGreaterThan(0);
+    expect(new Set(numbers), path).toEqual(new Set(["34665851521"]));
+    expect(html).toContain("Alejandro Mora");
+    expect(html).toContain("Abel Gutierrez");
   }
 });
 
@@ -48,24 +52,36 @@ for (const [width, height] of [
   });
 }
 
-test("formulario de contacto: modal, validación y aviso amable sin webhook", async ({
+test("contactos directos a WhatsApp y formulario final con plan B", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-cta="header"]').click();
-  const modal = page.getByRole("dialog", { name: "¿Hablamos?" });
-  await expect(modal).toBeVisible();
-  await modal.getByLabel("Nombre *").fill("Marta Prueba");
-  await modal.getByLabel("Nombre del negocio *").fill("Clínica Prueba");
-  await modal.getByLabel("Tipo de negocio").selectOption("Clínica");
-  await modal.getByLabel("Teléfono *").fill("600 000 000");
-  await modal.getByRole("checkbox").check();
-  await modal.getByRole("button", { name: "Quiero que me contactéis" }).click();
-  await expect(modal.getByRole("alert")).toContainText(
-    "Inténtalo un poco más tarde",
-  );
-  // Sección propia al final de la página.
-  await expect(page.locator("#contacto form")).toBeVisible();
+  for (const id of ["header", "oferta", "equipo-whatsapp", "software-a-medida"])
+    await expect(page.locator(`[data-cta="${id}"]`)).toHaveAttribute(
+      "href",
+      /^https:\/\/wa\.me\/34665851521\?text=/,
+    );
+  const form = page.locator("#contacto form");
+  await form.getByLabel("Nombre *").fill("Marta Prueba");
+  await form.getByLabel("Nombre del negocio *").fill("Clínica Prueba");
+  await form.getByLabel("Tipo de negocio").selectOption("Clínica");
+  await form.getByLabel("Teléfono *").fill("600 000 000");
+  await form.getByRole("checkbox").check();
+  await form.getByRole("button", { name: "Quiero que me contactéis" }).click();
+  // Sin webhook configurado: aviso amable y envío por WhatsApp con los datos.
+  const alert = form.getByRole("alert");
+  await expect(alert).toContainText("Escríbenos por WhatsApp");
+  await expect(
+    alert.getByRole("link", { name: "Enviarlo por WhatsApp" }),
+  ).toHaveAttribute("href", /wa\.me\/34665851521\?text=.*Marta%20Prueba/);
+});
+
+test("Ver vídeo solo aparece en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator('[data-cta="hero-video"]')).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('[data-cta="hero-video"]')).toBeVisible();
 });
 
 test("landings por sector, secciones y CTAs medibles", async ({ page }) => {

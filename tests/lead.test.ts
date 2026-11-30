@@ -35,7 +35,7 @@ describe("POST /api/lead", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const res = await send(valid);
     expect(res.status).toBe(503);
-    expect((await res.json()).error).toMatch(/Inténtalo/);
+    expect((await res.json()).error).toMatch(/WhatsApp/);
   });
   it("reenvía el contacto al webhook con su origen", async () => {
     vi.stubEnv("LEAD_WEBHOOK_URL", "https://hooks.example.test/lead");
@@ -71,7 +71,10 @@ describe("POST /api/lead", () => {
   });
   it("limita los envíos repetidos desde la misma IP", async () => {
     vi.stubEnv("LEAD_WEBHOOK_URL", "https://hooks.example.test/lead");
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("ok")));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("ok")),
+    );
     const fixed = () =>
       POST(
         new NextRequest("http://localhost/api/lead", {

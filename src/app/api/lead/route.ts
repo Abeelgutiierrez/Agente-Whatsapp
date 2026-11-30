@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     return json(
       {
         error:
-          "Ahora mismo no podemos recibir mensajes desde la web. Inténtalo un poco más tarde, por favor.",
+          "Ahora mismo el formulario no está disponible. Escríbenos por WhatsApp y te respondemos hoy mismo.",
       },
       503,
     );
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     return json(
       {
         error:
-          "No hemos podido enviar tu mensaje. Inténtalo de nuevo en unos minutos.",
+          "No hemos podido enviar tu mensaje. Escríbenos por WhatsApp y te respondemos hoy mismo.",
       },
       502,
     );

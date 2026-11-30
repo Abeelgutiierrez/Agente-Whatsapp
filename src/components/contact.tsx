@@ -1,15 +1,8 @@
 "use client";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useId,
-  useState,
-  type ReactNode,
-} from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Check, Loader2, X } from "lucide-react";
-import { BUSINESS_TYPES, LEGAL_LINKS } from "@/config/site";
+import { useId, useState } from "react";
+import { Check, Loader2 } from "lucide-react";
+import { BUSINESS_TYPES, LEGAL_LINKS, whatsappUrl } from "@/config/site";
+import { WhatsAppIcon } from "./whatsapp-icon";
 import { trackEvent } from "@/lib/track";
 
 type Status = "idle" | "sending" | "sent" | "error";
@@ -27,9 +20,22 @@ export function ContactForm({
   const id = useId();
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  // Si el formulario no se puede enviar, se ofrece mandarlo por WhatsApp.
+  const [fallback, setFallback] = useState("");
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setFallback(
+      whatsappUrl(
+        [
+          `Hola, soy ${form.get("name")} de ${form.get("business")} (${form.get("type")}).`,
+          `Mi teléfono es ${form.get("phone")}.`,
+          String(form.get("message") || "").trim(),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      ),
+    );
     setStatus("sending");
     setError("");
     try {
@@ -146,9 +152,20 @@ export function ContactForm({
         </span>
       </label>
       {status === "error" && (
-        <p className="cf-error" role="alert">
-          {error}
-        </p>
+        <div className="cf-error" role="alert">
+          <p>{error}</p>
+          {fallback && (
+            <a
+              className="cf-whatsapp"
+              href={fallback}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cta="formulario-whatsapp"
+            >
+              <WhatsAppIcon size={16} /> Enviarlo por WhatsApp
+            </a>
+          )}
+        </div>
       )}
       <button
         className="cf-submit"
@@ -168,68 +185,5 @@ export function ContactForm({
         Sin compromiso. Solo usamos tus datos para contactarte.
       </p>
     </form>
-  );
-}
-
-const ContactContext = createContext<(origin: string) => void>(() => {});
-/** Abre el formulario de contacto en un modal desde cualquier componente. */
-export const useContact = () => useContext(ContactContext);
-
-export function ContactProvider({ children }: { children: ReactNode }) {
-  const [origin, setOrigin] = useState<string | null>(null);
-  const open = useCallback((from: string) => {
-    trackEvent(`contacto-abierto:${from}`);
-    setOrigin(from);
-  }, []);
-  return (
-    <ContactContext.Provider value={open}>
-      {children}
-      <Dialog.Root
-        open={origin !== null}
-        onOpenChange={(value) => !value && setOrigin(null)}
-      >
-        <Dialog.Portal>
-          <Dialog.Overlay className="cf-overlay" />
-          <Dialog.Content className="cf-modal">
-            <div className="cf-modal-head">
-              <div>
-                <Dialog.Title>¿Hablamos?</Dialog.Title>
-                <Dialog.Description>
-                  Déjanos tus datos y te lo enseñamos con tus servicios y tus
-                  horarios. Sin compromiso.
-                </Dialog.Description>
-              </div>
-              <Dialog.Close className="cf-close" aria-label="Cerrar">
-                <X size={18} />
-              </Dialog.Close>
-            </div>
-            {origin !== null && <ContactForm origin={origin} />}
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-    </ContactContext.Provider>
-  );
-}
-
-/** Botón que abre el modal de contacto. */
-export function ContactButton({
-  origin,
-  className,
-  children,
-}: {
-  origin: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  const open = useContact();
-  return (
-    <button
-      type="button"
-      className={className}
-      data-cta={origin}
-      onClick={() => open(origin)}
-    >
-      {children}
-    </button>
   );
 }

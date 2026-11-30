@@ -11,7 +11,13 @@ export const BRAND = "ANA";
 export const PRODUCT_NAME = "[NOMBRE_PRODUCTO]";
 export const CITY = "Terrassa";
 
-export const PHONE = "[TELEFONO]";
+/** WhatsApp de contacto comercial (con prefijo de país, sin espacios ni +). */
+export const WHATSAPP_NUMBER = "34665851521";
+/** Enlace a WhatsApp con un mensaje ya escrito. */
+export const whatsappUrl = (text = `Hola, me interesa ANA para mi negocio`) =>
+  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+
+export const PHONE = "665 851 521";
 export const EMAIL = "[EMAIL]";
 
 /** Precio mensual "desde". Se oculta si SHOW_PRICE es false o si sigue sin rellenar. */
@@ -25,8 +31,8 @@ export type Founder = { name: string; role: string; photo: string };
 /** Si la foto no existe en /public, se muestra un avatar con las iniciales.
  *  Los fundadores con el nombre sin rellenar no se muestran. */
 export const FOUNDERS: Founder[] = [
-  { name: "Alejandro", role: "[ROL]", photo: "/team/alejandro.jpg" },
-  { name: "[SOCIO]", role: "[ROL]", photo: "/team/socio.jpg" },
+  { name: "Alejandro Mora", role: "[ROL]", photo: "/team/alejandro.jpg" },
+  { name: "Abel Gutierrez", role: "[ROL]", photo: "/team/abel.jpg" },
 ];
 
 /** Franja "El problema". Las cifras se rellenan cuando las tengamos verificadas. */

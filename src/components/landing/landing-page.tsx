@@ -16,11 +16,8 @@ import {
   Users,
 } from "lucide-react";
 import { AnaLogo, AnaMark } from "@/components/brand";
-import {
-  ContactButton,
-  ContactForm,
-  ContactProvider,
-} from "@/components/contact";
+import { ContactForm } from "@/components/contact";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { LandingVideo } from "@/components/landing-video";
 import {
   BRAND,
@@ -37,6 +34,7 @@ import {
   PROBLEM_POINTS,
   PRODUCT_NAME,
   SHOW_PRICE,
+  whatsappUrl,
 } from "@/config/site";
 import type { SectorCopy } from "@/config/sectors";
 import { CtaTracker } from "./cta-tracker";
@@ -119,7 +117,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
     },
   ];
   return (
-    <ContactProvider>
+    <>
       <div className="lp">
         <CtaTracker />
         <a className="lp-skip" href="#contenido">
@@ -142,12 +140,15 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
               >
                 Probar la demo
               </Link>
-              <ContactButton
-                origin="header"
+              <a
                 className="lp-btn lp-btn-primary lp-btn-sm"
+                href={whatsappUrl()}
+                data-cta="header"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <Mail size={15} aria-hidden /> Contacto
-              </ContactButton>
+                <WhatsAppIcon size={16} /> Hablemos
+              </a>
             </nav>
           </div>
         </header>
@@ -181,7 +182,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
                 </small>
               </div>
               <a
-                className="lp-btn lp-btn-ghost lp-btn-lg"
+                className="lp-btn lp-btn-ghost lp-btn-lg lp-only-mobile"
                 href="#video"
                 data-cta="hero-video"
               >
@@ -288,12 +289,17 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
                   permanencia.
                 </p>
               )}
-              <ContactButton
-                origin="oferta"
+              <a
                 className="lp-btn lp-btn-primary lp-btn-lg"
+                href={whatsappUrl(
+                  "Hola, quiero una plaza de la oferta de lanzamiento de ANA para mi negocio",
+                )}
+                data-cta="oferta"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                Quiero una plaza <ArrowRight size={18} aria-hidden />
-              </ContactButton>
+                <WhatsAppIcon size={20} /> Quiero una plaza
+              </a>
             </div>
           </section>
 
@@ -342,9 +348,14 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
                   <Phone size={16} aria-hidden /> {phone}
                 </a>
               )}
-              <ContactButton origin="equipo" className="lp-linkbtn">
-                <Mail size={16} aria-hidden /> Escríbenos
-              </ContactButton>
+              <a
+                href={whatsappUrl()}
+                data-cta="equipo-whatsapp"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <WhatsAppIcon size={16} /> Escríbenos por WhatsApp
+              </a>
             </p>
           </section>
 
@@ -388,12 +399,17 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
             <p className="lp-final-note">
               ¿Necesitas otra cosa? También desarrollamos software a medida y
               automatizaciones.{" "}
-              <ContactButton
-                origin="software-a-medida"
+              <a
                 className="lp-inline-link"
+                href={whatsappUrl(
+                  "Hola, me interesa un software a medida o una automatización para mi negocio",
+                )}
+                data-cta="software-a-medida"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 Cuéntanoslo
-              </ContactButton>
+              </a>
             </p>
           </section>
         </main>
@@ -433,6 +449,6 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
 
         <FloatingDemo />
       </div>
-    </ContactProvider>
+    </>
   );
 }
