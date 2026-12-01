@@ -9,7 +9,6 @@ import {
   MessageCircle,
   MoveRight,
   Plus,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import type { Booking, Filters } from "@/domain/types";
@@ -73,8 +72,7 @@ const clockMinutes = (time: string) => {
 };
 const clock = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-const weekdayOf = (date: string) =>
-  new Date(`${date}T12:00:00Z`).getUTCDay();
+const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
 const SNAP = 15;
 const active = (b: Booking) => ["confirmada", "pendiente"].includes(b.status);
 
@@ -129,7 +127,11 @@ export function Agenda({
   const today = dayKey(state.meta.now);
   const start = view === "week" ? weekStart(filters.from) : filters.from;
   const end = view === "week" ? nextDay(start, 6) : start;
-  const bookings = filteredBookings(state, { ...filters, from: start, to: end });
+  const bookings = filteredBookings(state, {
+    ...filters,
+    from: start,
+    to: end,
+  });
   const professionals = state.professionals.filter(
     (p) =>
       p.active && (!filters.professionalId || p.id === filters.professionalId),
@@ -153,7 +155,8 @@ export function Agenda({
     filters.serviceId,
     filters.status,
   ].filter(Boolean).length;
-  const setDay = (date: string) => setFilters({ ...filters, from: date, to: date });
+  const setDay = (date: string) =>
+    setFilters({ ...filters, from: date, to: date });
   function shift(n: number) {
     const date = nextDay(start, n * (view === "week" ? 7 : 1));
     setFilters({
@@ -195,10 +198,13 @@ export function Agenda({
         (b) =>
           b.start < dayEnd &&
           b.end > dayStart &&
-          (!professionalId || !b.professionalId || b.professionalId === professionalId),
+          (!professionalId ||
+            !b.professionalId ||
+            b.professionalId === professionalId),
       )
       .map((b) => {
-        const a = b.start <= dayStart ? from : Math.max(from, toMinutes(b.start));
+        const a =
+          b.start <= dayStart ? from : Math.max(from, toMinutes(b.start));
         const z = b.end >= dayEnd ? to : Math.min(to, toMinutes(b.end));
         const who = state.professionals.find((p) => p.id === b.professionalId);
         return {
@@ -242,7 +248,10 @@ export function Agenda({
     const width = (rect.width - gutter) / columns.length;
     return Math.max(
       0,
-      Math.min(columns.length - 1, Math.floor((clientX - rect.left - gutter) / width)),
+      Math.min(
+        columns.length - 1,
+        Math.floor((clientX - rect.left - gutter) / width),
+      ),
     );
   }
   const isOpen = (col: Column, minutes: number) =>
@@ -307,10 +316,7 @@ export function Agenda({
     if (drag.moved) {
       dragged.current = true;
       const next = target(b, drag);
-      if (
-        next.start !== b.start ||
-        next.professionalId !== b.professionalId
-      )
+      if (next.start !== b.start || next.professionalId !== b.professionalId)
         setMove(next);
     }
     setDrag(null);
@@ -332,11 +338,14 @@ export function Agenda({
     const service =
       move.professionalId === b.professionalId ||
       state.assignments.some(
-        (a) => a.professionalId === move.professionalId && a.serviceId === b.serviceId,
+        (a) =>
+          a.professionalId === move.professionalId &&
+          a.serviceId === b.serviceId,
       )
         ? b.serviceId
-        : state.assignments.find((a) => a.professionalId === move.professionalId)
-            ?.serviceId;
+        : state.assignments.find(
+            (a) => a.professionalId === move.professionalId,
+          )?.serviceId;
     setMove(null);
     await actions.admin(
       "change",
@@ -357,10 +366,23 @@ export function Agenda({
     <div className="agenda-page">
       <PageTitle
         title="Agenda"
-        description={`${total} ${total === 1 ? "cita" : "citas"} ${view === "week" ? "esta semana" : "este día"}`}
+        action={
+          <div className="button-row title-actions">
+            <button className="button secondary small" onClick={onExport}>
+              <ArrowDownToLine size={15} aria-hidden /> Exportar
+            </button>
+            <button
+              className="button primary small"
+              onClick={() => actions.newBooking()}
+            >
+              <Plus size={16} aria-hidden /> Nueva cita
+            </button>
+          </div>
+        }
       />
       <div className="panel agenda-view">
         <Toolbar
+          total={total}
           view={view}
           start={start}
           end={end}
@@ -382,12 +404,15 @@ export function Agenda({
                 : { ...filters, to: filters.from },
             );
           }}
-          onExport={onExport}
         />
         {mobile ? (
           <AgendaList
             date={start}
-            bookings={filteredBookings(state, { ...filters, from: start, to: start })}
+            bookings={filteredBookings(state, {
+              ...filters,
+              from: start,
+              to: start,
+            })}
             onShift={(n) => setDay(nextDay(start, n))}
           />
         ) : (
@@ -417,7 +442,10 @@ export function Agenda({
                           {c.title}
                         </strong>
                         <small>
-                          {c.list.filter((b) => b.status !== "cancelada").length}{" "}
+                          {
+                            c.list.filter((b) => b.status !== "cancelada")
+                              .length
+                          }{" "}
                           citas
                         </small>
                       </div>
@@ -437,18 +465,26 @@ export function Agenda({
                       key={c.key}
                       className={`cal-col ${c.date === today ? "is-today" : ""}`}
                       onMouseMove={(e) => {
-                        if (drag || (e.target as HTMLElement).closest(".cal-event-wrap"))
+                        if (
+                          drag ||
+                          (e.target as HTMLElement).closest(".cal-event-wrap")
+                        )
                           return setHover(null);
                         const minutes = minutesAt(e.clientY);
-                        setHover(isOpen(c, minutes) ? { col: ci, minutes } : null);
+                        setHover(
+                          isOpen(c, minutes) ? { col: ci, minutes } : null,
+                        );
                       }}
                       onMouseLeave={() => setHover(null)}
                       onClick={(e) => {
-                        if ((e.target as HTMLElement).closest(".cal-event-wrap"))
+                        if (
+                          (e.target as HTMLElement).closest(".cal-event-wrap")
+                        )
                           return;
                         const minutes = minutesAt(e.clientY);
                         const start = atTime(c.date, clock(minutes));
-                        if (!isOpen(c, minutes) || start < state.meta.now) return;
+                        if (!isOpen(c, minutes) || start < state.meta.now)
+                          return;
                         actions.newBooking({
                           start,
                           professionalId: proFor(c, minutes),
@@ -456,37 +492,56 @@ export function Agenda({
                       }}
                     >
                       {hours.map((h) => (
-                        <i key={h} className="cal-line" style={{ top: pct(h * 60) }} />
+                        <i
+                          key={h}
+                          className="cal-line"
+                          style={{ top: pct(h * 60) }}
+                        />
                       ))}
                       {closedBands(c.date, c.professionalId).map(([a, b]) => (
                         <i
                           key={a}
                           className="cal-closed"
-                          style={{ top: pct(a), height: `${((b - a) / span) * 100}%` }}
+                          style={{
+                            top: pct(a),
+                            height: `${((b - a) / span) * 100}%`,
+                          }}
                         />
                       ))}
                       {blockBands(c.date, c.professionalId).map((b) => (
                         <div
                           key={b.id}
                           className="cal-block"
-                          style={{ top: pct(b.a), height: `${((b.z - b.a) / span) * 100}%` }}
+                          style={{
+                            top: pct(b.a),
+                            height: `${((b.z - b.a) / span) * 100}%`,
+                          }}
                         >
                           <span>{b.label}</span>
                         </div>
                       ))}
                       {hover?.col === ci &&
-                        atTime(c.date, clock(hover.minutes)) >= state.meta.now && (
+                        atTime(c.date, clock(hover.minutes)) >=
+                          state.meta.now && (
                           <span
                             className="cal-ghost"
-                            style={{ top: pct(hover.minutes), height: `${(30 / span) * 100}%` }}
+                            style={{
+                              top: pct(hover.minutes),
+                              height: `${(30 / span) * 100}%`,
+                            }}
                             aria-hidden
                           >
                             <Plus size={13} /> {clock(hover.minutes)}
                           </span>
                         )}
-                      {c.date === today && nowMinutes > from && nowMinutes < to && (
-                        <i className="cal-now" style={{ top: pct(nowMinutes) }} />
-                      )}
+                      {c.date === today &&
+                        nowMinutes > from &&
+                        nowMinutes < to && (
+                          <i
+                            className="cal-now"
+                            style={{ top: pct(nowMinutes) }}
+                          />
+                        )}
                       {drag?.moved && drag.target === ci && (
                         <span
                           className="cal-drop"
@@ -499,111 +554,153 @@ export function Agenda({
                           {clock(drag.minutes)}
                         </span>
                       )}
-                      {placeInLanes(c.list).map(({ booking: b, lane, lanes }) => {
-                        const p = state.professionals.find((p) => p.id === b.professionalId);
-                        const who = state.clients.find((x) => x.id === b.clientId);
-                        const top = toMinutes(b.start);
-                        const height = Math.max(toMinutes(b.end) - top, 15);
-                        const chat = state.conversations.find((x) => x.bookingId === b.id);
-                        return (
-                          <div
-                            key={b.id}
-                            className={`cal-event-wrap${drag?.id === b.id && drag.moved ? " is-dragged" : ""}`}
-                            style={{
-                              top: pct(top),
-                              height: `${(height / span) * 100}%`,
-                              left: `${(lane / lanes) * 100}%`,
-                              width: `${100 / lanes}%`,
-                            }}
-                            onMouseEnter={() => {
-                              clearTimeout(peekTimer.current);
-                              if (!drag) peekTimer.current = setTimeout(() => setPeek(b.id), 350);
-                            }}
-                            onMouseLeave={() => {
-                              clearTimeout(peekTimer.current);
-                              peekTimer.current = setTimeout(
-                                () => setPeek((id) => (id === b.id ? null : id)),
-                                200,
-                              );
-                            }}
-                            onFocus={() => setPeek(b.id)}
-                            onBlur={(e) => {
-                              if (!e.currentTarget.contains(e.relatedTarget as Node))
-                                setPeek((id) => (id === b.id ? null : id));
-                            }}
-                          >
-                            <button
-                              className={`cal-event ev-${b.status.replace(" ", "-")}${enterClass(flash.get(b.id))}${active(b) ? " is-movable" : ""}`}
-                              style={{ "--pro": p?.color } as React.CSSProperties}
-                              aria-label={`Abrir cita de ${who?.name} a las ${timeLabel(b.start)}`}
-                              aria-keyshortcuts={active(b) ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
-                              onPointerDown={(e) => onPointerDown(e, b, ci)}
-                              onPointerMove={onPointerMove}
-                              onPointerUp={() => onPointerUp(b)}
-                              onPointerCancel={() => setDrag(null)}
-                              onKeyDown={(e) => onKey(e, b)}
-                              onClick={() => {
-                                if (dragged.current) {
-                                  dragged.current = false;
-                                  return;
-                                }
-                                actions.openBooking(b.id);
+                      {placeInLanes(c.list).map(
+                        ({ booking: b, lane, lanes }) => {
+                          const p = state.professionals.find(
+                            (p) => p.id === b.professionalId,
+                          );
+                          const who = state.clients.find(
+                            (x) => x.id === b.clientId,
+                          );
+                          const top = toMinutes(b.start);
+                          const height = Math.max(toMinutes(b.end) - top, 15);
+                          const chat = state.conversations.find(
+                            (x) => x.bookingId === b.id,
+                          );
+                          return (
+                            <div
+                              key={b.id}
+                              className={`cal-event-wrap${drag?.id === b.id && drag.moved ? " is-dragged" : ""}`}
+                              style={{
+                                top: pct(top),
+                                height: `${(height / span) * 100}%`,
+                                left: `${(lane / lanes) * 100}%`,
+                                width: `${100 / lanes}%`,
+                              }}
+                              onMouseEnter={() => {
+                                clearTimeout(peekTimer.current);
+                                if (!drag)
+                                  peekTimer.current = setTimeout(
+                                    () => setPeek(b.id),
+                                    350,
+                                  );
+                              }}
+                              onMouseLeave={() => {
+                                clearTimeout(peekTimer.current);
+                                peekTimer.current = setTimeout(
+                                  () =>
+                                    setPeek((id) => (id === b.id ? null : id)),
+                                  200,
+                                );
+                              }}
+                              onFocus={() => setPeek(b.id)}
+                              onBlur={(e) => {
+                                if (
+                                  !e.currentTarget.contains(
+                                    e.relatedTarget as Node,
+                                  )
+                                )
+                                  setPeek((id) => (id === b.id ? null : id));
                               }}
                             >
-                              <strong>
-                                <time>{timeLabel(b.start)}</time> {who?.name}
-                              </strong>
-                              <small>
-                                {b.serviceName}
-                                {view === "day" && ` · ${p?.name}`}
-                              </small>
-                              <span className="cal-event-icons" aria-hidden>
-                                {b.source === "WhatsApp" && <WhatsAppIcon size={11} />}
-                                <StatusIcon status={b.status} />
-                              </span>
-                            </button>
-                            {peek === b.id && !drag && (
-                              <div
-                                className={`cal-peek${top > from + span * 0.55 ? " peek-up" : ""}${ci === columns.length - 1 && columns.length > 1 ? " peek-left" : ""}`}
-                                role="group" aria-label={`Acciones rápidas de ${who?.name}`}>
-                                <strong>{who?.name}</strong>
-                                <span>
-                                  {b.serviceName} · {timeLabel(b.start)}–{timeLabel(b.end)} ·{" "}
-                                  {p?.name}
-                                </span>
-                                <span className="cal-peek-status">
-                                  <Badge status={b.status} />
+                              <button
+                                className={`cal-event ev-${b.status.replace(" ", "-")}${enterClass(flash.get(b.id))}${active(b) ? " is-movable" : ""}`}
+                                style={
+                                  { "--pro": p?.color } as React.CSSProperties
+                                }
+                                aria-label={`Abrir cita de ${who?.name} a las ${timeLabel(b.start)}`}
+                                aria-keyshortcuts={
+                                  active(b)
+                                    ? "Alt+ArrowUp Alt+ArrowDown"
+                                    : undefined
+                                }
+                                onPointerDown={(e) => onPointerDown(e, b, ci)}
+                                onPointerMove={onPointerMove}
+                                onPointerUp={() => onPointerUp(b)}
+                                onPointerCancel={() => setDrag(null)}
+                                onKeyDown={(e) => onKey(e, b)}
+                                onClick={() => {
+                                  if (dragged.current) {
+                                    dragged.current = false;
+                                    return;
+                                  }
+                                  actions.openBooking(b.id);
+                                }}
+                              >
+                                <strong>
+                                  <time>{timeLabel(b.start)}</time> {who?.name}
+                                </strong>
+                                <small>
+                                  {b.serviceName}
+                                  {view === "day" && ` · ${p?.name}`}
+                                </small>
+                                <span className="cal-event-icons" aria-hidden>
                                   {b.source === "WhatsApp" && (
-                                    <span className="agent-chip">Reservada por el agente</span>
+                                    <WhatsAppIcon size={11} />
                                   )}
+                                  <StatusIcon status={b.status} />
                                 </span>
-                                <span className="cal-peek-actions">
-                                  {b.status === "pendiente" && (
-                                    <button onClick={() => actions.act(b, "confirmada", true)}>
-                                      <Check size={13} aria-hidden /> Confirmar
-                                    </button>
-                                  )}
-                                  {active(b) && (
-                                    <>
-                                      <button onClick={() => onReschedule(b.id)}>
-                                        <MoveRight size={13} aria-hidden /> Mover
+                              </button>
+                              {peek === b.id && !drag && (
+                                <div
+                                  className={`cal-peek${top > from + span * 0.55 ? " peek-up" : ""}${ci === columns.length - 1 && columns.length > 1 ? " peek-left" : ""}`}
+                                  role="group"
+                                  aria-label={`Acciones rápidas de ${who?.name}`}
+                                >
+                                  <strong>{who?.name}</strong>
+                                  <span>
+                                    {b.serviceName} · {timeLabel(b.start)}–
+                                    {timeLabel(b.end)} · {p?.name}
+                                  </span>
+                                  <span className="cal-peek-status">
+                                    <Badge status={b.status} />
+                                    {b.source === "WhatsApp" && (
+                                      <span className="agent-chip">
+                                        Reservada por el agente
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="cal-peek-actions">
+                                    {b.status === "pendiente" && (
+                                      <button
+                                        onClick={() =>
+                                          actions.act(b, "confirmada", true)
+                                        }
+                                      >
+                                        <Check size={13} aria-hidden />{" "}
+                                        Confirmar
                                       </button>
-                                      <button onClick={() => setCancel(b)}>
-                                        <X size={13} aria-hidden /> Cancelar
+                                    )}
+                                    {active(b) && (
+                                      <>
+                                        <button
+                                          onClick={() => onReschedule(b.id)}
+                                        >
+                                          <MoveRight size={13} aria-hidden />{" "}
+                                          Mover
+                                        </button>
+                                        <button onClick={() => setCancel(b)}>
+                                          <X size={13} aria-hidden /> Cancelar
+                                        </button>
+                                      </>
+                                    )}
+                                    {chat && (
+                                      <button
+                                        onClick={() =>
+                                          actions.openConversation(chat.id)
+                                        }
+                                      >
+                                        <MessageCircle size={13} aria-hidden />{" "}
+                                        Ver chat
                                       </button>
-                                    </>
-                                  )}
-                                  {chat && (
-                                    <button onClick={() => actions.openConversation(chat.id)}>
-                                      <MessageCircle size={13} aria-hidden /> Ver chat
-                                    </button>
-                                  )}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        },
+                      )}
                     </div>
                   ))}
                 </div>
@@ -645,13 +742,17 @@ export function Agenda({
         {move && (
           <>
             <p>
-              {state.clients.find((c) => c.id === move.booking.clientId)?.name} ·{" "}
-              {move.booking.serviceName} · antes{" "}
-              {dateLabel(move.booking.start, "EEE d")} {timeLabel(move.booking.start)} con{" "}
+              {state.clients.find((c) => c.id === move.booking.clientId)?.name}{" "}
+              · {move.booking.serviceName} · antes{" "}
+              {dateLabel(move.booking.start, "EEE d")}{" "}
+              {timeLabel(move.booking.start)} con{" "}
               {proName(move.booking.professionalId)}
             </p>
             <div className="button-row">
-              <button className="button secondary" onClick={() => setMove(null)}>
+              <button
+                className="button secondary"
+                onClick={() => setMove(null)}
+              >
                 No moverla
               </button>
               <button className="button primary" onClick={confirmMove}>
@@ -669,7 +770,10 @@ export function Agenda({
       >
         {cancel && (
           <div className="button-row">
-            <button className="button secondary" onClick={() => setCancel(null)}>
+            <button
+              className="button secondary"
+              onClick={() => setCancel(null)}
+            >
               Conservar cita
             </button>
             <button
@@ -690,6 +794,7 @@ export function Agenda({
 }
 
 function Toolbar({
+  total,
   view,
   start,
   end,
@@ -700,8 +805,8 @@ function Toolbar({
   onShift,
   onDay,
   onView,
-  onExport,
 }: {
+  total: number;
   view: "day" | "week";
   start: string;
   end: string;
@@ -712,131 +817,151 @@ function Toolbar({
   onShift: (n: number) => void;
   onDay: (date: string) => void;
   onView: (v: "day" | "week") => void;
-  onExport: () => void;
 }) {
-  const { state, actions } = usePanel();
+  const { state } = usePanel();
   const [calendarOpen, setCalendarOpen, calendarRef] = usePopover();
-  const [filterOpen, setFilterOpen, filterRef] = usePopover();
   return (
-    <div className="agenda-toolbar">
-      <div className="date-navigation">
-        <button className="icon-button" aria-label="Periodo anterior" onClick={() => onShift(-1)}>
-          <ChevronLeft size={18} />
-        </button>
-        <button className="button secondary small" onClick={() => onDay(today)}>
-          Hoy
-        </button>
-        <button className="icon-button" aria-label="Periodo siguiente" onClick={() => onShift(1)}>
-          <ChevronRight size={18} />
-        </button>
-        <div className="popover-anchor" ref={calendarRef}>
+    <div className="agenda-head">
+      <div className="agenda-toolbar">
+        <div className="date-navigation">
           <button
-            className="date-button"
-            aria-expanded={calendarOpen}
-            aria-label="Elegir fecha"
-            onClick={() => setCalendarOpen(!calendarOpen)}
+            className="icon-button"
+            aria-label="Periodo anterior"
+            onClick={() => onShift(-1)}
           >
-            <CalendarDays size={15} aria-hidden />
-            {view === "week"
-              ? `${dateLabel(start, "d MMM")} – ${dateLabel(end, "d MMM")}`
-              : capitalize(dateLabel(start, "EEEE d 'de' MMMM"))}
+            <ChevronLeft size={18} />
           </button>
-          {calendarOpen && (
-            <MiniCalendar
-              value={start}
-              today={today}
-              onPick={(d) => {
-                onDay(d);
-                setCalendarOpen(false);
-              }}
-            />
-          )}
-        </div>
-      </div>
-      <div className="segmented" role="group" aria-label="Vista">
-        <button className={view === "day" ? "selected" : ""} aria-pressed={view === "day"} onClick={() => onView("day")}>
-          Día
-        </button>
-        <button className={view === "week" ? "selected" : ""} aria-pressed={view === "week"} onClick={() => onView("week")}>
-          Semana
-        </button>
-      </div>
-      <div className="popover-anchor" ref={filterRef}>
-        <button
-          className={`button secondary small${activeFilters ? " has-badge" : ""}`}
-          aria-expanded={filterOpen}
-          onClick={() => setFilterOpen(!filterOpen)}
-        >
-          <SlidersHorizontal size={15} aria-hidden /> Filtrar
-          {activeFilters > 0 && (
-            <span className="badge-count">
-              {activeFilters}
-              <span className="sr-only"> filtros activos</span>
-            </span>
-          )}
-        </button>
-        {filterOpen && (
-          <div className="popover filter-popover" role="dialog" aria-label="Filtros de la agenda">
-            <label>
-              Profesional
-              <select
-                value={filters.professionalId || ""}
-                onChange={(e) => setFilters({ ...filters, professionalId: e.target.value })}
-              >
-                <option value="">Todo el equipo</option>
-                {state.professionals.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Servicio
-              <select
-                value={filters.serviceId || ""}
-                onChange={(e) => setFilters({ ...filters, serviceId: e.target.value })}
-              >
-                <option value="">Todos los servicios</option>
-                {state.services.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Estado
-              <select
-                value={filters.status || ""}
-                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-              >
-                <option value="">Todos los estados</option>
-                {statuses.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            {activeFilters > 0 && (
-              <button
-                className="text-link"
-                onClick={() =>
-                  setFilters({ from: filters.from, to: filters.to })
-                }
-              >
-                Quitar filtros
-              </button>
+          <button
+            className="button secondary small"
+            disabled={start === today && view === "day"}
+            onClick={() => onDay(today)}
+          >
+            Hoy
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Periodo siguiente"
+            onClick={() => onShift(1)}
+          >
+            <ChevronRight size={18} />
+          </button>
+          <div className="popover-anchor" ref={calendarRef}>
+            <button
+              className="date-button"
+              aria-expanded={calendarOpen}
+              aria-label="Elegir fecha"
+              onClick={() => setCalendarOpen(!calendarOpen)}
+            >
+              <CalendarDays size={15} aria-hidden />
+              {view === "week"
+                ? `${dateLabel(start, "d MMM")} – ${dateLabel(end, "d MMM")}`
+                : capitalize(dateLabel(start, "EEEE d 'de' MMMM"))}
+            </button>
+            {calendarOpen && (
+              <MiniCalendar
+                value={start}
+                today={today}
+                onPick={(d) => {
+                  onDay(d);
+                  setCalendarOpen(false);
+                }}
+              />
             )}
           </div>
+          <span className="agenda-count">
+            {total} {total === 1 ? "cita" : "citas"}
+          </span>
+        </div>
+        <div className="segmented" role="group" aria-label="Vista">
+          <button
+            className={view === "day" ? "selected" : ""}
+            aria-pressed={view === "day"}
+            onClick={() => onView("day")}
+          >
+            Día
+          </button>
+          <button
+            className={view === "week" ? "selected" : ""}
+            aria-pressed={view === "week"}
+            onClick={() => onView("week")}
+          >
+            Semana
+          </button>
+        </div>
+      </div>
+      <div
+        className="agenda-filters-row"
+        role="group"
+        aria-label="Filtros de la agenda"
+      >
+        <div className="chips" role="group" aria-label="Profesional">
+          <button
+            className={`chip ${!filters.professionalId ? "selected" : ""}`}
+            aria-pressed={!filters.professionalId}
+            onClick={() => setFilters({ ...filters, professionalId: "" })}
+          >
+            Todo el equipo
+          </button>
+          {state.professionals
+            .filter((p) => p.active)
+            .map((p) => (
+              <button
+                key={p.id}
+                className={`chip ${filters.professionalId === p.id ? "selected" : ""}`}
+                aria-pressed={filters.professionalId === p.id}
+                onClick={() =>
+                  setFilters({
+                    ...filters,
+                    professionalId: filters.professionalId === p.id ? "" : p.id,
+                  })
+                }
+              >
+                <i className="chip-dot" style={{ background: p.color }} />
+                {p.name}
+              </button>
+            ))}
+        </div>
+        <label className="filter-select">
+          <span className="sr-only">Servicio</span>
+          <select
+            aria-label="Servicio"
+            value={filters.serviceId || ""}
+            onChange={(e) =>
+              setFilters({ ...filters, serviceId: e.target.value })
+            }
+          >
+            <option value="">Todos los servicios</option>
+            {state.services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="filter-select">
+          <span className="sr-only">Estado</span>
+          <select
+            aria-label="Estado"
+            value={filters.status || ""}
+            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+          >
+            <option value="">Todos los estados</option>
+            {statuses.map((s) => (
+              <option key={s} value={s}>
+                {capitalize(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {activeFilters > 0 && (
+          <button
+            className="clear-filters"
+            onClick={() => setFilters({ from: filters.from, to: filters.to })}
+          >
+            <X size={14} aria-hidden /> Borrar filtros ({activeFilters})
+          </button>
         )}
       </div>
-      <span className="toolbar-spacer" />
-      <button className="button secondary small" onClick={onExport}>
-        <ArrowDownToLine size={15} aria-hidden /> Exportar
-      </button>
-      <button className="button primary small" onClick={() => actions.newBooking()}>
-        <Plus size={16} aria-hidden /> Nueva cita
-      </button>
     </div>
   );
 }
@@ -861,13 +986,25 @@ function MiniCalendar({
     setMonth(date.toISOString().slice(0, 7));
   };
   return (
-    <div className="popover mini-calendar" role="dialog" aria-label="Calendario">
+    <div
+      className="popover mini-calendar"
+      role="dialog"
+      aria-label="Calendario"
+    >
       <div className="mini-calendar-head">
-        <button className="icon-button" aria-label="Mes anterior" onClick={() => shiftMonth(-1)}>
+        <button
+          className="icon-button"
+          aria-label="Mes anterior"
+          onClick={() => shiftMonth(-1)}
+        >
           <ChevronLeft size={16} />
         </button>
         <strong>{capitalize(dateLabel(first, "MMMM yyyy"))}</strong>
-        <button className="icon-button" aria-label="Mes siguiente" onClick={() => shiftMonth(1)}>
+        <button
+          className="icon-button"
+          aria-label="Mes siguiente"
+          onClick={() => shiftMonth(1)}
+        >
           <ChevronRight size={16} />
         </button>
       </div>
@@ -908,11 +1045,8 @@ function AgendaList({
 }) {
   const { state, actions } = usePanel();
   const flash = useFlash();
-  const [pro, setPro] = useState("");
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const list = bookings
-    .filter((b) => !pro || b.professionalId === pro)
-    .sort((a, b) => a.start.localeCompare(b.start));
+  const list = bookings.sort((a, b) => a.start.localeCompare(b.start));
   const groups = new Map<string, Booking[]>();
   for (const b of list) {
     const hour = `${timeLabel(b.start).slice(0, 2)}:00`;
@@ -934,32 +1068,19 @@ function AgendaList({
           onShift(dx < 0 ? 1 : -1);
       }}
     >
-      <div className="chips" role="group" aria-label="Filtrar por profesional">
-        <button className={`chip ${!pro ? "selected" : ""}`} aria-pressed={!pro} onClick={() => setPro("")}>
-          Todos
-        </button>
-        {state.professionals
-          .filter((p) => p.active)
-          .map((p) => (
-            <button
-              key={p.id}
-              className={`chip ${pro === p.id ? "selected" : ""}`}
-              aria-pressed={pro === p.id}
-              onClick={() => setPro(p.id)}
-            >
-              <i className="chip-dot" style={{ background: p.color }} />
-              {p.name}
-            </button>
-          ))}
-      </div>
-      <p className="swipe-hint">Desliza a los lados para cambiar de día · {capitalize(dateLabel(date, "EEEE d"))}</p>
+      <p className="swipe-hint">
+        Desliza a los lados para cambiar de día ·{" "}
+        {capitalize(dateLabel(date, "EEEE d"))}
+      </p>
       {list.length ? (
         [...groups.entries()].map(([hour, items]) => (
           <section key={hour} className="agenda-hour">
             <h3>{hour}</h3>
             <ul>
               {items.map((b) => {
-                const p = state.professionals.find((x) => x.id === b.professionalId);
+                const p = state.professionals.find(
+                  (x) => x.id === b.professionalId,
+                );
                 const who = state.clients.find((x) => x.id === b.clientId);
                 return (
                   <li key={b.id}>
@@ -979,7 +1100,9 @@ function AgendaList({
                           {b.source === "WhatsApp" && (
                             <span className="wa-mark">
                               <WhatsAppIcon size={12} />
-                              <span className="sr-only">Reservada por el agente</span>
+                              <span className="sr-only">
+                                Reservada por el agente
+                              </span>
                             </span>
                           )}
                         </strong>
@@ -1000,7 +1123,10 @@ function AgendaList({
           title="Día libre en la agenda"
           text="No hay citas con estos filtros."
           action={
-            <button className="button secondary" onClick={() => actions.newBooking()}>
+            <button
+              className="button secondary"
+              onClick={() => actions.newBooking()}
+            >
               Crear cita
             </button>
           }

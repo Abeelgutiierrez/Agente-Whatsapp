@@ -10,7 +10,13 @@ import {
   Phone,
   Search,
 } from "lucide-react";
-import type { AvailabilityDay, Booking, Filters, State, Status } from "@/domain/types";
+import type {
+  AvailabilityDay,
+  Booking,
+  Filters,
+  State,
+  Status,
+} from "@/domain/types";
 import { statuses } from "@/domain/types";
 import { atTime, dateLabel, dayKey, money, timeLabel } from "@/domain/time";
 import { exportTable, csv, tsv } from "@/domain/export";
@@ -518,7 +524,9 @@ export function QuickBooking({
   const [serviceId, setServiceId] = useState(
     prefill.serviceId || servicesFor(professionalId)[0]?.id || "",
   );
-  const [date, setDate] = useState(prefill.start ? dayKey(prefill.start) : today);
+  const [date, setDate] = useState(
+    prefill.start ? dayKey(prefill.start) : today,
+  );
   const [time, setTime] = useState(
     prefill.start ? timeLabel(prefill.start) : "",
   );
@@ -530,7 +538,8 @@ export function QuickBooking({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const known = state.clients.find(
-    (c) => c.name.toLocaleLowerCase("es") === name.trim().toLocaleLowerCase("es"),
+    (c) =>
+      c.name.toLocaleLowerCase("es") === name.trim().toLocaleLowerCase("es"),
   );
   async function firstFree() {
     setError("");
@@ -607,7 +616,10 @@ export function QuickBooking({
         </label>
         <label className="field">
           Servicio
-          <select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+          <select
+            value={serviceId}
+            onChange={(e) => setServiceId(e.target.value)}
+          >
             {servicesFor(professionalId).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} · {s.duration} min · {money(s.price)}

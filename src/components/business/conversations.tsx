@@ -38,10 +38,7 @@ const PAGE = 50;
 export const needsAttention = (c: Conversation) =>
   c.status === "escalada" || c.takenOver;
 const normalize = (s: string) =>
-  s
-    .toLocaleLowerCase("es")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+  s.toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 export function Conversations({
   selected,
@@ -101,7 +98,11 @@ export function Conversations({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <div className="chips" role="group" aria-label="Filtrar conversaciones">
+          <div
+            className="chips"
+            role="group"
+            aria-label="Filtrar conversaciones"
+          >
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -134,7 +135,9 @@ export function Conversations({
                       <span className="inbox-main">
                         <span className="inbox-top">
                           <strong>{name(c)}</strong>
-                          <time>{relativeTime(c.updatedAt, state.meta.now)}</time>
+                          <time>
+                            {relativeTime(c.updatedAt, state.meta.now)}
+                          </time>
                         </span>
                         <span className="inbox-last">
                           {last?.from !== "cliente" &&
@@ -296,7 +299,11 @@ function ConversationDetail({
             onSubmit={async (e) => {
               e.preventDefault();
               if (!text.trim()) return;
-              await run("reply", { text }, "Mensaje añadido (simulado, no se envía).");
+              await run(
+                "reply",
+                { text },
+                "Mensaje añadido (simulado, no se envía).",
+              );
               setText("");
             }}
           >
@@ -322,7 +329,11 @@ function ConversationDetail({
               className="button secondary small"
               disabled={busy}
               onClick={() =>
-                run("release", {}, "El agente vuelve a llevar esta conversación.")
+                run(
+                  "release",
+                  {},
+                  "El agente vuelve a llevar esta conversación.",
+                )
               }
             >
               <Bot size={15} aria-hidden /> Devolver al agente

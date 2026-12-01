@@ -1898,3 +1898,498 @@ button.week-grid-row:hover {
 .from-negocio .wa-time {
   color: #3f4a55;
 }
+
+/* ───────────── Ajustes v2: barra lateral, agenda y panel a pantalla completa ───────────── */
+.sidebar {
+  padding-top: 0;
+}
+.sidebar .brand {
+  height: 80px;
+  margin: 0 -22px 18px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.sidebar nav button {
+  min-height: 42px;
+  padding: 10px 12px;
+}
+.sidebar-bottom {
+  padding: 16px 0 22px;
+}
+@media (max-width: 1100px) {
+  .sidebar .brand {
+    margin-inline: -15px;
+    padding-inline: 15px;
+  }
+}
+.title-actions {
+  margin-top: 0;
+}
+.agenda-head {
+  border-bottom: 1px solid var(--line);
+}
+.agenda-page .agenda-toolbar {
+  justify-content: space-between;
+  border-bottom: 0;
+  padding: 12px 14px 8px;
+}
+.agenda-count {
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.agenda-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+.agenda-filters-row > .chips {
+  margin-right: 4px;
+}
+.filter-select select {
+  min-height: 32px;
+  padding: 4px 28px 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+.clear-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #8a1c1c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.clear-filters:hover {
+  background: #fbd9d9;
+}
+.insights-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.insights-top {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.insights-top .kpi-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.insights-top .kpi-v2 {
+  padding: 10px 12px;
+}
+.insights-top .kpi-v2 > strong {
+  font-size: 19px;
+}
+.insights-top .impact {
+  padding: 14px 16px;
+}
+.insights-top .impact h2 {
+  margin-bottom: 10px;
+}
+.insights-top .impact-grid {
+  gap: 8px;
+}
+.insights-top .impact-grid > div {
+  padding: 10px 12px;
+}
+.insights-top .impact-grid strong {
+  font-size: 22px;
+}
+.insights-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.insights-tabbed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.tab-switch {
+  align-self: flex-start;
+}
+.recs-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.recs-panel .section-heading {
+  margin: 4px 0 10px;
+}
+.recommendation-list {
+  display: grid;
+  gap: 8px;
+}
+.recommendation-list .recommendation {
+  padding: 14px 16px;
+}
+.recommendation-list .recommendation-figure {
+  font-size: 18px;
+  margin-bottom: 2px;
+}
+.recommendation-list .recommendation h3 {
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.recommendation-list .recommendation p {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.agent-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "head metrics"
+    "text metrics"
+    "link metrics";
+  column-gap: 20px;
+  align-items: start;
+  padding: 18px 22px;
+}
+.agent-today-head {
+  grid-area: head;
+  margin-bottom: 8px;
+}
+.agent-today h2 {
+  grid-area: text;
+  margin-bottom: 12px;
+  font-size: clamp(16px, 1.6vw, 20px);
+}
+.agent-today-metrics {
+  grid-area: metrics;
+  align-self: center;
+  margin: 0;
+}
+.agent-today-link {
+  grid-area: link;
+  justify-self: start;
+}
+
+/* Escritorio: cada vista cabe en la pantalla; solo se desplazan las listas por dentro. */
+@media (min-width: 1101px) and (min-height: 640px) {
+  .view-business .main-shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .view-business .topbar,
+  .view-business .demo-date {
+    flex-shrink: 0;
+  }
+  .view-business .app-footer {
+    display: none;
+  }
+  .view-business .business-main {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    padding: 20px 28px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .view-business .panel-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .view-business .page-title {
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .view-business .page-title h1 {
+    font-size: 26px;
+    margin-bottom: 2px;
+  }
+  .view-business .page-title p {
+    margin: 0;
+  }
+  /* Hoy */
+  .view-business .today-v2 {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .view-business .today-v2 > .page-title,
+  .view-business .agent-today,
+  .view-business .just-in-wrap {
+    flex-shrink: 0;
+  }
+  .view-business .today-v2 > .page-title {
+    margin-bottom: 0;
+  }
+  .view-business .today-columns {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .view-business .today-side {
+    min-height: 0;
+    grid-template-rows: minmax(0, auto) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .view-business .day-line,
+  .view-business .attention,
+  .view-business .activity {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .view-business .line-list,
+  .view-business .attention-list,
+  .view-business .activity-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .view-business .attention {
+    max-height: 100%;
+  }
+  .view-business .today-v2 .panel-heading {
+    padding: 12px 16px;
+    flex-shrink: 0;
+  }
+  .view-business .day-line .chips {
+    padding: 10px 16px 2px;
+    flex-shrink: 0;
+  }
+  /* Conversaciones */
+  .view-business .conversations-page,
+  .view-business .agenda-page,
+  .view-business .clients-page,
+  .view-business .insights-v2 {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .view-business .inbox {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .view-business .inbox-list {
+    min-height: 0;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .view-business .inbox-items {
+    max-height: none;
+    min-height: 0;
+  }
+  .view-business .inbox-detail {
+    height: auto;
+    min-height: 0;
+  }
+  /* Agenda */
+  .view-business .agenda-page .agenda-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .view-business .agenda-head,
+  .view-business .cal-legend {
+    flex-shrink: 0;
+  }
+  .view-business .cal-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .view-business .cal {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .view-business .cal-body {
+    flex: 1;
+    height: auto;
+    min-height: 360px;
+  }
+  .view-business .cal-legend {
+    padding: 8px 16px;
+  }
+  /* Clientes */
+  .view-business .clients-page .segment-chips,
+  .view-business .clients-page .reactivation,
+  .view-business .clients-page .client-search {
+    flex-shrink: 0;
+  }
+  .view-business .clients-page .segment-chips,
+  .view-business .clients-page .reactivation {
+    margin-bottom: 10px;
+  }
+  .view-business .clients-page .reactivation {
+    padding: 10px 14px;
+  }
+  .view-business .client-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .view-business .client-table thead th {
+    z-index: 1;
+  }
+  /* Informes */
+  .view-business .insights-v2 {
+    gap: 12px;
+  }
+  .view-business .insights-v2 > * {
+    flex-shrink: 0;
+  }
+  .view-business .insights-v2 > .insights-bottom {
+    flex: 1;
+    min-height: 0;
+    flex-shrink: 1;
+    align-items: stretch;
+  }
+  .view-business .insights-tabbed,
+  .view-business .recs-panel {
+    min-height: 0;
+  }
+  .view-business .insights-tabbed > .panel,
+  .view-business .insights-tabbed > .insights-two {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .view-business .insights-tabbed > .insights-two > .panel {
+    overflow: auto;
+  }
+  .view-business .recommendation-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .view-business .trend-wrap svg {
+    max-height: calc(100dvh - 560px);
+    min-height: 160px;
+  }
+  /* Configuración */
+  .view-business .section-settings {
+    overflow-y: auto;
+  }
+}
+@media (max-width: 1250px) and (min-width: 761px) {
+  .insights-top,
+  .insights-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .agent-today {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "text" "metrics" "link";
+  }
+  .agent-today-metrics {
+    margin-bottom: 14px;
+  }
+  .insights-top,
+  .insights-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .insights-actions {
+    justify-content: flex-start;
+  }
+  .agenda-filters-row {
+    padding: 0 10px 10px;
+  }
+  .agenda-filters-row > .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  .agenda-filters-row .chip {
+    flex-shrink: 0;
+  }
+  .tab-switch {
+    width: 100%;
+    overflow-x: auto;
+  }
+}
+.agent-today {
+  grid-template-areas:
+    "head head"
+    "text metrics"
+    "link metrics";
+}
+@media (min-width: 1101px) and (min-height: 640px) {
+  .view-business .business-main,
+  .view-business .line-list,
+  .view-business .attention-list,
+  .view-business .activity-list,
+  .view-business .inbox-items,
+  .view-business .client-table-wrap,
+  .view-business .recommendation-list,
+  .view-business .insights-tabbed > .panel,
+  .view-business .section-settings {
+    position: relative;
+  }
+  .view-business .today-side {
+    display: flex;
+    flex-direction: column;
+  }
+  .view-business .today-side .attention {
+    flex: 0 1 auto;
+    max-height: 58%;
+  }
+  .view-business .today-side .activity {
+    flex: 1 1 0;
+  }
+}
+.clients-page .client-search {
+  flex: none;
+  align-self: stretch;
+  max-width: 420px;
+  margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+  .title-actions .button.primary,
+  .agenda-page .agenda-toolbar .segmented {
+    display: none;
+  }
+  .agenda-page .page-title {
+    flex-wrap: nowrap;
+  }
+  .agenda-page .agenda-toolbar {
+    padding-bottom: 6px;
+  }
+  .filter-select {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+  .filter-select select {
+    width: 100%;
+  }
+}

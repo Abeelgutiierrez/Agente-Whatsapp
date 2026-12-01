@@ -198,41 +198,46 @@ export function Business({
   return (
     <PanelContext.Provider value={{ state, actions }}>
       <FlashContext.Provider value={flashSet}>
-        {section === "today" && (
-          <Today
-            recentWhatsApp={recentWhatsApp}
-            coach={coach}
-            onCoachDone={onCoachDone}
-          />
-        )}
-        {section === "conversations" && (
-          <Conversations
-            selected={conversationId}
-            onSelect={setConversationId}
-          />
-        )}
-        {section === "agenda" && (
-          <Agenda
-            filters={filters}
-            setFilters={setFilters}
-            onExport={() => setExportKind("bookings")}
-            onReschedule={reschedule}
-          />
-        )}
-        {section === "clients" && (
-          <Clients
-            segment={segment}
-            setSegment={setSegment}
-            onExport={() => {
-              setFilters({ from: nextDay(today, -126), to: nextDay(today, 42) });
-              setExportKind("clients");
-            }}
-          />
-        )}
-        {section === "insights" && <Insights />}
-        {section === "settings" && (
-          <Settings state={state} refresh={refresh} notify={notify} />
-        )}
+        <div className={`panel-section section-${section}`}>
+          {section === "today" && (
+            <Today
+              recentWhatsApp={recentWhatsApp}
+              coach={coach}
+              onCoachDone={onCoachDone}
+            />
+          )}
+          {section === "conversations" && (
+            <Conversations
+              selected={conversationId}
+              onSelect={setConversationId}
+            />
+          )}
+          {section === "agenda" && (
+            <Agenda
+              filters={filters}
+              setFilters={setFilters}
+              onExport={() => setExportKind("bookings")}
+              onReschedule={reschedule}
+            />
+          )}
+          {section === "clients" && (
+            <Clients
+              segment={segment}
+              setSegment={setSegment}
+              onExport={() => {
+                setFilters({
+                  from: nextDay(today, -126),
+                  to: nextDay(today, 42),
+                });
+                setExportKind("clients");
+              }}
+            />
+          )}
+          {section === "insights" && <Insights />}
+          {section === "settings" && (
+            <Settings state={state} refresh={refresh} notify={notify} />
+          )}
+        </div>
         {client && (
           <ClientDrawer
             key={client.id}

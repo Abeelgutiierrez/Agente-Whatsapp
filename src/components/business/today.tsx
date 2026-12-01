@@ -62,7 +62,10 @@ export function Today({
         title="Hoy"
         description={capitalize(dateLabel(state.meta.now, "EEEE d 'de' MMMM"))}
         action={
-          <button className="button primary" onClick={() => actions.newBooking()}>
+          <button
+            className="button primary"
+            onClick={() => actions.newBooking()}
+          >
             <Plus size={17} aria-hidden />
             Nueva cita
           </button>
@@ -139,7 +142,9 @@ export function Today({
           {conversationOf(latest) && (
             <button
               className="text-link just-in-chat"
-              onClick={() => actions.openConversation(conversationOf(latest)!.id)}
+              onClick={() =>
+                actions.openConversation(conversationOf(latest)!.id)
+              }
             >
               Ver conversación <ArrowUpRight size={14} aria-hidden />
             </button>
@@ -234,8 +239,12 @@ function Attention() {
             <li key={c.id} className="attention-item is-urgent">
               <MessageCircle size={16} aria-hidden />
               <span>
-                <strong>{name(c.clientId)} quiere hablar con una persona</strong>
-                <small>«{c.messages.find((m) => m.from === "cliente")?.text}»</small>
+                <strong>
+                  {name(c.clientId)} quiere hablar con una persona
+                </strong>
+                <small>
+                  «{c.messages.find((m) => m.from === "cliente")?.text}»
+                </small>
               </span>
               <button
                 className="button primary small"
@@ -283,8 +292,7 @@ function Attention() {
                 <CalendarClock size={16} aria-hidden />
                 <span>
                   <strong>
-                    Hueco liberado a las {timeLabel(b.start)} ·{" "}
-                    {b.serviceName}
+                    Hueco liberado a las {timeLabel(b.start)} · {b.serviceName}
                   </strong>
                   <small>
                     Cancelada por {firstName(name(b.clientId))}.{" "}
@@ -485,7 +493,10 @@ function DayLine() {
   );
 }
 
-function describe(c: Conversation, state: ReturnType<typeof usePanel>["state"]) {
+function describe(
+  c: Conversation,
+  state: ReturnType<typeof usePanel>["state"],
+) {
   const who = firstName(
     state.clients.find((x) => x.id === c.clientId)?.name || "Cliente",
   );

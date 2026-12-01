@@ -38,6 +38,13 @@ const KINDS: { id: Kind; label: string }[] = [
   { id: "custom", label: "Personalizado" },
 ];
 
+const TABS = [
+  ["trend", "Tendencia"],
+  ["heat", "Ocupación"],
+  ["team", "Equipo"],
+  ["sources", "Servicios y canales"],
+] as const;
+
 export function Insights() {
   const { state } = usePanel();
   const today = dayKey(state.meta.now);
@@ -45,6 +52,7 @@ export function Insights() {
   const [offset, setOffset] = useState(0);
   const [custom, setCustom] = useState(periodRange("month", 0, today));
   const [report, setReport] = useState(false);
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("trend");
   const range = kind === "custom" ? custom : periodRange(kind, offset, today);
   const valid =
     Boolean(range.from && range.to) &&
@@ -56,7 +64,10 @@ export function Insights() {
   const biz = useMemo(() => businessReport(state, from, to), [state, from, to]);
   const series = useMemo(() => trend(state, from, to), [state, from, to]);
   const heat = useMemo(() => heatmap(state, from, to), [state, from, to]);
-  const team = useMemo(() => byProfessional(state, from, to), [state, from, to]);
+  const team = useMemo(
+    () => byProfessional(state, from, to),
+    [state, from, to],
+  );
   const recs = useMemo(
     () => recommendations(state, from, to),
     [state, from, to],
@@ -69,271 +80,320 @@ export function Insights() {
         title="Informes"
         description={label}
         action={
-          <button className="button secondary" onClick={() => setReport(true)}>
-            <WhatsAppIcon size={16} /> Recibir resumen por WhatsApp
-          </button>
+          <div className="insights-actions">
+            <div className="period-bar">
+              <div className="segmented" role="group" aria-label="Periodo">
+                {KINDS.map((k) => (
+                  <button
+                    key={k.id}
+                    className={kind === k.id ? "selected" : ""}
+                    aria-pressed={kind === k.id}
+                    onClick={() => {
+                      setKind(k.id);
+                      setOffset(0);
+                      if (k.id === "custom") setCustom(range);
+                    }}
+                  >
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+              {kind === "custom" ? (
+                <div className="period-custom">
+                  <label>
+                    Desde
+                    <input
+                      type="date"
+                      value={custom.from}
+                      onChange={(e) =>
+                        setCustom({ ...custom, from: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Hasta
+                    <input
+                      type="date"
+                      value={custom.to}
+                      onChange={(e) =>
+                        setCustom({ ...custom, to: e.target.value })
+                      }
+                    />
+                  </label>
+                </div>
+              ) : (
+                <div className="date-navigation">
+                  <button
+                    className="icon-button"
+                    aria-label="Periodo anterior"
+                    onClick={() => setOffset(offset + 1)}
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <strong>
+                    {offset === 0 ? "Hasta hoy" : `${offset} atrás`}
+                  </strong>
+                  <button
+                    className="icon-button"
+                    aria-label="Periodo siguiente"
+                    disabled={offset === 0}
+                    onClick={() => setOffset(offset - 1)}
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              )}
+            </div>
+            <button
+              className="button secondary small"
+              onClick={() => setReport(true)}
+            >
+              <WhatsAppIcon size={16} /> Resumen por WhatsApp
+            </button>
+          </div>
         }
       />
-      <div className="period-bar">
-        <div className="segmented" role="group" aria-label="Periodo">
-          {KINDS.map((k) => (
-            <button
-              key={k.id}
-              className={kind === k.id ? "selected" : ""}
-              aria-pressed={kind === k.id}
-              onClick={() => {
-                setKind(k.id);
-                setOffset(0);
-                if (k.id === "custom") setCustom(range);
-              }}
-            >
-              {k.label}
-            </button>
-          ))}
-        </div>
-        {kind === "custom" ? (
-          <div className="period-custom">
-            <label>
-              Desde
-              <input
-                type="date"
-                value={custom.from}
-                onChange={(e) => setCustom({ ...custom, from: e.target.value })}
-              />
-            </label>
-            <label>
-              Hasta
-              <input
-                type="date"
-                value={custom.to}
-                onChange={(e) => setCustom({ ...custom, to: e.target.value })}
-              />
-            </label>
-          </div>
-        ) : (
-          <div className="date-navigation">
-            <button
-              className="icon-button"
-              aria-label="Periodo anterior"
-              onClick={() => setOffset(offset + 1)}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <strong>{offset === 0 ? `Hasta hoy · ${label}` : label}</strong>
-            <button
-              className="icon-button"
-              aria-label="Periodo siguiente"
-              disabled={offset === 0}
-              onClick={() => setOffset(offset - 1)}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        )}
-      </div>
       {!valid ? (
         <ErrorBox error="Elige un periodo válido de hasta un año." />
       ) : (
         <>
-          <section className="impact" aria-labelledby="impact-title">
-            <h2 id="impact-title">
-              <WhatsAppIcon size={18} /> El impacto del agente
-            </h2>
-            <div className="impact-grid">
-              <div>
-                <span>Reservas del agente</span>
-                <strong>{impact.bookings}</strong>
-                <small>{impact.sharePct} % del total</small>
-                <Delta value={impact.change.bookings} />
+          <div className="insights-top">
+            <section className="impact" aria-labelledby="impact-title">
+              <h2 id="impact-title">
+                <WhatsAppIcon size={18} /> El impacto del agente
+              </h2>
+              <div className="impact-grid">
+                <div>
+                  <span>Reservas del agente</span>
+                  <strong>{impact.bookings}</strong>
+                  <small>{impact.sharePct} % del total</small>
+                  <Delta value={impact.change.bookings} />
+                </div>
+                <div>
+                  <span>Fuera de horario</span>
+                  <strong>{impact.outsideHoursPct} %</strong>
+                  <small>
+                    <Moon size={12} aria-hidden /> El {impact.outsideHoursPct} %
+                    te habrían llegado con la persiana bajada.
+                  </small>
+                  <Delta value={impact.change.outsideHours} />
+                </div>
+                <div>
+                  <span>Reservado por el agente</span>
+                  <strong>{money(impact.revenue)}</strong>
+                  <small>Suma de precios de sus reservas</small>
+                  <Delta value={impact.change.revenue} />
+                </div>
+                <div>
+                  <span>Tiempo de recepción ahorrado</span>
+                  <strong>{duration(impact.minutesSaved)}</strong>
+                  <small>
+                    {impact.callsSaved} conversaciones sin pasar por nadie
+                  </small>
+                  <Delta value={impact.change.minutesSaved} />
+                </div>
               </div>
-              <div>
-                <span>Fuera de horario</span>
-                <strong>{impact.outsideHoursPct} %</strong>
-                <small>
-                  <Moon size={12} aria-hidden /> El {impact.outsideHoursPct} %
-                  te habrían llegado con la persiana bajada.
-                </small>
-                <Delta value={impact.change.outsideHours} />
-              </div>
-              <div>
-                <span>Reservado por el agente</span>
-                <strong>{money(impact.revenue)}</strong>
-                <small>Suma de precios de sus reservas</small>
-                <Delta value={impact.change.revenue} />
-              </div>
-              <div>
-                <span>Tiempo de recepción ahorrado</span>
-                <strong>{duration(impact.minutesSaved)}</strong>
-                <small>
-                  {impact.callsSaved} conversaciones sin pasar por nadie
-                </small>
-                <Delta value={impact.change.minutesSaved} />
-              </div>
+            </section>
+            <div className="kpi-grid">
+              <Kpi
+                label="Citas"
+                value={data.count}
+                delta={biz.change.count}
+                help="Citas no canceladas del periodo frente al periodo anterior de igual duración."
+              />
+              <Kpi
+                label="Ingresos previstos"
+                value={money(data.revenue)}
+                delta={biz.change.revenue}
+                help="Suma de precios acordados de citas atendidas y confirmadas. No equivale a contabilidad ni a cobros reales."
+              />
+              <Kpi
+                label="Ocupación"
+                value={`${data.occupancy} %`}
+                delta={biz.change.occupancy}
+                help="Minutos de servicio de citas no canceladas / minutos de horario tras bloqueos. No mide asistencia."
+              />
+              <Kpi
+                label="Clientes nuevos"
+                value={data.fresh}
+                delta={biz.change.fresh}
+                help="Clientes sin visita atendida anterior a su primera cita del periodo."
+              />
+              <Kpi
+                label="Tasa de repetición"
+                value={`${data.repeatRate} %`}
+                delta={biz.change.repeatRate}
+                help="Clientes del periodo que ya habían venido antes."
+              />
+              <Kpi
+                label="Ausencias"
+                value={money(data.missesValue)}
+                delta={biz.change.missesValue}
+                invert
+                help={`${data.misses} citas sin presentarse. Importe de esas citas.`}
+              />
             </div>
-          </section>
-          <div className="kpi-grid">
-            <Kpi
-              label="Citas"
-              value={data.count}
-              delta={biz.change.count}
-              help="Citas no canceladas del periodo frente al periodo anterior de igual duración."
-            />
-            <Kpi
-              label="Ingresos previstos"
-              value={money(data.revenue)}
-              delta={biz.change.revenue}
-              help="Suma de precios acordados de citas atendidas y confirmadas. No equivale a contabilidad ni a cobros reales."
-            />
-            <Kpi
-              label="Ocupación"
-              value={`${data.occupancy} %`}
-              delta={biz.change.occupancy}
-              help="Minutos de servicio de citas no canceladas / minutos de horario tras bloqueos. No mide asistencia."
-            />
-            <Kpi
-              label="Clientes nuevos"
-              value={data.fresh}
-              delta={biz.change.fresh}
-              help="Clientes sin visita atendida anterior a su primera cita del periodo."
-            />
-            <Kpi
-              label="Tasa de repetición"
-              value={`${data.repeatRate} %`}
-              delta={biz.change.repeatRate}
-              help="Clientes del periodo que ya habían venido antes."
-            />
-            <Kpi
-              label="Ausencias"
-              value={money(data.missesValue)}
-              delta={biz.change.missesValue}
-              invert
-              help={`${data.misses} citas sin presentarse. Importe de esas citas.`}
-            />
           </div>
-          <TrendChart
-            points={series.current}
-            previous={series.previous}
-            bucket={series.bucket}
-          />
-          <div className="insights-two">
-            <Heatmap heat={heat} />
-            <section className="panel" aria-labelledby="team-title">
-              <div className="panel-heading">
-                <h2 id="team-title">Por profesional</h2>
-              </div>
+          <div className="insights-bottom">
+            <div className="insights-tabbed">
               <div
-                className="table-scroll"
-                tabIndex={0}
-                role="region"
-                aria-label="Tabla por profesional"
+                className="segmented tab-switch"
+                role="group"
+                aria-label="Detalle"
               >
-                <table className="team-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Profesional</th>
-                      <th scope="col">Citas</th>
-                      <th scope="col">Horas</th>
-                      <th scope="col">Ocupación</th>
-                      <th scope="col">Ingresos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {team.map((p) => (
-                      <tr key={p.id}>
-                        <th scope="row">
-                          <i className="chip-dot" style={{ background: p.color }} />
-                          {p.name}
-                        </th>
-                        <td>{p.count}</td>
-                        <td>{p.hours.toLocaleString("es-ES")}</td>
-                        <td>
-                          <span className="occupancy-bar">
-                            <span style={{ width: `${Math.min(p.occupancy, 100)}%` }} />
-                          </span>
-                          {p.occupancy} %
-                        </td>
-                        <td>{money(p.revenue)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </div>
-          <div className="insights-two">
-            <section className="panel" aria-labelledby="services-title">
-              <div className="panel-heading">
-                <h2 id="services-title">Servicios</h2>
-              </div>
-              <div className="bar-list">
-                {data.serviceCounts.map((s) => (
-                  <div key={s.id}>
-                    <div>
-                      <span>{s.name}</span>
-                      <strong>{s.count} citas</strong>
-                    </div>
-                    <div className="bar-track">
-                      <span
-                        style={{
-                          width: `${data.count ? (s.count / data.count) * 100 : 0}%`,
-                          background: s.color,
-                        }}
-                      />
-                    </div>
-                  </div>
+                {TABS.map(([id, label]) => (
+                  <button
+                    key={id}
+                    className={tab === id ? "selected" : ""}
+                    aria-pressed={tab === id}
+                    onClick={() => setTab(id)}
+                  >
+                    {label}
+                  </button>
                 ))}
               </div>
-            </section>
-            <section className="panel" aria-labelledby="sources-title">
-              <div className="panel-heading">
-                <h2 id="sources-title">Por dónde llegan</h2>
-              </div>
-              <div className="bar-list">
-                {data.sources.map((s) => (
-                  <div key={s.name}>
-                    <div>
-                      <span className="source-name">
-                        {s.name === "WhatsApp" ? (
-                          <WhatsAppIcon size={15} />
-                        ) : s.name === "teléfono" ? (
-                          <Phone size={15} aria-hidden />
-                        ) : s.name === "presencial" ? (
-                          <UserRound size={15} aria-hidden />
-                        ) : (
-                          <CalendarDays size={15} aria-hidden />
-                        )}
-                        {s.name === "WhatsApp"
-                          ? "WhatsApp · agente"
-                          : capitalize(s.name)}
-                      </span>
-                      <strong>
-                        {s.count} ·{" "}
-                        {data.count ? Math.round((s.count / data.count) * 100) : 0} %
-                      </strong>
-                    </div>
-                    <div className="bar-track">
-                      <span
-                        className={s.name === "WhatsApp" ? "is-agent" : ""}
-                        style={{
-                          width: `${data.count ? (s.count / data.count) * 100 : 0}%`,
-                        }}
-                      />
-                    </div>
+              {tab === "trend" && (
+                <TrendChart
+                  points={series.current}
+                  previous={series.previous}
+                  bucket={series.bucket}
+                />
+              )}
+              {tab === "heat" && <Heatmap heat={heat} />}
+              {tab === "team" && (
+                <section className="panel" aria-labelledby="team-title">
+                  <div className="panel-heading">
+                    <h2 id="team-title">Por profesional</h2>
                   </div>
-                ))}
-              </div>
-            </section>
-          </div>
-          <section aria-labelledby="recs-title">
-            <h2 id="recs-title" className="section-heading">
-              <Lightbulb size={18} aria-hidden /> Qué puedes hacer ahora
-            </h2>
-            <div className="recommendation-grid">
-              {recs.map((r) => (
-                <RecommendationCard key={r.id} r={r} />
-              ))}
+                  <div
+                    className="table-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Tabla por profesional"
+                  >
+                    <table className="team-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Profesional</th>
+                          <th scope="col">Citas</th>
+                          <th scope="col">Horas</th>
+                          <th scope="col">Ocupación</th>
+                          <th scope="col">Ingresos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {team.map((p) => (
+                          <tr key={p.id}>
+                            <th scope="row">
+                              <i
+                                className="chip-dot"
+                                style={{ background: p.color }}
+                              />
+                              {p.name}
+                            </th>
+                            <td>{p.count}</td>
+                            <td>{p.hours.toLocaleString("es-ES")}</td>
+                            <td>
+                              <span className="occupancy-bar">
+                                <span
+                                  style={{
+                                    width: `${Math.min(p.occupancy, 100)}%`,
+                                  }}
+                                />
+                              </span>
+                              {p.occupancy} %
+                            </td>
+                            <td>{money(p.revenue)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+              {tab === "sources" && (
+                <div className="insights-two">
+                  <section className="panel" aria-labelledby="services-title">
+                    <div className="panel-heading">
+                      <h2 id="services-title">Servicios</h2>
+                    </div>
+                    <div className="bar-list">
+                      {data.serviceCounts.map((s) => (
+                        <div key={s.id}>
+                          <div>
+                            <span>{s.name}</span>
+                            <strong>{s.count} citas</strong>
+                          </div>
+                          <div className="bar-track">
+                            <span
+                              style={{
+                                width: `${data.count ? (s.count / data.count) * 100 : 0}%`,
+                                background: s.color,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                  <section className="panel" aria-labelledby="sources-title">
+                    <div className="panel-heading">
+                      <h2 id="sources-title">Por dónde llegan</h2>
+                    </div>
+                    <div className="bar-list">
+                      {data.sources.map((s) => (
+                        <div key={s.name}>
+                          <div>
+                            <span className="source-name">
+                              {s.name === "WhatsApp" ? (
+                                <WhatsAppIcon size={15} />
+                              ) : s.name === "teléfono" ? (
+                                <Phone size={15} aria-hidden />
+                              ) : s.name === "presencial" ? (
+                                <UserRound size={15} aria-hidden />
+                              ) : (
+                                <CalendarDays size={15} aria-hidden />
+                              )}
+                              {s.name === "WhatsApp"
+                                ? "WhatsApp · agente"
+                                : capitalize(s.name)}
+                            </span>
+                            <strong>
+                              {s.count} ·{" "}
+                              {data.count
+                                ? Math.round((s.count / data.count) * 100)
+                                : 0}{" "}
+                              %
+                            </strong>
+                          </div>
+                          <div className="bar-track">
+                            <span
+                              className={
+                                s.name === "WhatsApp" ? "is-agent" : ""
+                              }
+                              style={{
+                                width: `${data.count ? (s.count / data.count) * 100 : 0}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </div>
+              )}
             </div>
-          </section>
+            <section className="recs-panel" aria-labelledby="recs-title">
+              <h2 id="recs-title" className="section-heading">
+                <Lightbulb size={18} aria-hidden /> Qué puedes hacer ahora
+              </h2>
+              <div className="recommendation-list">
+                {recs.map((r) => (
+                  <RecommendationCard key={r.id} r={r} />
+                ))}
+              </div>
+            </section>
+          </div>
         </>
       )}
       <Modal
@@ -346,7 +406,6 @@ export function Insights() {
       </Modal>
     </div>
   );
-
 }
 
 function RecommendationCard({ r }: { r: Recommendation }) {
@@ -479,9 +538,15 @@ function TrendChart({
         </div>
       </div>
       <div className="trend-legend" aria-hidden>
-        <span><i className="lg-current" /> Este periodo</span>
-        <span><i className="lg-previous" /> Periodo anterior</span>
-        <span><i className="lg-agent" /> Por el agente</span>
+        <span>
+          <i className="lg-current" /> Este periodo
+        </span>
+        <span>
+          <i className="lg-previous" /> Periodo anterior
+        </span>
+        <span>
+          <i className="lg-agent" /> Por el agente
+        </span>
       </div>
       <div className="trend-wrap">
         <svg
@@ -491,32 +556,63 @@ function TrendChart({
           onMouseLeave={() => setHover(null)}
         >
           <title id="trend-svg-title">
-            {name} por {bucket === "day" ? "día" : "semana"}: este periodo frente
-            al anterior y la parte reservada por el agente. Tabla con los datos
-            a continuación.
+            {name} por {bucket === "day" ? "día" : "semana"}: este periodo
+            frente al anterior y la parte reservada por el agente. Tabla con los
+            datos a continuación.
           </title>
           {ticks.map((t) => (
             <g key={t}>
-              <line className="grid" x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} />
-              <text className="axis" x={pad.l - 6} y={y(t) + 4} textAnchor="end">
+              <line
+                className="grid"
+                x1={pad.l}
+                x2={W - pad.r}
+                y1={y(t)}
+                y2={y(t)}
+              />
+              <text
+                className="axis"
+                x={pad.l - 6}
+                y={y(t) + 4}
+                textAnchor="end"
+              >
                 {measure === "count" ? t : `${Math.round(t / 100)} €`}
               </text>
             </g>
           ))}
           {points.map((p, i) =>
             i % every === 0 ? (
-              <text key={p.from} className="axis" x={x(i)} y={H - 8} textAnchor="middle">
+              <text
+                key={p.from}
+                className="axis"
+                x={x(i)}
+                y={H - 8}
+                textAnchor="middle"
+              >
                 {p.label}
               </text>
             ) : null,
           )}
           <path className="trend-agent" d={area} />
-          <path className="trend-previous" d={path(previous.slice(0, points.length), value)} />
+          <path
+            className="trend-previous"
+            d={path(previous.slice(0, points.length), value)}
+          />
           <path className="trend-current" d={path(points, value)} />
           {h && hover !== null && (
             <g>
-              <line className="crosshair" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={y(0)} />
-              <circle className="trend-dot" cx={x(hover)} cy={y(value(h))} r={4.5} />
+              <line
+                className="crosshair"
+                x1={x(hover)}
+                x2={x(hover)}
+                y1={pad.t}
+                y2={y(0)}
+              />
+              <circle
+                className="trend-dot"
+                cx={x(hover)}
+                cy={y(value(h))}
+                r={4.5}
+              />
             </g>
           )}
           {points.map((p, i) => (
@@ -538,7 +634,9 @@ function TrendChart({
             role="status"
           >
             <strong>{h.label}</strong>
-            <span>{name}: {fmt(value(h))}</span>
+            <span>
+              {name}: {fmt(value(h))}
+            </span>
             <span>Por el agente: {fmt(agent(h))}</span>
             {previous[hover] && (
               <span>Periodo anterior: {fmt(value(previous[hover]))}</span>
@@ -547,7 +645,9 @@ function TrendChart({
         )}
       </div>
       <table className="sr-only">
-        <caption>{name} por {bucket === "day" ? "día" : "semana"}</caption>
+        <caption>
+          {name} por {bucket === "day" ? "día" : "semana"}
+        </caption>
         <thead>
           <tr>
             <th scope="col">Fecha</th>
@@ -660,8 +760,8 @@ function MonthlyReport() {
         </div>
       </div>
       <p className="report-note">
-        <MessageCircle size={14} aria-hidden /> Te llegaría el día 1 de cada mes.{" "}
-        <Simulated />
+        <MessageCircle size={14} aria-hidden /> Te llegaría el día 1 de cada
+        mes. <Simulated />
       </p>
     </div>
   );

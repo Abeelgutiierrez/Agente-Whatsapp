@@ -39,8 +39,7 @@ export const enterClass = (kind?: FlashKind | false) =>
 export const flashClass = (kind?: FlashKind | false) =>
   kind ? (kind === "new" ? " flash" : " flash flash-changed") : "";
 
-export const capitalize = (s: string) =>
-  s.charAt(0).toUpperCase() + s.slice(1);
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const initials = (name: string) =>
   name
     .split(" ")
@@ -205,7 +204,9 @@ export function ConversationChip({ status }: { status: ConversationStatus }) {
 /** Aviso discreto: en la demo no se envía nada. */
 export function Simulated({ children }: { children?: ReactNode }) {
   return (
-    <span className="simulated">{children || "Simulado · no se envía nada"}</span>
+    <span className="simulated">
+      {children || "Simulado · no se envía nada"}
+    </span>
   );
 }
 
@@ -235,7 +236,8 @@ export function relativeTime(iso: string, now: string) {
   const day = (v: string) => v.slice(0, 10);
   const d = new Date(iso);
   const diff = (Date.parse(now) - Date.parse(iso)) / 60000;
-  if (diff >= 0 && diff < 60) return diff < 1 ? "ahora" : `hace ${Math.round(diff)} min`;
+  if (diff >= 0 && diff < 60)
+    return diff < 1 ? "ahora" : `hace ${Math.round(diff)} min`;
   const time = d.toLocaleTimeString("es-ES", {
     hour: "2-digit",
     minute: "2-digit",
@@ -250,7 +252,9 @@ export function relativeTime(iso: string, now: string) {
       "es-ES",
       { timeZone: "Europe/Madrid" },
     );
-    if (d.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) === yesterday)
+    if (
+      d.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) === yesterday
+    )
       return "ayer";
   }
   return d.toLocaleDateString("es-ES", {

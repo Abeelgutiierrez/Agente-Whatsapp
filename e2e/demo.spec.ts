@@ -175,7 +175,9 @@ test("agenda: clic en un hueco crea y arrastrar mueve con confirmación", async 
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "Guardar cita" }).click();
   await expect(page.getByText("Cita guardada en la agenda.")).toBeVisible();
-  const event = page.getByRole("button", { name: /Abrir cita de Hueco Prueba a las 16:00/ });
+  const event = page.getByRole("button", {
+    name: /Abrir cita de Hueco Prueba a las 16:00/,
+  });
   await expect(event).toBeVisible();
   // Arrastrar 1 h 15 min hacia abajo → 17:15, con confirmación.
   const e = (await event.boundingBox())!;
@@ -188,25 +190,38 @@ test("agenda: clic en un hueco crea y arrastrar mueve con confirmación", async 
   await expect(confirm).toContainText("17:15 con Laura");
   await confirm.getByRole("button", { name: "Sí, mover" }).click();
   await expect(
-    page.getByRole("button", { name: /Abrir cita de Hueco Prueba a las 17:15/ }),
+    page.getByRole("button", {
+      name: /Abrir cita de Hueco Prueba a las 17:15/,
+    }),
   ).toBeVisible();
   // Conflicto: mover encima de otra cita devuelve el error y no cambia nada.
   const state = await (await request.get("/api/business")).json();
-  const mine = state.bookings.find((b: { start: string; status: string }) =>
-    b.start.includes("T16:15") || b.start.includes("T17:15"),
+  const mine = state.bookings.find(
+    (b: { start: string; status: string }) =>
+      b.start.includes("T16:15") || b.start.includes("T17:15"),
   );
   const busy = state.bookings.find(
-    (b: { professionalId: string; status: string; start: string; id: string }) =>
+    (b: {
+      professionalId: string;
+      status: string;
+      start: string;
+      id: string;
+    }) =>
       b.professionalId === "laura" &&
       b.status === "confirmada" &&
       b.id !== mine.id &&
       b.start.slice(0, 10) === state.meta.now.slice(0, 10),
   );
   const r = await request.post("/api/admin", {
-    data: { action: "change", data: { id: mine.id, version: mine.version, start: busy.start } },
+    data: {
+      action: "change",
+      data: { id: mine.id, version: mine.version, start: busy.start },
+    },
   });
   expect(r.status()).toBe(409);
-  await expect(page.locator(".cal-legend")).toContainText("Reservada por el agente");
+  await expect(page.locator(".cal-legend")).toContainText(
+    "Reservada por el agente",
+  );
 });
 
 test("cada visitante tiene su propia demo", async ({ browser }) => {
@@ -318,11 +333,48 @@ test("panel en móvil: barra inferior, agenda en lista y accesible", async ({
   await tabs.getByRole("button", { name: "Chats" }).click();
   await page.locator(".inbox-item").first().click();
   await expect(page.getByRole("log", { name: "Transcripción" })).toBeVisible();
-  await page.getByRole("button", { name: "Conversaciones", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Conversaciones", exact: true })
+    .click();
   await expect(page.locator(".inbox-item").first()).toBeVisible();
   // Ficha de cliente a pantalla completa.
   await tabs.getByRole("button", { name: "Clientes" }).click();
   await page.locator(".client-name-button").first().click();
   await expect(page.locator(".drawer")).toBeVisible();
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
+});
+
+test("escritorio: cada vista cabe en la pantalla y la agenda filtra sin desplegables", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo?vista=negocio");
+  await expect(
+    page.getByRole("heading", { name: "Hoy", exact: true }),
+  ).toBeVisible({ timeout: 30000 });
+  const nav = page.locator(".sidebar");
+  for (const name of [
+    "Hoy",
+    "Agenda",
+    "Conversaciones",
+    "Clientes",
+    "Informes",
+    "Configuración",
+  ]) {
+    await nav.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("html"), name).toHaveJSProperty(
+      "scrollHeight",
+      900,
+    );
+  }
+  await nav.getByRole("button", { name: "Agenda", exact: true }).click();
+  const filters = page.getByRole("group", { name: "Filtros de la agenda" });
+  await filters.getByRole("button", { name: "Laura" }).click();
+  await filters.getByLabel("Estado").selectOption("confirmada");
+  const clear = filters.getByRole("button", { name: "Borrar filtros (2)" });
+  await expect(clear).toBeVisible();
+  await expect(page.locator(".cal-col-head")).toHaveCount(1);
+  await clear.click();
+  await expect(clear).toHaveCount(0);
+  await expect(page.locator(".cal-col-head")).toHaveCount(3);
 });

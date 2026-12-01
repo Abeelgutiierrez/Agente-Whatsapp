@@ -41,17 +41,18 @@ import {
 
 const PAGE = 50;
 const normalize = (s: string) =>
-  s
-    .toLocaleLowerCase("es")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+  s.toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "");
 type SortKey = "name" | "last" | "upcoming" | "visits" | "spend";
 const DEFAULT_TEMPLATE =
   "Hola {nombre} 👋 Hace tiempo que no te vemos por {negocio}. Esta semana tenemos huecos libres: ¿te reservo uno? Contesta a este mensaje y te lo dejo listo.";
 
 export function SegmentChip({ segment }: { segment: Segment | null }) {
   if (!segment) return null;
-  return <span className={`seg-chip seg-${segment}`}>{SEGMENT_SINGULAR[segment]}</span>;
+  return (
+    <span className={`seg-chip seg-${segment}`}>
+      {SEGMENT_SINGULAR[segment]}
+    </span>
+  );
 }
 
 export function Clients({
@@ -93,7 +94,8 @@ export function Clients({
       )
       .sort((a, b) => {
         // Los clientes que acaban de llegar, primero.
-        const fresh = Number(flash.has(b.client.id)) - Number(flash.has(a.client.id));
+        const fresh =
+          Number(flash.has(b.client.id)) - Number(flash.has(a.client.id));
         if (fresh) return fresh;
         const x = value(a);
         const y = value(b);
@@ -112,13 +114,25 @@ export function Clients({
     <th
       scope="col"
       aria-sort={
-        sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : undefined
+        sort.key === key
+          ? sort.dir === 1
+            ? "ascending"
+            : "descending"
+          : undefined
       }
     >
       <button
         className="sort-button"
         onClick={() =>
-          setSort({ key, dir: sort.key === key ? (-sort.dir as 1 | -1) : key === "name" ? 1 : -1 })
+          setSort({
+            key,
+            dir:
+              sort.key === key
+                ? (-sort.dir as 1 | -1)
+                : key === "name"
+                  ? 1
+                  : -1,
+          })
         }
       >
         {label}
@@ -135,7 +149,7 @@ export function Clients({
     </th>
   );
   return (
-    <>
+    <div className="clients-page">
       <PageTitle
         title="Clientes"
         description={`${data.counts.todos} clientes · ${data.counts.nuevos} nuevos este mes`}
@@ -174,7 +188,10 @@ export function Clients({
             </strong>{" "}
             (≈ {money(risk.value)} en visitas habituales).
           </p>
-          <button className="button primary" onClick={() => setCampaign(risk.rows)}>
+          <button
+            className="button primary"
+            onClick={() => setCampaign(risk.rows)}
+          >
             <WhatsAppIcon size={15} /> Enviarles un WhatsApp
           </button>
         </div>
@@ -197,12 +214,16 @@ export function Clients({
             <thead>
               <tr>
                 {header("name", "Nombre")}
-                <th scope="col" className="col-phone">Teléfono</th>
+                <th scope="col" className="col-phone">
+                  Teléfono
+                </th>
                 {header("last", "Última visita")}
                 {header("upcoming", "Próxima cita")}
                 {header("visits", "Visitas")}
                 {header("spend", "Gasto total")}
-                <th scope="col" className="col-origin">Origen</th>
+                <th scope="col" className="col-origin">
+                  Origen
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -228,13 +249,18 @@ export function Clients({
                     {r.last ? dateLabel(r.last.start, "d MMM yyyy") : "—"}
                   </td>
                   <td className="col-upcoming">
-                    {r.upcoming ? dateLabel(r.upcoming.start, "EEE d MMM") : "—"}
+                    {r.upcoming
+                      ? dateLabel(r.upcoming.start, "EEE d MMM")
+                      : "—"}
                   </td>
                   <td className="col-num">{r.visits}</td>
                   <td className="col-num">{money(r.spend)}</td>
                   <td className="col-origin">
                     {r.fromAgent ? (
-                      <span className="origin-agent" title="Llegó por el agente de WhatsApp">
+                      <span
+                        className="origin-agent"
+                        title="Llegó por el agente de WhatsApp"
+                      >
                         <WhatsAppIcon size={14} />
                         <span className="sr-only">Agente de WhatsApp</span>
                       </span>
@@ -272,7 +298,7 @@ export function Clients({
           <Campaign recipients={campaign} onDone={() => setCampaign(null)} />
         )}
       </Modal>
-    </>
+    </div>
   );
 }
 
@@ -306,13 +332,19 @@ function Campaign({
         <div className="wa-thread compact">
           <div className="wa-msg wa-out">
             <div className="wa-bubble">
-              {sample ? text.replace(/\{nombre\}/g, firstName(sample.name)) : text}
+              {sample
+                ? text.replace(/\{nombre\}/g, firstName(sample.name))
+                : text}
             </div>
           </div>
         </div>
       </div>
       <p className="campaign-to">
-        Para: {recipients.slice(0, 6).map((r) => firstName(r.client.name)).join(", ")}
+        Para:{" "}
+        {recipients
+          .slice(0, 6)
+          .map((r) => firstName(r.client.name))
+          .join(", ")}
         {recipients.length > 6 && ` y ${recipients.length - 6} más`}
       </p>
       <div className="button-row">
@@ -377,7 +409,11 @@ export function ClientDrawer({
   const usualService = count(attended.map((b) => b.serviceName));
   const usualPro = count(attended.map((b) => b.professionalId));
   const timeline = [
-    ...summary.bookings.map((b) => ({ at: b.start, kind: "booking" as const, b })),
+    ...summary.bookings.map((b) => ({
+      at: b.start,
+      kind: "booking" as const,
+      b,
+    })),
     ...state.conversations
       .filter((x) => x.clientId === c.id)
       .map((x) => ({ at: x.startedAt, kind: "chat" as const, x })),
@@ -420,14 +456,20 @@ export function ClientDrawer({
           </p>
           <SegmentChip segment={row?.primary || null} />
         </div>
-        <button className="icon-button drawer-close" aria-label="Cerrar" onClick={onClose}>
+        <button
+          className="icon-button drawer-close"
+          aria-label="Cerrar"
+          onClick={onClose}
+        >
           <X size={18} />
         </button>
       </div>
       <div className="drawer-facts">
         <div>
           <small>Cliente desde</small>
-          <strong>{capitalize(dateLabel(row?.firstVisit || c.createdAt, "MMM yyyy"))}</strong>
+          <strong>
+            {capitalize(dateLabel(row?.firstVisit || c.createdAt, "MMM yyyy"))}
+          </strong>
         </div>
         <div>
           <small>Gasto total</small>
@@ -536,7 +578,8 @@ export function ClientDrawer({
                 >
                   <CalendarDays size={14} aria-hidden />
                   <span>
-                    {dateLabel(item.b.start, "dd MMM yyyy")} · {timeLabel(item.b.start)}
+                    {dateLabel(item.b.start, "dd MMM yyyy")} ·{" "}
+                    {timeLabel(item.b.start)}
                     <small>
                       {item.b.serviceName}
                       {item.b.source === "WhatsApp" && " · por el agente"}
@@ -553,7 +596,8 @@ export function ClientDrawer({
                 >
                   <WhatsAppIcon size={14} />
                   <span>
-                    {dateLabel(item.x.startedAt, "dd MMM yyyy")} · {timeLabel(item.x.startedAt)}
+                    {dateLabel(item.x.startedAt, "dd MMM yyyy")} ·{" "}
+                    {timeLabel(item.x.startedAt)}
                     <small>Conversación · Ver chat</small>
                   </span>
                   <ConversationChip status={item.x.status} />
