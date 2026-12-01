@@ -15,7 +15,7 @@ test("landing: hero lleva a la demo, que abre en vista doble", async ({
   await page.getByLabel("Nombre del negocio").fill("Clínica Sol");
   await page.getByRole("button", { name: "Crear mi demo" }).click();
   await expect(
-    page.getByRole("button", { name: "A la vez", exact: true }),
+    page.getByRole("button", { name: "Simultáneo", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".demo-home")).toContainText("Clínica Sol");
   await page.getByRole("button", { name: "Solo negocio", exact: true }).click();

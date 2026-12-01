@@ -486,39 +486,6 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
               Te lo enseñamos con tus servicios y tus horarios. Sin compromiso.
             </p>
             <div className="lp-contact-card">
-              <aside className="lp-contact-aside">
-                <h3>Qué pasa cuando nos escribes</h3>
-                <ol className="lp-contact-steps">
-                  <li>
-                    <strong>Te llamamos hoy mismo</strong>
-                    <span>Para conocer tu negocio y cómo trabajas.</span>
-                  </li>
-                  <li>
-                    <strong>Lo preparamos con tus datos</strong>
-                    <span>Servicios, precios, horarios y equipo.</span>
-                  </li>
-                  <li>
-                    <strong>Lo pruebas un mes gratis</strong>
-                    <span>Sin permanencia. Si no te convence, lo dejas.</span>
-                  </li>
-                </ol>
-                <div className="lp-contact-direct">
-                  <span>¿Prefieres hablar ya?</span>
-                  <a
-                    href={whatsappUrl()}
-                    data-cta="formulario-aside-whatsapp"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <WhatsAppIcon size={16} /> Escríbenos por WhatsApp
-                  </a>
-                  {phone && (
-                    <a href={`tel:${phone.replace(/\s/g, "")}`}>
-                      <Phone size={16} aria-hidden /> {phone}
-                    </a>
-                  )}
-                </div>
-              </aside>
               <div className="lp-contact-form">
                 <ContactForm origin="contacto" />
               </div>

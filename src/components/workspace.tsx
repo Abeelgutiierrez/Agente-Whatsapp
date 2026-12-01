@@ -342,13 +342,42 @@ export function Workspace() {
         if (shown === "dual") refresh();
         else setSheet(b);
       }}
+      onDual={wide ? () => switchView("dual") : undefined}
     />
+  );
+  // Barra lateral del panel: la misma en «Solo negocio» y en «Simultáneo».
+  const sidebar = (
+    <aside className="sidebar">
+      <Link
+        className="brand"
+        href="/demo?vista=negocio"
+        aria-label={`${business.name}, inicio`}
+      >
+        <AnaxMark size={38} />
+        <div>
+          <strong>{business.name}</strong>
+          <small>PANEL · ANAX</small>
+        </div>
+      </Link>
+      <SectionNav section={section} onSection={setSection} waiting={waiting} />
+      <div className="sidebar-bottom">
+        <button
+          className={
+            section === "settings" ? "active sidebar-setting" : "sidebar-setting"
+          }
+          onClick={() => setSection("settings")}
+        >
+          <Settings2 size={18} />
+          Configuración
+        </button>
+      </div>
+    </aside>
   );
   const views: { id: View; label: string; hint: string; icon: typeof House }[] =
     [
       {
         id: "dual",
-        label: "A la vez",
+        label: "Simultáneo",
         hint: "Cliente y negocio",
         icon: Columns2,
       },
@@ -370,50 +399,7 @@ export function Workspace() {
       className={`app-shell view-${shown} ${shown === "client" ? "client-shell" : ""}`}
       style={{ "--brand": business.primaryColor } as React.CSSProperties}
     >
-      {shown === "business" && (
-        <aside className="sidebar">
-          <Link className="sidebar-anax" href="/" aria-label="ANAX Reservas">
-            <AnaxLogo title="" />
-            <span>Reservas</span>
-          </Link>
-          <Link
-            className="brand sidebar-business"
-            href="/demo?vista=negocio"
-            aria-label={`${business.name}, inicio`}
-          >
-            <span className="sidebar-initials" aria-hidden>
-              {business.name
-                .split(/\s+/)
-                .map((w) => w[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase()}
-            </span>
-            <div>
-              <strong>{business.name}</strong>
-              <small>Tu demo · datos ficticios</small>
-            </div>
-          </Link>
-          <SectionNav
-            section={section}
-            onSection={setSection}
-            waiting={waiting}
-          />
-          <div className="sidebar-bottom">
-            <button
-              className={
-                section === "settings"
-                  ? "active sidebar-setting"
-                  : "sidebar-setting"
-              }
-              onClick={() => setSection("settings")}
-            >
-              <Settings2 size={18} />
-              Configuración
-            </button>
-          </div>
-        </aside>
-      )}
+      {shown === "business" && sidebar}
       <div className="main-shell">
         <header className="topbar">
           {shown === "business" ? (
@@ -514,34 +500,15 @@ export function Workspace() {
               className="dual-business"
               aria-label="Lo que ve tu negocio"
             >
-              <div className="dual-head">
-                <p className="dual-label">
-                  <LayoutDashboard size={14} aria-hidden /> Tu panel, en directo
-                </p>
-                <nav className="dual-tabs" aria-label="Navegación del negocio">
-                  {[
-                    ...navigation,
-                    { id: "settings", label: "Configuración" },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      className={section === item.id ? "active" : ""}
-                      onClick={() => setSection(item.id as Section)}
-                    >
-                      {item.label}
-                      {item.id === "conversations" && waiting > 0 && (
-                        <span className="nav-badge">
-                          {waiting}
-                          <span className="sr-only"> esperan respuesta</span>
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </nav>
+              <p className="dual-label">
+                <LayoutDashboard size={14} aria-hidden /> Tu panel, en directo
+              </p>
+              <div className="dual-frame">
+                {sidebar}
+                <main id="main-content" className="business-main">
+                  {businessPanel}
+                </main>
               </div>
-              <main id="main-content" className="business-main">
-                {businessPanel}
-              </main>
             </section>
           </div>
         )}
@@ -753,6 +720,11 @@ function SectionNav({
     </nav>
   );
 }
+const GUIDE_HINTS = [
+  "Abre el chat como si fueras tú quien pide cita.",
+  "Elige servicio, día y hora con los botones.",
+  "La cita aparece sola en el panel del negocio.",
+];
 const guideSteps = (name: string) => [
   `Eres cliente de ${name}`,
   "Reserva una cita por WhatsApp",
@@ -785,6 +757,7 @@ function PatientExperience({
   progress,
   onProgress,
   onBooked,
+  onDual,
 }: {
   config: PublicConfig;
   /** guide: guía + chat (escritorio), mobile: chat a pantalla completa,
@@ -793,6 +766,8 @@ function PatientExperience({
   progress: AgentProgress;
   onProgress: (p: AgentProgress) => void;
   onBooked: (booking: PublicBooking) => void;
+  /** Pasar a la vista simultánea (solo en pantallas anchas). */
+  onDual?: () => void;
 }) {
   const [mode, setMode] = useState<"welcome" | "book" | "done" | "edit">(
     "welcome",
@@ -858,8 +833,17 @@ function PatientExperience({
         <div className={`welcome-layout layout-${layout}`}>
           {layout === "guide" && (
             <section className="guide">
-              <p className="guide-kicker">Demo interactiva · 1 minuto</p>
-              <h1>Ponte en el lugar de tu cliente</h1>
+              <p className="guide-kicker">
+                <Smartphone size={14} aria-hidden /> Así lo vive tu cliente
+              </p>
+              <h1>
+                Pide cita en {config.business.name}
+                <span> como lo haría tu cliente</span>
+              </h1>
+              <p className="guide-lead">
+                Escribe en el chat de la derecha. El agente contesta al momento,
+                busca hueco en la agenda y deja la cita reservada.
+              </p>
               <ol className="guide-steps">
                 {guideSteps(config.business.name).map((label, i) => (
                   <li
@@ -867,36 +851,40 @@ function PatientExperience({
                     className={
                       i < progress ? "done" : i === progress ? "active" : ""
                     }
+                    aria-current={i === progress ? "step" : undefined}
                   >
                     <span className="guide-dot" aria-hidden>
                       {i < progress ? <Check size={14} /> : i + 1}
                     </span>
                     <span>
                       {label}
-                      <small>
-                        {i < progress
-                          ? "Hecho"
-                          : i === progress
-                            ? "Ahora"
-                            : "Pendiente"}
-                      </small>
+                      <small>{GUIDE_HINTS[i]}</small>
                     </span>
                   </li>
                 ))}
               </ol>
-              <p className="guide-tip">
-                Usa los botones del chat: en 6 toques tienes la cita reservada.
-              </p>
+              <div className="guide-foot">
+                <span className="guide-tip">
+                  <Clock3 size={14} aria-hidden /> 6 toques, menos de un minuto
+                </span>
+                {onDual && (
+                  <button type="button" className="guide-dual" onClick={onDual}>
+                    <Columns2 size={15} aria-hidden /> Verlo junto a tu panel
+                  </button>
+                )}
+              </div>
             </section>
           )}
           {layout === "mobile" && (
             <div className="guide-mobile">
-              <p className="guide-kicker">Demo interactiva · 1 minuto</p>
-              <strong>Ponte en el lugar de tu cliente</strong>
+              <p className="guide-kicker">Así lo vive tu cliente</p>
+              <strong>Pide cita como lo haría tu cliente</strong>
             </div>
           )}
           <div className="chat-column">
-            <GuideProgress progress={progress} name={config.business.name} />
+            {layout !== "guide" && (
+              <GuideProgress progress={progress} name={config.business.name} />
+            )}
             <WhatsAppAgent
               key={chat}
               config={config}

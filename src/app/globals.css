@@ -5279,7 +5279,7 @@ button.cal-col-head:hover {
   padding: 20px 24px 120px;
   min-height: 0;
 }
-@container (max-width: 980px) {
+@container (max-width: 700px) {
   .today-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

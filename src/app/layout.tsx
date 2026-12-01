@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Instrument_Sans, Unbounded } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Sans, Unbounded } from "next/font/google";
 import "./globals.css";
 import "./panel.css";
 import "./anax.css";
@@ -7,6 +7,8 @@ import "./anax.css";
 // Mismas tipografías que ANAX Firma: Instrument Sans para leer y Unbounded para los titulares.
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const display = Unbounded({ subsets: ["latin"], variable: "--font-display" });
+// El panel del negocio sigue con Geist, como antes del cambio de marca.
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
@@ -20,7 +22,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${sans.variable} ${display.variable} ${mono.variable}`}
+      className={`${sans.variable} ${display.variable} ${geist.variable} ${mono.variable}`}
     >
       <body>{children}</body>
     </html>

@@ -1,68 +1,53 @@
 /*
- * Capa ANAX para la demo y el panel del negocio: la misma identidad que ANAX Firma.
- * Se carga la última y solo cambia colores, tipografía y formas; la estructura no se toca.
- *   Papel #f2f3f5 · tinta #0e0f12 · grafito #4d515b · hilo #dcdfe5 · la X azul #2e7bff
- *   Unbounded en titulares, Instrument Sans para leer, píldoras con las puntas redondas.
+ * Capa ANAX para la demo (barra superior, arranque y vista del cliente): la misma
+ * identidad que ANAX Firma. El panel del negocio conserva su estilo propio.
  */
 :root {
-  --brand: #0b0b0d;
+  --x: #2e7bff;
+  --x-texto: #1858d6;
+  --display: var(--font-display), "Instrument Sans", system-ui, sans-serif;
+}
+/* Colores de Firma solo en lo que rodea al panel */
+.topbar,
+.demo-date,
+.dual-client,
+.dual-business,
+.client-shell .patient-main {
   --ink: #0e0f12;
   --muted: #4d515b;
   --line: #dcdfe5;
   --paper: #f2f3f5;
-  --cream: #f6f7f9;
-  --sage: #eceef2;
-  --x: #2e7bff;
-  --x-texto: #1858d6;
-  --display: var(--font-display), "Instrument Sans", system-ui, sans-serif;
-  --shadow: 0 1px 2px #0e0f120a, 0 10px 28px -16px #0e0f122e;
 }
-html body {
-  background: var(--paper);
+.dual-business .business-main,
+.dual-frame {
+  --ink: #18181b;
+  --muted: #6b6b76;
+  --line: #e7e7ea;
+  --paper: #fafafa;
 }
 html :focus-visible {
   outline-color: var(--x);
 }
-
-/* Titulares con la tipografía de la casa */
-html .business-main h1,
-html .business-main h2,
+/* El panel del negocio, con su tipografía de siempre (Geist) */
+.app-shell,
+.modal,
+.modal-overlay,
+[role="dialog"] {
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+.topbar,
+.demo-date,
+.dual-label {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
 html .guide h1,
-html .chooser h1,
-html .panel-heading h2,
-html .modal h2,
-html .agent-today h2 {
+html .chooser h1 {
   font-family: var(--display);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-html .business-main h1 {
-  font-size: clamp(24px, 2.4vw, 30px);
-}
-html .panel-heading h2,
-html .business-main .panel h2 {
-  font-size: 15px;
-}
-
-/* Botones: píldoras */
-html .button,
-html .want-button,
-html .agent-today-link,
-html .chip {
-  border-radius: 999px;
-}
-html .button.primary {
-  background: #0b0b0d;
-  color: #fff;
-}
-html .button.primary:hover {
-  background: #22242a;
-}
-html .button.secondary {
-  border: 1.5px solid var(--line);
-  background: #fff;
-}
 html .want-button {
+  border-radius: 999px;
   border: 1.5px solid var(--ink);
   background: #fff;
   color: var(--ink);
@@ -70,14 +55,6 @@ html .want-button {
 html .want-button:hover {
   background: var(--paper);
 }
-
-/* Tarjetas */
-html .panel {
-  border-radius: 18px;
-  border-color: var(--line);
-  box-shadow: none;
-}
-
 /* Barra superior de la demo y selector de vista */
 html .topbar {
   background: #fff;
@@ -111,11 +88,6 @@ html .dual-label {
   text-transform: uppercase;
   color: var(--muted);
 }
-html .dual-tabs button.active {
-  background: #0b0b0d;
-  color: #fff;
-  border-radius: 999px;
-}
 
 /* Pasos de la demo: barras azules */
 html .guide-progress li::before {
@@ -131,106 +103,6 @@ html .guide-steps li.active .guide-dot,
 html .guide-steps li.done .guide-dot {
   background: var(--x);
   border-color: var(--x);
-  color: #fff;
-}
-
-/* «El agente hoy»: negro con el trazo azul de la X, como «Tu estudio hoy» en Firma */
-html .agent-today {
-  background: #0b0b0d;
-  border-radius: 20px;
-}
-html .agent-today::after {
-  content: "";
-  position: absolute;
-  right: -40px;
-  bottom: -60px;
-  width: 220px;
-  height: 26px;
-  border-radius: 20px;
-  background: var(--x);
-  transform: rotate(-45deg);
-  pointer-events: none;
-}
-html .agent-today-badge {
-  color: #9fc0ff;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 13px;
-}
-html .agent-today h2 {
-  font-weight: 500;
-  font-size: clamp(15px, 1.35vw, 18px);
-  line-height: 1.4;
-  position: relative;
-  z-index: 1;
-}
-html .agent-today-metrics {
-  position: relative;
-  z-index: 1;
-}
-html .agent-today-metrics > div {
-  background: #17181c;
-  border-color: #26282e;
-  border-radius: 14px;
-}
-html .agent-today-metrics strong {
-  font-family: var(--display);
-  font-weight: 600;
-}
-html .agent-today-metrics span {
-  color: #aeb2bb;
-}
-html .agent-today-link {
-  background: #fff;
-  color: #000;
-  padding: 9px 16px;
-  position: relative;
-  z-index: 1;
-}
-html .agent-today-link:hover {
-  background: #e9ecf2;
-  filter: none;
-}
-
-/* Panel del negocio (vista «Solo negocio»): barra lateral negra como en Firma */
-html .sidebar {
-  background: #000;
-  border-right: 0;
-  color: #e9eaee;
-}
-html .sidebar .brand strong {
-  color: #fff;
-}
-html .sidebar .brand small {
-  color: #9ea3ad;
-  letter-spacing: 0;
-}
-html .sidebar nav button,
-html .sidebar-setting {
-  color: #b9bdc6;
-  border-radius: 12px;
-  /* Sin fundido: el paso de blanco a negro deja un instante sin contraste. */
-  transition: none;
-}
-html .sidebar nav button:hover,
-html .sidebar-setting:hover {
-  background: #15161a;
-  color: #fff;
-}
-html .sidebar nav button.active,
-html .sidebar-setting.active {
-  background: #fff;
-  color: #000;
-}
-
-/* Notificaciones y avisos */
-html .push,
-html .toast,
-html .demo-cta {
-  border-radius: 16px;
-}
-html .push {
-  background: #0b0b0d;
   color: #fff;
 }
 
@@ -270,43 +142,6 @@ html .onboarding-submit {
   color: #b4b8c1;
   padding-left: 12px;
   border-left: 1.5px solid #2c2e34;
-}
-
-/* Cabecera de la barra lateral: logo de la casa y, debajo, el negocio */
-.sidebar-anax {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 26px 6px 22px;
-  color: #fff;
-}
-.sidebar-anax svg {
-  height: 16px;
-  width: auto;
-}
-.sidebar-anax span {
-  font-size: 13px;
-  color: #9ea3ad;
-  padding-left: 10px;
-  border-left: 1.5px solid #2c2e34;
-}
-html .sidebar-business {
-  background: #101114;
-  border-radius: 14px;
-  padding: 10px;
-  margin-bottom: 16px;
-}
-.sidebar-initials {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #fff;
-  color: #000;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 13px;
-  flex: none;
 }
 
 /* ── Medidas comunes de ANAX (idénticas en Reservas y Firma) ──────────────
@@ -408,6 +243,8 @@ html .onboarding-main {
 }
 html .dual {
   grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+  height: calc(100dvh - 114px);
+  min-height: 600px;
 }
 html .dual-client {
   padding: 18px 26px 22px;
@@ -433,6 +270,72 @@ html .dual .wa-phone {
   min-height: 480px;
   max-height: none;
   margin-top: auto;
+}
+/* El panel, tal cual es: su barra lateral y su contenido, dentro de un marco
+   que ocupa el alto que queda. Solo se desplazan las listas de dentro. */
+html .dual-business {
+  container-type: normal;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 22px 22px;
+  overflow: hidden;
+  background: var(--paper);
+}
+html .dual-business > .dual-label {
+  margin: 0 0 12px;
+}
+.dual-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border: 1.5px solid #dcdfe5;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--paper);
+  container: frame / inline-size;
+}
+.dual-frame .sidebar {
+  position: static;
+  flex: none;
+  width: 212px;
+  padding: 24px 16px 0;
+  overflow-y: auto;
+}
+html .dual-frame .business-main {
+  margin: 0;
+  max-width: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 24px;
+  overflow: auto;
+  container-type: inline-size;
+}
+/* Si el panel se queda estrecho, la barra lateral solo con iconos */
+@container frame (max-width: 1000px) {
+  .dual-frame .sidebar {
+    width: 68px;
+    padding: 20px 10px 0;
+  }
+  .dual-frame .sidebar .brand > div,
+  .dual-frame .sidebar nav button > span:not(.nav-badge),
+  .dual-frame .sidebar-setting {
+    font-size: 0;
+  }
+  .dual-frame .sidebar .brand > div {
+    display: none;
+  }
+  .dual-frame .sidebar nav button,
+  .dual-frame .sidebar-setting {
+    justify-content: center;
+    padding: 10px 0;
+    position: relative;
+  }
+  .dual-frame .sidebar nav button .nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+  }
 }
 /* «Empezar de nuevo»: discreto, del mismo color que el fondo */
 .chat-restart {
@@ -473,7 +376,176 @@ html .dual .wa-phone {
     transition: none;
   }
 }
-/* En «Solo cliente» el botón va debajo del móvil: le dejamos sitio. */
+/* ── «Solo cliente»: el chat a la derecha y, a la izquierda, qué está pasando ── */
+html .client-shell .patient-main {
+  max-width: 1120px;
+  min-height: calc(100dvh - 114px);
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+html .client-shell .welcome-layout.layout-guide {
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 88px;
+  align-items: center;
+}
+html .layout-guide .chat-column {
+  max-width: 380px;
+  align-items: center;
+}
 html .layout-guide .wa-phone {
-  height: min(720px, calc(100dvh - 250px));
+  height: min(720px, calc(100dvh - 230px));
+  min-height: 520px;
+}
+/* En escritorio, «Solo cliente» cabe entera en la pantalla */
+@media (min-width: 1100px) and (min-height: 700px) {
+  html .view-client .app-footer {
+    display: none;
+  }
+  html .client-shell .patient-main {
+    height: calc(100dvh - 114px);
+    min-height: 0;
+  }
+}
+html .layout-guide .chat-restart {
+  margin: 12px 0 0;
+}
+html .guide {
+  max-width: 520px;
+}
+html .guide-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+html .guide h1 {
+  margin: 18px 0 0;
+  font-size: clamp(28px, 2.6vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+html .guide h1 span {
+  display: block;
+  color: #8d919a;
+}
+.guide-lead {
+  margin: 18px 0 0;
+  max-width: 44ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+/* Pasos como línea de tiempo, con el trazo azul de la X */
+html .guide-steps {
+  position: relative;
+  margin: 34px 0 0;
+  gap: 0;
+}
+html .guide-steps li {
+  position: relative;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 0 0 26px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted);
+}
+html .guide-steps li:last-child {
+  padding-bottom: 0;
+}
+html .guide-steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 34px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+html .guide-steps li.done:not(:last-child)::before {
+  background: var(--x);
+}
+html .guide-steps li.active,
+html .guide-steps li.done {
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+html .guide-steps li > span:last-child {
+  padding-top: 5px;
+}
+html .guide-steps li small {
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+html .guide-dot {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  font-size: 13px;
+}
+html .guide-steps li.active .guide-dot {
+  background: #fff;
+  border-color: var(--x);
+  color: var(--ink);
+  box-shadow: 0 0 0 5px rgba(46, 123, 255, 0.14);
+}
+html .guide-steps li.done .guide-dot {
+  background: var(--x);
+  border-color: var(--x);
+  color: #fff;
+}
+.guide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 1.5px solid var(--line);
+}
+html .guide-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.guide-dual {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 10px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guide-dual:hover {
+  background: var(--paper);
+}
+@media (max-width: 1099px) {
+  html .client-shell .welcome-layout.layout-guide {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    justify-items: center;
+  }
 }

@@ -22,7 +22,7 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
   await page.getByRole("radio", { name: "Peluquería / estética" }).check();
   await page.getByRole("button", { name: "Crear mi demo" }).click();
   await expect(
-    page.getByRole("button", { name: "A la vez", exact: true }),
+    page.getByRole("button", { name: "Simultáneo", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   const log = page.getByRole("log", { name: "Conversación" });
   await expect(log).toContainText("Soy el asistente de Peluquería Prueba");
@@ -278,9 +278,11 @@ test("en móvil abre el chat a pantalla completa con la guía", async ({
   await expect(page.getByRole("log", { name: "Conversación" })).toContainText(
     "Clínica Armonía",
   );
-  await expect(page.getByText("Ponte en el lugar de tu cliente")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "A la vez", exact: true }),
+    page.getByText("Pide cita como lo haría tu cliente"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Simultáneo", exact: true }),
   ).toHaveCount(0);
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
 });
@@ -410,7 +412,7 @@ test("agenda vacía: primera reserva por el chat, cargar ejemplo y volver a vaci
   // Primera reserva por WhatsApp desde la vista doble.
   await empty.getByRole("button", { name: "Probar el chat" }).click();
   await expect(
-    page.getByRole("button", { name: "A la vez", exact: true }),
+    page.getByRole("button", { name: "Simultáneo", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   const replies = page.getByRole("group", { name: "Respuestas rápidas" });
   await replies.getByRole("button", { name: "Reservar cita" }).click();
