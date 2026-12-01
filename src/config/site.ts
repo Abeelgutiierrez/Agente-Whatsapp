@@ -9,7 +9,7 @@ export const isFilled = (value: string) => !/\[[^\]]+\]/.test(value);
 
 export const BRAND = "ANA";
 export const PRODUCT_NAME = "[NOMBRE_PRODUCTO]";
-export const CITY = "Terrassa";
+export const CITY = "Terrassa e Igualada";
 
 /** WhatsApp de contacto comercial (con prefijo de país, sin espacios ni +). */
 export const WHATSAPP_NUMBER = "34665851521";
@@ -31,8 +31,8 @@ export type Founder = { name: string; role: string; photo: string };
 /** Si la foto no existe en /public, se muestra un avatar con las iniciales.
  *  Los fundadores con el nombre sin rellenar no se muestran. */
 export const FOUNDERS: Founder[] = [
-  { name: "Alejandro Mora", role: "[ROL]", photo: "/team/alejandro.jpg" },
-  { name: "Abel Gutierrez", role: "[ROL]", photo: "/team/abel.jpg" },
+  { name: "Alejandro Mora", role: "Cofundador", photo: "/team/alejandro.jpg" },
+  { name: "Abel Gutierrez", role: "Cofundador", photo: "/team/abel.jpg" },
 ];
 
 /** Franja "El problema". Las cifras se rellenan cuando las tengamos verificadas. */
