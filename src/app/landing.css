@@ -1434,3 +1434,58 @@ html:has(.lp) {
   background: var(--x);
   color: #fff;
 }
+
+/* ── Cabecera calcada de la de ANAX Firma publicada ───────────────────────
+   Medido en las dos webs: relleno 20 px 24 px, logo de 21 px de alto (85 px de
+   ancho), «Reservas» a 15,2 px, enlaces a 15,04 px con 22 px entre ellos y
+   «Contactar» de 139 × 41 px (relleno .7em 1.25em, icono de 18 px). */
+.lp-nav-inner {
+  height: auto;
+  padding: 20px 24px;
+}
+.lp-logo-svg {
+  height: 21px;
+}
+.lp-product {
+  font-size: 0.95rem;
+  line-height: normal;
+  padding: 0 0 0 12px;
+  border-left: 1.5px solid var(--linea-oscura);
+}
+.lp-nav-actions {
+  gap: 22px;
+}
+.lp-nav-actions > a:not(.lp-btn) {
+  font-size: 0.94rem;
+}
+.lp-nav .lp-btn-sm {
+  min-height: 0;
+  height: auto;
+  padding: 0.7em 1.25em;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  gap: 0.55em;
+  border-width: 1.5px;
+}
+.lp-nav .lp-btn-sm svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 640px) {
+  .lp-nav-inner {
+    height: auto;
+    padding: 16px;
+  }
+  .lp-logo-svg {
+    height: 21px;
+  }
+  .lp-product {
+    font-size: 0.95rem;
+  }
+  .lp-nav .lp-btn-sm {
+    min-height: 0;
+    height: auto;
+    padding: 0.7em 1.25em;
+    font-size: 0.95rem;
+  }
+}

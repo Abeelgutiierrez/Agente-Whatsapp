@@ -149,7 +149,21 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <WhatsAppIcon size={16} /> Contactar
+                  {/* Mismo bocadillo que la cabecera de ANAX Firma */}
+                  <svg
+                    viewBox="0 0 24 24"
+                    width={18}
+                    height={18}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z" />
+                  </svg>
+                  <span>Contactar</span>
                 </a>
               </nav>
             </div>
