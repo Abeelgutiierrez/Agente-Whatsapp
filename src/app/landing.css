@@ -1081,3 +1081,68 @@ html:has(.lp) {
 .lp-final {
   scroll-margin-top: 72px;
 }
+
+/* ── Medidas comunes de ANAX (idénticas en Reservas y Firma) ──────────────
+   Cabecera 80 px · logo 22 px · etiqueta del producto 15 px
+   Botón de la cabecera 40 px / 15 px · botón principal 54 px / 16,5 px · botón normal 44 px / 15 px
+   Móvil (≤ 640 px): cabecera 64 px · logo 20 px · botón de la cabecera 38 px / 14 px */
+.lp-nav-inner {
+  height: 80px;
+  padding: 0 24px;
+}
+.lp-logo {
+  gap: 12px;
+}
+.lp-logo-svg {
+  height: 22px;
+}
+.lp-product {
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 500;
+  padding: 3px 0 3px 12px;
+}
+.lp-nav-actions > a:not(.lp-btn) {
+  font-size: 15px;
+}
+.lp-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+  line-height: 1;
+}
+.lp-btn-sm {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.lp-btn-lg {
+  min-height: 54px;
+  padding: 0 28px;
+  font-size: 16.5px;
+}
+.lp-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.lp-btn-lg svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 640px) {
+  .lp-nav-inner {
+    height: 64px;
+    padding: 0 16px;
+  }
+  .lp-logo-svg {
+    height: 20px;
+  }
+  .lp-product {
+    font-size: 14px;
+  }
+  .lp-btn-sm {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}

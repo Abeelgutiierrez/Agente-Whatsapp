@@ -432,7 +432,7 @@ export function Workspace() {
             </div>
           ) : (
             <Link className="demo-home" href="/" aria-label="Volver a ANAX">
-              <AnaxMark size={36} />
+              <AnaxMark size={40} />
               <span>
                 <strong>Demo interactiva</strong>
                 <small>{business.name} · demo</small>

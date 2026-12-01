@@ -306,3 +306,74 @@ html .sidebar-business {
   font-size: 13px;
   flex: none;
 }
+
+/* ── Medidas comunes de ANAX (idénticas en Reservas y Firma) ──────────────
+   Cabecera 80 px · logo 22 px · etiqueta del producto 15 px · botón de la cabecera 40 px / 15 px */
+html .chooser-top {
+  max-width: 1180px;
+  height: 80px;
+  padding: 0 24px;
+}
+.chooser-logo svg {
+  height: 22px;
+}
+.chooser-logo span {
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 500;
+  padding: 3px 0 3px 12px;
+}
+html .chooser-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+}
+/* Barra de la demo: icono 40 px y «Lo quiero» como el botón de la cabecera */
+html .want-button {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 15px;
+  border-width: 1.5px;
+}
+@media (max-width: 640px) {
+  html .chooser-top {
+    height: 64px;
+    padding: 0 16px;
+  }
+  .chooser-logo svg {
+    height: 20px;
+  }
+  .chooser-logo span {
+    font-size: 14px;
+  }
+  html .chooser-chip {
+    height: 38px;
+    padding: 0 14px;
+  }
+  html .want-button {
+    min-height: 38px;
+    height: 38px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}
+/* «Crear mi demo» y el formulario, con las mismas medidas que en Firma */
+html .onboarding-form {
+  max-width: 672px;
+}
+html .onboarding-submit {
+  min-height: 54px;
+  font-size: 16.5px;
+}
+html .onboarding-main {
+  max-width: 720px;
+}
+@media (max-width: 640px) {
+  html .chooser-chip {
+    font-size: 12px;
+  }
+}
