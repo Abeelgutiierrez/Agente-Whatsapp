@@ -19,6 +19,7 @@ import { PageTitle } from "../ui";
 import { WhatsAppIcon } from "../whatsapp-icon";
 import {
   CountUp,
+  EmptyStart,
   StatusIcon,
   capitalize,
   enterClass,
@@ -112,10 +113,21 @@ export function Today({
             <span>Tiempo ahorrado</span>
           </div>
         </div>
-        <button className="agent-today-link" onClick={actions.goConversations}>
-          Ver conversaciones <ArrowRight size={15} aria-hidden />
-        </button>
+        {state.bookings.length || state.conversations.length ? (
+          <button
+            className="agent-today-link"
+            onClick={actions.goConversations}
+          >
+            Ver conversaciones <ArrowRight size={15} aria-hidden />
+          </button>
+        ) : (
+          <button className="agent-today-link" onClick={actions.tryChat}>
+            Haz tu primera reserva por WhatsApp{" "}
+            <ArrowRight size={15} aria-hidden />
+          </button>
+        )}
       </section>
+      <EmptyStart />
       {latest && latestClient && (
         <div className="just-in-wrap">
           <button
@@ -534,6 +546,12 @@ function Activity() {
           <span className="live-dot" /> En directo
         </span>
       </div>
+      {!recent.length && (
+        <p className="activity-empty">
+          Aún no hay actividad. Aparecerá aquí en cuanto el agente atienda a
+          alguien por WhatsApp.
+        </p>
+      )}
       <ul className="activity-list">
         {recent.map((c) => (
           <li key={c.id} className={enterClass(flash.get(c.id)).trim()}>

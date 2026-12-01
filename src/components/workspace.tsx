@@ -39,12 +39,7 @@ import { trackEvent } from "@/lib/track";
 import { AnaLogo, AnaMark } from "./brand";
 import { Badge, ErrorBox, Loading, Modal } from "./ui";
 export type Section =
-  | "today"
-  | "agenda"
-  | "conversations"
-  | "clients"
-  | "insights"
-  | "settings";
+  "today" | "agenda" | "conversations" | "clients" | "insights" | "settings";
 const navigation = [
   { id: "today", label: "Hoy", icon: House },
   { id: "agenda", label: "Agenda", icon: CalendarDays },
@@ -138,7 +133,10 @@ export function Workspace() {
         const before = snapshot.current;
         snapshot.current = takeSnapshot(data);
         const changed: Record<string, FlashKind> = {};
-        if (before) {
+        // Cargar o vaciar los datos de ejemplo no es «algo nuevo»: sin avisos.
+        const bulk =
+          before && Math.abs(data.bookings.length - before.bookings.size) > 20;
+        if (before && !bulk) {
           for (const b of data.bookings) {
             const old = before.bookings.get(b.id);
             if (old === undefined) changed[b.id] = "new";
@@ -166,11 +164,12 @@ export function Workspace() {
           );
         }
         // Reserva nueva por WhatsApp: notificación push simulada y coachmark.
-        const fresh = before
-          ? data.bookings.filter(
-              (b) => !before.bookings.has(b.id) && b.source === "WhatsApp",
-            )
-          : [];
+        const fresh =
+          before && !bulk
+            ? data.bookings.filter(
+                (b) => !before.bookings.has(b.id) && b.source === "WhatsApp",
+              )
+            : [];
         const last = fresh.at(-1);
         if (fresh.length)
           setRecentWhatsApp((ids) => [
@@ -327,6 +326,7 @@ export function Workspace() {
           flash={flash}
           coach={coach}
           onCoachDone={closeCoach}
+          onTryChat={() => switchView(wide ? "dual" : "client")}
         />
       )}
     </>

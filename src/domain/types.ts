@@ -157,6 +157,8 @@ export interface Meta {
   /** El visitante ya ha elegido nombre y sector (o el negocio de prueba). */
   onboarded?: boolean;
   sector?: Sector;
+  /** El visitante eligió empezar con la agenda vacía. */
+  empty?: boolean;
   /** Versión del seed: si cambia, las sesiones antiguas se regeneran. */
   seedVersion?: number;
 }

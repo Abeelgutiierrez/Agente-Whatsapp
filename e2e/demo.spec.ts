@@ -378,3 +378,64 @@ test("escritorio: cada vista cabe en la pantalla y la agenda filtra sin desplega
   await expect(clear).toHaveCount(0);
   await expect(page.locator(".cal-col-head")).toHaveCount(3);
 });
+
+test("agenda vacía: primera reserva por el chat, cargar ejemplo y volver a vaciar", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo");
+  await page.getByLabel("Nombre del negocio").fill("Taller Cero");
+  await page.getByRole("radio", { name: "Taller" }).check();
+  await page.getByRole("radio", { name: /Con la agenda vacía/ }).check();
+  await page.getByRole("button", { name: "Crear mi demo" }).click();
+  await page.getByRole("button", { name: "Solo negocio", exact: true }).click();
+  const empty = page.getByRole("region", { name: "Agenda vacía" });
+  await expect(empty).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".agent-today")).toContainText(
+    "El agente está activo",
+  );
+  // Todas las vistas aguantan sin datos.
+  const nav = page.locator(".sidebar");
+  for (const name of ["Agenda", "Conversaciones", "Clientes", "Informes"]) {
+    await nav.getByRole("button", { name, exact: true }).click();
+    await expect(empty).toBeVisible();
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    expect(axe.violations.map((v) => v.id), name).toEqual([]);
+  }
+  await nav.getByRole("button", { name: "Hoy", exact: true }).click();
+  // Primera reserva por WhatsApp desde la vista doble.
+  await empty.getByRole("button", { name: "Probar el chat" }).click();
+  await expect(
+    page.getByRole("button", { name: "A la vez", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const replies = page.getByRole("group", { name: "Respuestas rápidas" });
+  await replies.getByRole("button", { name: "Reservar cita" }).click();
+  await expect(replies.getByRole("button").first()).toContainText(
+    /aceite|Pre-ITV|neumáticos|Diagnosis/,
+  );
+  for (let i = 0; i < 3; i++) await replies.getByRole("button").first().click();
+  await replies.getByRole("button", { name: "Usar datos de prueba" }).click();
+  await replies.getByRole("button", { name: "Sí, confirmar" }).click();
+  await expect(page.locator(".dual-business .agent-today")).toContainText(
+    "ha atendido 1 conversación y ha reservado 1 cita",
+    { timeout: 10000 },
+  );
+  await expect(page.locator(".dual-business .empty-start")).toHaveCount(0);
+  // Cargar los datos de ejemplo y volver a vaciar desde Configuración.
+  await page.getByRole("button", { name: "Solo negocio", exact: true }).click();
+  await nav.getByRole("button", { name: "Configuración", exact: true }).click();
+  await page.getByRole("button", { name: "Cargar datos de ejemplo" }).click();
+  await expect(page.getByText("Datos de ejemplo cargados.")).toBeVisible();
+  await expect(page.locator(".sidebar .brand strong")).toHaveText("Taller Cero");
+  await page.getByRole("button", { name: "Vaciar agenda" }).click();
+  await page.getByRole("button", { name: "Sí, vaciar" }).click();
+  await expect(page.getByText(/^Agenda vacía\./)).toBeVisible();
+  await nav.getByRole("button", { name: "Hoy", exact: true }).click();
+  await expect(empty).toBeVisible();
+  await expect(page.locator(".push")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

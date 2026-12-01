@@ -88,6 +88,11 @@ export interface PanelActions {
   notify: (text: string, undo?: () => void) => void;
   message: (b?: Booking, c?: Client) => void;
   refresh: () => Promise<void>;
+  /** Lleva al chat de WhatsApp del cliente para hacer una reserva. */
+  tryChat: () => void;
+  /** Carga los datos de ejemplo del sector (o vacía la agenda). */
+  loadSample: () => Promise<void>;
+  clearAgenda: () => Promise<void>;
 }
 export const PanelContext = createContext<{
   state: State;
@@ -263,4 +268,36 @@ export function relativeTime(iso: string, now: string) {
     month: "short",
     timeZone: "Europe/Madrid",
   });
+}
+
+/** Agenda vacía: invita a la primera reserva o a cargar los datos de ejemplo. */
+export function EmptyStart() {
+  const { state, actions } = usePanel();
+  const [busy, setBusy] = useState(false);
+  if (state.bookings.length) return null;
+  return (
+    <div className="empty-start" role="region" aria-label="Agenda vacía">
+      <p>
+        <strong>Tu agenda está vacía</strong>
+        Haz tu primera reserva por WhatsApp y mira cómo llega aquí, o carga los
+        datos de ejemplo para ver el panel lleno.
+      </p>
+      <div className="button-row">
+        <button className="button primary small" onClick={actions.tryChat}>
+          Probar el chat
+        </button>
+        <button
+          className="button secondary small"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await actions.loadSample();
+            setBusy(false);
+          }}
+        >
+          Cargar datos de ejemplo
+        </button>
+      </div>
+    </div>
+  );
 }

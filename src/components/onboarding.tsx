@@ -20,9 +20,14 @@ export function Onboarding({
 }) {
   const [name, setName] = useState("");
   const [sector, setSector] = useState<Sector>(initialSector);
+  const [empty, setEmpty] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-  async function start(data: { name?: string; sector: Sector }) {
+  async function start(data: {
+    name?: string;
+    sector: Sector;
+    empty?: boolean;
+  }) {
     setError("");
     setBusy(data.name || "Clínica Armonía");
     try {
@@ -32,7 +37,9 @@ export function Onboarding({
         new Promise((resolve) => setTimeout(resolve, 900)),
       ]);
       trackEvent(
-        data.name ? `demo-personalizada:${data.sector}` : "demo-negocio-prueba",
+        data.name
+          ? `demo-personalizada:${data.sector}${data.empty ? ":vacia" : ""}`
+          : "demo-negocio-prueba",
       );
       onDone();
     } catch (e) {
@@ -69,7 +76,8 @@ export function Onboarding({
               className="onboarding-form"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (trimmed.length >= 2) start({ name: trimmed, sector });
+                if (trimmed.length >= 2)
+                  start({ name: trimmed, sector, empty });
               }}
             >
               <label className="onboarding-name">
@@ -104,6 +112,37 @@ export function Onboarding({
                     </label>
                   );
                 })}
+              </fieldset>
+              <fieldset className="onboarding-start">
+                <legend>¿Cómo quieres empezar?</legend>
+                <label className={!empty ? "is-selected" : ""}>
+                  <input
+                    type="radio"
+                    name="start"
+                    checked={!empty}
+                    onChange={() => setEmpty(false)}
+                  />
+                  <span>
+                    <strong>Con datos de ejemplo</strong>
+                    <small>
+                      Ves el agente trabajando desde el primer minuto.
+                    </small>
+                  </span>
+                </label>
+                <label className={empty ? "is-selected" : ""}>
+                  <input
+                    type="radio"
+                    name="start"
+                    checked={empty}
+                    onChange={() => setEmpty(true)}
+                  />
+                  <span>
+                    <strong>Con la agenda vacía</strong>
+                    <small>
+                      Como el primer día: haces tú la primera reserva.
+                    </small>
+                  </span>
+                </label>
               </fieldset>
               {error && (
                 <p className="cf-error" role="alert">

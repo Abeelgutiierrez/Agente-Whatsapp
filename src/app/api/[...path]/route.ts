@@ -11,6 +11,8 @@ import {
   updateConfig,
   simulateMessage,
   personalize,
+  emptyAgenda,
+  loadSample,
   DomainError,
 } from "@/domain/operations";
 import {
@@ -191,6 +193,15 @@ export async function POST(
           );
         return json(store.reset(undefined, sid, ip));
       }
+      // Cambios de datos de golpe: el límite de reservas empieza de nuevo.
+      if (body.action === "personalize")
+        return json(store.replace((s) => personalize(s, body.data), sid, ip));
+      if (body.action === "clear")
+        return json(
+          store.replace((s) => emptyAgenda(s).meta, sid, ip),
+        );
+      if (body.action === "sample")
+        return json(store.replace((s) => loadSample(s).meta, sid, ip));
       return json(
         mutate((state) => {
           if (body.action === "book")
@@ -198,8 +209,6 @@ export async function POST(
           if (body.action === "change") return changeBooking(state, body.data);
           if (body.action === "client") return updateClient(state, body.data);
           if (body.action === "config") return updateConfig(state, body.data);
-          if (body.action === "personalize")
-            return personalize(state, body.data);
           if (body.action === "message")
             return simulateMessage(state, body.data);
           if (body.action === "conversation")

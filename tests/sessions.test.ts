@@ -119,3 +119,54 @@ describe("demo personalizada", () => {
     expect(store.read("q").meta.onboarded).toBe(true);
   });
 });
+
+describe("agenda vacía o con datos de ejemplo", () => {
+  it("empieza vacía con servicios, equipo y horarios", async () => {
+    const { personalize } = await import("@/domain/operations");
+    const store = new Store(":memory:");
+    store.replace(
+      (s) => personalize(s, { name: "Taller Vacío", sector: "taller", empty: true }),
+      "e",
+    );
+    const s = store.read("e");
+    expect(s.business.name).toBe("Taller Vacío");
+    expect(s.meta).toMatchObject({ onboarded: true, empty: true, sector: "taller" });
+    expect(s.bookings).toEqual([]);
+    expect(s.clients).toEqual([]);
+    expect(s.conversations).toEqual([]);
+    expect(s.services.find((x) => x.id === "osteo")?.name).toBe("Pre-ITV");
+    expect(s.schedules.length).toBeGreaterThan(0);
+  });
+  it("carga los datos de ejemplo conservando el nombre y vuelve a vaciar", async () => {
+    const { personalize, loadSample, emptyAgenda, createBooking } =
+      await import("@/domain/operations");
+    const { availability } = await import("@/domain/availability");
+    const store = new Store(":memory:");
+    store.replace(
+      (s) => personalize(s, { name: "Pelu Ana", sector: "peluqueria", empty: true }),
+      "f",
+    );
+    store.replace((s) => loadSample(s), "f");
+    const full = store.read("f");
+    expect(full.business.name).toBe("Pelu Ana");
+    expect(full.meta.empty).toBeFalsy();
+    expect(full.bookings.length).toBeGreaterThan(100);
+    expect(full.services.find((x) => x.id === "fisio")?.name).toBe(
+      "Corte y peinado",
+    );
+    // Cargar muchos datos de golpe no consume el límite de reservas de la sesión.
+    store.mutate((s) => {
+      const slot = availability(s, "fisio", s.meta.now.slice(0, 10)).slots[0] ??
+        availability(s, "fisio", s.bookings.at(-1)!.start.slice(0, 10)).slots[0];
+      return createBooking(s, {
+        serviceId: "fisio",
+        ...slot,
+        operationKey: "tras-cargar-ejemplo",
+        client: { name: "Prueba Límite", phone: "600000777", privacyConsent: true },
+      });
+    }, "f");
+    store.replace((s) => emptyAgenda(s), "f");
+    expect(store.read("f").bookings).toEqual([]);
+    expect(store.read("f").meta.empty).toBe(true);
+  });
+});

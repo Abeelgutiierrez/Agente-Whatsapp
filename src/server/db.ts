@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { State } from "@/domain/types";
 import { createSeed, SEED_VERSION } from "@/domain/seed";
-import { DomainError } from "@/domain/operations";
+import { DomainError, emptyAgenda } from "@/domain/operations";
 
 /** Sesión usada por los tests y scripts que no pasan una cookie. */
 export const LOCAL_SID = "local";
@@ -66,6 +66,7 @@ export class Store {
     seed.meta.revision = state.meta.revision + 1;
     seed.meta.onboarded = state.meta.onboarded;
     if (state.meta.onboarded) seed.business.name = state.business.name;
+    if (state.meta.empty) emptyAgenda(seed);
     const fresh = JSON.stringify(seed);
     this.db
       .prepare(
@@ -128,6 +129,29 @@ export class Store {
           );
         state.meta.revision++;
         this.write(sid, state);
+        return result;
+      })
+      .immediate();
+  }
+  /**
+   * Cambia de golpe los datos de la sesión (vaciar la agenda, cargar los de
+   * ejemplo, personalizar). El límite de reservas nuevas cuenta desde aquí.
+   */
+  replace<T>(action: (state: State) => T, sid = LOCAL_SID, ip = ""): T {
+    this.tick();
+    return this.db
+      .transaction(() => {
+        const row = this.row(sid);
+        const state = row
+          ? (JSON.parse(row.state) as State)
+          : this.create(sid, ip);
+        const result = action(state);
+        state.meta.revision++;
+        this.db
+          .prepare(
+            "UPDATE sessions SET state = ?, base_bookings = ?, updated_at = ? WHERE sid = ?",
+          )
+          .run(JSON.stringify(state), state.bookings.length, Date.now(), sid);
         return result;
       })
       .immediate();

@@ -580,16 +580,51 @@ export function simulateMessage(state: State, raw: unknown) {
   return message;
 }
 
+/** Deja la agenda sin datos: se conservan negocio, servicios, equipo y horarios. */
+export function emptyAgenda(state: State) {
+  state.bookings = [];
+  state.clients = [];
+  state.events = [];
+  state.messages = [];
+  state.operations = [];
+  state.conversations = [];
+  state.waitlist = [];
+  state.blocks = [];
+  state.meta.empty = true;
+  return state;
+}
+
+/**
+ * Vuelve a cargar los datos de ejemplo del sector, conservando el nombre del
+ * negocio, el sector y que ya pasó por la pantalla inicial.
+ */
+export function loadSample(state: State) {
+  const fresh = createSeed(
+    new Date(state.meta.now),
+    state.meta.sector || "clinica",
+    state.business.name,
+  );
+  const { revision, onboarded } = state.meta;
+  const version = state.business.version;
+  Object.assign(state, fresh);
+  state.meta.revision = revision;
+  state.meta.onboarded = onboarded;
+  state.business.version = version + 1;
+  return state;
+}
+
 /**
  * Adapta la demo al negocio del visitante: vuelve a generar los datos de
  * ejemplo (servicios, precios, roles y conversaciones) para su sector y con su
- * nombre. Las citas mantienen sus días y horas.
+ * nombre. Las citas mantienen sus días y horas. Con `empty`, la agenda empieza
+ * vacía (solo servicios, equipo y horarios).
  */
 export function personalize(state: State, raw: unknown) {
   const input = z
     .object({
       name: line(60, 2, "Escribe el nombre de tu negocio.").optional(),
       sector: z.enum(sectors).default("clinica"),
+      empty: z.boolean().default(false),
     })
     .parse(raw);
   const fresh = createSeed(new Date(state.meta.now), input.sector, input.name);
@@ -599,5 +634,6 @@ export function personalize(state: State, raw: unknown) {
   state.meta.revision = revision;
   state.business.version = version + 1;
   state.meta.onboarded = true;
+  if (input.empty) emptyAgenda(state);
   return { business: state.business, meta: state.meta };
 }

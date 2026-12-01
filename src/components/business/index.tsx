@@ -26,6 +26,7 @@ import {
 } from "./details";
 import { Insights } from "./insights";
 import {
+  EmptyStart,
   FlashContext,
   PanelContext,
   type FlashKind,
@@ -48,6 +49,8 @@ type Props = {
   /** Reserva señalada por el coachmark del momento "wow". */
   coach?: string | null;
   onCoachDone?: () => void;
+  /** Abre el chat de WhatsApp del cliente (vista doble o solo cliente). */
+  onTryChat?: () => void;
 };
 
 export function Business({
@@ -62,6 +65,7 @@ export function Business({
   flash = {},
   coach = null,
   onCoachDone,
+  onTryChat = () => {},
 }: Props) {
   const flashSet = useMemo(
     () => new Map(Object.entries(flash) as [string, FlashKind][]),
@@ -182,6 +186,25 @@ export function Business({
       });
     },
     refresh: () => refresh(true),
+    tryChat: onTryChat,
+    loadSample: async () => {
+      try {
+        await api("admin", { action: "sample", data: null });
+        await refresh(true);
+        notify("Datos de ejemplo cargados.");
+      } catch (e) {
+        notify((e as Error).message);
+      }
+    },
+    clearAgenda: async () => {
+      try {
+        await api("admin", { action: "clear", data: null });
+        await refresh(true);
+        notify("Agenda vacía. Servicios, equipo y horarios se mantienen.");
+      } catch (e) {
+        notify((e as Error).message);
+      }
+    },
   };
   const conversationOf = selected
     ? state.conversations.find((c) => c.bookingId === selected.id)
@@ -199,6 +222,7 @@ export function Business({
     <PanelContext.Provider value={{ state, actions }}>
       <FlashContext.Provider value={flashSet}>
         <div className={`panel-section section-${section}`}>
+          {section !== "settings" && section !== "today" && <EmptyStart />}
           {section === "today" && (
             <Today
               recentWhatsApp={recentWhatsApp}
@@ -235,7 +259,14 @@ export function Business({
           )}
           {section === "insights" && <Insights />}
           {section === "settings" && (
-            <Settings state={state} refresh={refresh} notify={notify} />
+            <Settings
+              key={`${state.business.version}-${state.bookings.length === 0}`}
+              state={state}
+              refresh={refresh}
+              notify={notify}
+              onClear={actions.clearAgenda}
+              onSample={actions.loadSample}
+            />
           )}
         </div>
         {client && (

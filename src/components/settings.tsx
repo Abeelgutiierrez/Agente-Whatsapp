@@ -47,16 +47,21 @@ export function Settings({
   state,
   refresh,
   notify,
+  onClear,
+  onSample,
 }: {
   state: State;
   refresh: (force?: boolean) => Promise<void>;
   notify: (s: string) => void;
+  onClear: () => Promise<void>;
+  onSample: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState(() => draftFrom(state));
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("business");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reset, setReset] = useState(false);
+  const [clear, setClear] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [professional, setProfessional] = useState(state.professionals[0].id);
   const [block, setBlock] = useState({
@@ -896,6 +901,63 @@ export function Settings({
           </button>
         </div>
       </section>
+      <section className="data-panel" aria-labelledby="data-title">
+        <div>
+          <h2 id="data-title">Datos de la demo</h2>
+          <p>
+            {state.bookings.length
+              ? `${state.bookings.length} citas y ${state.clients.length} clientes de ejemplo. Vacía la agenda para empezar como el primer día.`
+              : "La agenda está vacía. Carga los datos de ejemplo para ver el panel lleno."}{" "}
+            Servicios, equipo y horarios se mantienen.
+          </p>
+        </div>
+        <div className="button-row">
+          {state.bookings.length > 0 && (
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={() => setClear(true)}
+            >
+              Vaciar agenda
+            </button>
+          )}
+          <button
+            className="button secondary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onSample();
+              setBusy(false);
+            }}
+          >
+            Cargar datos de ejemplo
+          </button>
+        </div>
+      </section>
+      <Modal
+        open={clear}
+        onClose={() => setClear(false)}
+        title="¿Vaciar la agenda?"
+        description="Se borran citas, clientes y conversaciones de esta demo. Servicios, equipo y horarios se mantienen."
+      >
+        <div className="button-row">
+          <button className="button secondary" onClick={() => setClear(false)}>
+            Conservar datos
+          </button>
+          <button
+            className="button danger"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onClear();
+              setBusy(false);
+              setClear(false);
+            }}
+          >
+            Sí, vaciar
+          </button>
+        </div>
+      </Modal>
       <section className="reset-panel">
         <div>
           <h3>Preparar una nueva demostración</h3>
@@ -978,7 +1040,11 @@ function WeekGrid({
   const to = Math.ceil(Math.max(1260, ...all) / 60) * 60;
   const pct = (m: number) => ((m - from) / (to - from)) * 100;
   return (
-    <div className="week-grid" role="group" aria-label="Horario semanal del equipo">
+    <div
+      className="week-grid"
+      role="group"
+      aria-label="Horario semanal del equipo"
+    >
       <div className="week-grid-row week-grid-head" aria-hidden>
         <span>Profesional</span>
         {DAYS.map(([d, label]) => (
@@ -995,7 +1061,14 @@ function WeekGrid({
             key={p.id}
             className={`week-grid-row${selected === p.id ? " selected" : ""}`}
             aria-pressed={selected === p.id}
-            aria-label={`${p.name}: ${DAYS.map(([d, label]) => `${label} ${hours(d).map((s) => `${s.startTime}–${s.endTime}`).join(" y ") || "libre"}`).join("; ")}. Editar su horario`}
+            aria-label={`${p.name}: ${DAYS.map(
+              ([d, label]) =>
+                `${label} ${
+                  hours(d)
+                    .map((s) => `${s.startTime}–${s.endTime}`)
+                    .join(" y ") || "libre"
+                }`,
+            ).join("; ")}. Editar su horario`}
             onClick={() => onSelect(p.id)}
           >
             <span className="week-grid-name" aria-hidden>
