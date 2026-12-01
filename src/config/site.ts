@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// Datos de ANA que se muestran en la web.
+// Datos de ANAX que se muestran en la web.
 // Todo lo que va entre [CORCHETES] está PENDIENTE DE RELLENAR.
 // Editar solo este archivo (y sectors.ts para el copy por sector).
 // ─────────────────────────────────────────────────────────────
@@ -7,14 +7,14 @@
 /** true si el texto ya no contiene ningún [PLACEHOLDER]. */
 export const isFilled = (value: string) => !/\[[^\]]+\]/.test(value);
 
-export const BRAND = "ANA";
+export const BRAND = "ANAX";
 export const PRODUCT_NAME = "[NOMBRE_PRODUCTO]";
 export const CITY = "Terrassa e Igualada";
 
 /** WhatsApp de contacto comercial (con prefijo de país, sin espacios ni +). */
 export const WHATSAPP_NUMBER = "34640741808";
 /** Enlace a WhatsApp con un mensaje ya escrito. */
-export const whatsappUrl = (text = `Hola, me interesa ANA para mi negocio`) =>
+export const whatsappUrl = (text = `Hola, me interesa ANAX para mi negocio`) =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 
 export const PHONE = "640 741 808";
@@ -83,7 +83,7 @@ export const FAQ: { question: string; answer: string }[] = [
   {
     question: "¿Funciona con la agenda o el programa que ya uso?",
     answer:
-      "Se puede conectar el agente directamente a tu sistema actual, pero es un trabajo a medida que vemos contigo caso por caso. Si no, empiezas con el panel de ANA, que ya incluye la agenda.",
+      "Se puede conectar el agente directamente a tu sistema actual, pero es un trabajo a medida que vemos contigo caso por caso. Si no, empiezas con el panel de ANAX, que ya incluye la agenda.",
   },
   {
     question: "¿Quién me ayuda si algo falla?",

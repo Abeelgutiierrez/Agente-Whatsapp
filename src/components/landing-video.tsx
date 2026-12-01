@@ -26,7 +26,7 @@ export function LandingVideo() {
         controls={stage === "playing"}
         onEnded={() => setStage("ended")}
         onPlay={() => setStage("playing")}
-        aria-label="Vídeo: cómo funciona ANA en 40 segundos"
+        aria-label="Vídeo: cómo funciona ANAX en 40 segundos"
       />
       {stage === "idle" && (
         <button className="lp-play" onClick={play}>

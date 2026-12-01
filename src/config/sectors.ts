@@ -29,7 +29,7 @@ export const SECTORS = {
     title,
     subtitle:
       "Tus clientes reservan solos por WhatsApp, a cualquier hora. Tú lo ves todo en un panel: agenda, clientes y horarios. Pensado para clínicas, talleres, peluquerías y centros de estética.",
-    seoTitle: `Reservas por WhatsApp para pequeños negocios en ${CITY} | ANA`,
+    seoTitle: `Reservas por WhatsApp para pequeños negocios en ${CITY} | ANAX`,
     seoDescription: `Tus clientes reservan solos por WhatsApp y tú lo ves todo en un panel. Para clínicas, talleres, peluquerías y centros de estética de ${CITY}.`,
     exampleMessage: "Hola, ¿tenéis hueco esta semana?",
     services: ["una revisión", "un corte", "una sesión"],
@@ -41,7 +41,7 @@ export const SECTORS = {
     title,
     subtitle:
       "Tus pacientes reservan solos por WhatsApp, a cualquier hora, mientras tú atiendes en consulta. Tú lo ves todo en un panel: agenda, pacientes y horarios. Pensado para clínicas de fisioterapia, podología, dental y centros de salud.",
-    seoTitle: `Reservas por WhatsApp para clínicas en ${CITY} | ANA`,
+    seoTitle: `Reservas por WhatsApp para clínicas en ${CITY} | ANAX`,
     seoDescription: `Tus pacientes piden cita por WhatsApp a cualquier hora y tú lo ves en tu agenda. Para clínicas de ${CITY} y alrededores.`,
     exampleMessage: "Hola, ¿tenéis hueco para fisio el jueves?",
     services: ["fisioterapia", "podología", "una primera visita"],
@@ -53,7 +53,7 @@ export const SECTORS = {
     title,
     subtitle:
       "Tus clientes piden cita por WhatsApp, a cualquier hora, sin interrumpirte con las manos en el motor. Tú lo ves todo en un panel: agenda, clientes y horarios. Pensado para talleres mecánicos, de neumáticos y de chapa y pintura.",
-    seoTitle: `Reservas por WhatsApp para talleres en ${CITY} | ANA`,
+    seoTitle: `Reservas por WhatsApp para talleres en ${CITY} | ANAX`,
     seoDescription: `Tus clientes piden cita para el coche por WhatsApp y tú la ves en tu agenda. Para talleres de ${CITY} y alrededores.`,
     exampleMessage: "Hola, ¿podéis cambiarme el aceite esta semana?",
     services: ["un cambio de aceite", "la pre-ITV", "un cambio de neumáticos"],
@@ -65,7 +65,7 @@ export const SECTORS = {
     title,
     subtitle:
       "Tus clientas y clientes reservan solos por WhatsApp, a cualquier hora, mientras tú estás con las tijeras. Tú lo ves todo en un panel: agenda, clientes y horarios. Pensado para peluquerías, barberías y centros de estética.",
-    seoTitle: `Reservas por WhatsApp para peluquerías y estética en ${CITY} | ANA`,
+    seoTitle: `Reservas por WhatsApp para peluquerías y estética en ${CITY} | ANAX`,
     seoDescription: `Tus clientes reservan corte, color o tratamiento por WhatsApp y tú lo ves en tu agenda. Para peluquerías y centros de estética de ${CITY}.`,
     exampleMessage: "Hola, ¿tenéis hueco para corte y color el sábado?",
     services: ["un corte", "color", "una limpieza facial"],

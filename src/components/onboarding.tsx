@@ -6,7 +6,7 @@ import { SECTOR_PRESETS } from "@/domain/sectors";
 import type { Sector } from "@/domain/types";
 import { api } from "@/lib/http";
 import { trackEvent } from "@/lib/track";
-import { AnaMark } from "./brand";
+import { AnaxMark } from "./brand";
 import { sectorIcons } from "./sector-icon";
 
 // Pantalla previa a la demo: el visitante pone el nombre de su negocio (o usa
@@ -51,8 +51,8 @@ export function Onboarding({
   return (
     <div className="chooser onboarding">
       <header className="chooser-top">
-        <Link href="/" aria-label="ANA, volver a la web">
-          <AnaMark size={36} />
+        <Link href="/" aria-label="ANAX, volver a la web">
+          <AnaxMark size={36} />
         </Link>
         <span className="chooser-chip">Demo interactiva</span>
       </header>

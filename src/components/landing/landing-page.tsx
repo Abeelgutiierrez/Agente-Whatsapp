@@ -15,7 +15,7 @@ import {
   Play,
   Users,
 } from "lucide-react";
-import { AnaLogo, AnaMark } from "@/components/brand";
+import { AnaxLogo, AnaxMark } from "@/components/brand";
 import { ContactForm } from "@/components/contact";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { LandingVideo } from "@/components/landing-video";
@@ -129,7 +129,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
         <header className="lp-nav">
           <div className="lp-nav-inner">
             <Link href="/" className="lp-logo" aria-label={`${BRAND}, inicio`}>
-              <AnaMark size={38} />
+              <AnaxMark size={38} />
             </Link>
             <nav className="lp-nav-actions" aria-label="Acciones principales">
               <a
@@ -285,7 +285,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
               <a
                 className="lp-btn lp-btn-primary lp-btn-lg"
                 href={whatsappUrl(
-                  "Hola, quiero una plaza de la oferta de lanzamiento de ANA para mi negocio",
+                  "Hola, quiero una plaza de la oferta de lanzamiento de ANAX para mi negocio",
                 )}
                 data-cta="oferta"
                 target="_blank"
@@ -374,7 +374,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
             className="lp-final"
             aria-labelledby="lp-final-title"
           >
-            <AnaLogo className="lp-final-logo" title="" />
+            <AnaxLogo className="lp-final-logo" title="" />
             <h2 id="lp-final-title">¿Lo vemos funcionando en tu negocio?</h2>
             <p>
               Te lo enseñamos con tus servicios y tus horarios. Sin compromiso.
@@ -410,7 +410,7 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
         {/* 10. Footer */}
         <footer className="lp-footer">
           <div className="lp-footer-brand">
-            <AnaLogo className="lp-footer-logo" />
+            <AnaxLogo className="lp-footer-logo" />
             <span>{BRAND} · Software para pequeños negocios</span>
           </div>
           <ul className="lp-footer-contact">

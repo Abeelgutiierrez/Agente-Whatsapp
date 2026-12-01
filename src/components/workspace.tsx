@@ -36,7 +36,7 @@ import { SECTOR_PRESETS } from "@/domain/sectors";
 import type { Sector } from "@/domain/types";
 import { whatsappUrl } from "@/config/site";
 import { trackEvent } from "@/lib/track";
-import { AnaLogo, AnaMark } from "./brand";
+import { AnaxLogo, AnaxMark } from "./brand";
 import { Badge, ErrorBox, Loading, Modal } from "./ui";
 export type Section =
   "today" | "agenda" | "conversations" | "clients" | "insights" | "settings";
@@ -376,10 +376,10 @@ export function Workspace() {
             href="/demo?vista=negocio"
             aria-label={`${business.name}, inicio`}
           >
-            <AnaMark size={38} />
+            <AnaxMark size={38} />
             <div>
               <strong>{business.name}</strong>
-              <small>PANEL · ANA</small>
+              <small>PANEL · ANAX</small>
             </div>
           </Link>
           <SectionNav
@@ -405,8 +405,8 @@ export function Workspace() {
       <div className="main-shell">
         <header className="topbar">
           {shown === "business" ? (
-            <Link className="topbar-logo" href="/" aria-label="Volver a ANA">
-              <AnaMark size={34} />
+            <Link className="topbar-logo" href="/" aria-label="Volver a ANAX">
+              <AnaxMark size={34} />
             </Link>
           ) : null}
           {shown === "business" ? (
@@ -420,8 +420,8 @@ export function Workspace() {
               </strong>
             </div>
           ) : (
-            <Link className="demo-home" href="/" aria-label="Volver a ANA">
-              <AnaMark size={36} />
+            <Link className="demo-home" href="/" aria-label="Volver a ANAX">
+              <AnaxMark size={36} />
               <span>
                 <strong>Demo interactiva</strong>
                 <small>{business.name} · demo</small>
@@ -465,7 +465,7 @@ export function Workspace() {
               className="want-button"
               data-cta="demo-lo-quiero"
               href={whatsappUrl(
-                "Hola, he probado la demo de ANA y lo quiero para mi negocio",
+                "Hola, he probado la demo de ANAX y lo quiero para mi negocio",
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -535,8 +535,8 @@ export function Workspace() {
         )}
         {shown !== "dual" && (
           <footer className="app-footer">
-            <AnaLogo className="app-footer-logo" title="ANA" />
-            Demo de ANA · datos de ejemplo
+            <AnaxLogo className="app-footer-logo" title="ANAX" />
+            Demo de ANAX · datos de ejemplo
             <Link href="/">Volver a la web</Link>
           </footer>
         )}
@@ -670,7 +670,7 @@ export function Workspace() {
               className="button primary"
               data-cta="demo-final"
               href={whatsappUrl(
-                "Hola, he probado la demo de ANA y quiero que me lo montéis en mi negocio",
+                "Hola, he probado la demo de ANAX y quiero que me lo montéis en mi negocio",
               )}
               target="_blank"
               rel="noopener noreferrer"

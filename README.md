@@ -53,7 +53,7 @@ npm ci
 npm run dev
 ```
 
-Abre http://localhost:3000 para ver la landing con el vídeo de ANA; el botón **Probar la demo** lleva a http://localhost:3000/demo, donde se elige vista cliente o vista negocio (también directas con `/demo?vista=cliente` y `/demo?vista=negocio`). La primera ejecución crea `data/armonia.db` con datos de ejemplo. Recargar la página o reiniciar el servidor conserva los cambios. Internet solo se necesita para instalar las dependencias y, opcionalmente, los navegadores de pruebas. Los recursos de la aplicación son locales.
+Abre http://localhost:3000 para ver la landing con el vídeo de ANAX; el botón **Probar la demo** lleva a http://localhost:3000/demo, donde se elige vista cliente o vista negocio (también directas con `/demo?vista=cliente` y `/demo?vista=negocio`). La primera ejecución crea `data/armonia.db` con datos de ejemplo. Recargar la página o reiniciar el servidor conserva los cambios. Internet solo se necesita para instalar las dependencias y, opcionalmente, los navegadores de pruebas. Los recursos de la aplicación son locales.
 
 Para presentar una versión compilada:
 
@@ -66,7 +66,7 @@ Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos
 
 ## Web comercial (landing)
 
-- Textos y datos de ANA: **`src/config/site.ts`**. Todo lo pendiente va entre `[CORCHETES]` (precio, teléfonos, WhatsApp, equipo, cifras, respuestas de la FAQ). `SHOW_PRICE = false` oculta la línea de precio.
+- Textos y datos de ANAX: **`src/config/site.ts`**. Todo lo pendiente va entre `[CORCHETES]` (precio, teléfonos, WhatsApp, equipo, cifras, respuestas de la FAQ). `SHOW_PRICE = false` oculta la línea de precio.
 - Copy por sector: **`src/config/sectors.ts`**. Rutas: `/` (genérica), `/clinicas`, `/talleres`, `/peluquerias`.
 - Nuevo sector: añade una entrada en `SECTORS` y copia `src/app/clinicas/page.tsx` a `src/app/<slug>/page.tsx` cambiando la clave.
 - Fotos del equipo: `public/team/alejandro.jpg` y `public/team/socio.jpg` (si no existen se muestran las iniciales).

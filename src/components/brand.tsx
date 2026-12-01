@@ -1,7 +1,10 @@
-// Logo de ANA dibujado en SVG para que se vea nítido a cualquier tamaño.
-export function AnaLogo({
+// Logo de ANAX dibujado en SVG para que se vea nítido a cualquier tamaño.
+// ΛИΛ en el color del texto y la X con su trazo azul por delante.
+export const ANAX_BLUE = "#2f7cff";
+
+export function AnaxLogo({
   className,
-  title = "ANA",
+  title = "ANAX",
 }: {
   className?: string;
   title?: string;
@@ -9,24 +12,27 @@ export function AnaLogo({
   return (
     <svg
       className={className}
-      viewBox="0 0 620 215"
+      viewBox="150 400 726 222"
       {...(title
         ? { role: "img", "aria-label": title }
         : { "aria-hidden": true })}
       fill="none"
       stroke="currentColor"
-      strokeWidth={40}
+      strokeWidth={44}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M25 190 110 25l80 165" />
-      <path d="M245 25v165L380 25v165" />
-      <path d="M435 190l85-165 75 165" />
+      <path d="M178 594 238 430l62 164" />
+      <path d="M365 430v164l105-164v164" />
+      <path d="M535 594 597 430l63 164" />
+      {/* Trazo blanco de la X, cortado donde pasa el azul */}
+      <path d="M722 430l38 50M808 543l37 51" />
+      <path d="M845 430 722 594" stroke={ANAX_BLUE} />
     </svg>
   );
 }
 
-export function AnaMark({
+export function AnaxMark({
   size = 40,
   className = "",
 }: {
@@ -39,7 +45,7 @@ export function AnaMark({
       style={{ width: size, height: size }}
       aria-hidden
     >
-      <AnaLogo title="" />
+      <AnaxLogo title="" />
     </span>
   );
 }

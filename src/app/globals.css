@@ -3926,19 +3926,19 @@ td {
   }
 }
 
-/* ANA: identidad compartida entre la web y la demo */
+/* ANAX: identidad compartida entre la web y la demo */
 .ana-mark {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  background: #0b0b0d;
+  background: linear-gradient(180deg, #16161b 0%, #060608 100%);
   color: #fff;
   border-radius: 24%;
   border: 1px solid #ffffff26;
   box-shadow: inset 0 1px 0 #ffffff14;
 }
 .ana-mark svg {
-  width: 64%;
+  width: 72%;
 }
 .sidebar .ana-mark {
   border-color: #0b0b0d;

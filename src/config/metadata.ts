@@ -12,10 +12,10 @@ export function sectorMetadata(copy: SectorCopy): Metadata {
       title: copy.seoTitle,
       description: copy.seoDescription,
       url,
-      siteName: "ANA",
+      siteName: "ANAX",
       locale: "es_ES",
       type: "website",
-      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "ANA" }],
+      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "ANAX" }],
     },
     twitter: {
       card: "summary_large_image",

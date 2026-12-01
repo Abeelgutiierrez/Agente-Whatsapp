@@ -7,7 +7,7 @@ const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "ANA · Reservas, clientes y horarios",
+  title: "ANAX · Reservas, clientes y horarios",
   description:
     "Software a medida para pequeños negocios: reservas 24/7 por WhatsApp, agenda y clientes en un solo panel.",
 };
