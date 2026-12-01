@@ -87,7 +87,7 @@ export function Today({
               Hoy el agente ha atendido{" "}
               {plural(impact.conversations, "conversación", "conversaciones")} y
               ha reservado {plural(impact.bookings, "cita", "citas")} (+
-              {money(impact.revenue)}). Tú no has cogido ni una llamada.
+              {money(impact.revenue)}). Tú no has tenido que contestar ni un mensaje.
             </>
           ) : (
             "El agente está activo. Las reservas de hoy aparecerán aquí."

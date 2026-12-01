@@ -19,7 +19,7 @@ export type SectorCopy = {
   demoHref: string;
 };
 
-const title = "Menos llamadas. Más tiempo para tus clientes.";
+const title = "Menos mensajes que contestar. Más tiempo para tus clientes.";
 
 export const SECTORS = {
   general: {

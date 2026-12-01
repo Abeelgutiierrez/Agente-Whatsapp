@@ -39,7 +39,7 @@ export const FOUNDERS: Founder[] = [
 
 /** Franja "El problema". Las cifras se rellenan cuando las tengamos verificadas. */
 export const PROBLEM_POINTS = [
-  "Cada llamada que no coges es una cita que se va a otro sitio.",
+  "Cada WhatsApp que tardas en contestar es una cita que se va a otro sitio.",
   "[X] de cada [Y] clientes no vuelven a llamar si no les contestas. [DATO_PENDIENTE]",
   "Una cita perdida al día son ~[X] € al mes. [DATO_PENDIENTE]",
 ];

@@ -45,7 +45,7 @@ const features = [
   {
     icon: CalendarCheck,
     title: "Reservas mientras trabajas",
-    text: "Tus clientes eligen servicio, día y hora por WhatsApp o desde el móvil, a cualquier hora. Tú no coges el teléfono.",
+    text: "Tus clientes eligen servicio, día y hora por WhatsApp o desde el móvil, a cualquier hora. Tú no tienes que contestar.",
   },
   {
     icon: Clock,
