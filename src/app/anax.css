@@ -1,0 +1,308 @@
+/*
+ * Capa ANAX para la demo y el panel del negocio: la misma identidad que ANAX Firma.
+ * Se carga la última y solo cambia colores, tipografía y formas; la estructura no se toca.
+ *   Papel #f2f3f5 · tinta #0e0f12 · grafito #4d515b · hilo #dcdfe5 · la X azul #2e7bff
+ *   Unbounded en titulares, Instrument Sans para leer, píldoras con las puntas redondas.
+ */
+:root {
+  --brand: #0b0b0d;
+  --ink: #0e0f12;
+  --muted: #4d515b;
+  --line: #dcdfe5;
+  --paper: #f2f3f5;
+  --cream: #f6f7f9;
+  --sage: #eceef2;
+  --x: #2e7bff;
+  --x-texto: #1858d6;
+  --display: var(--font-display), "Instrument Sans", system-ui, sans-serif;
+  --shadow: 0 1px 2px #0e0f120a, 0 10px 28px -16px #0e0f122e;
+}
+html body {
+  background: var(--paper);
+}
+html :focus-visible {
+  outline-color: var(--x);
+}
+
+/* Titulares con la tipografía de la casa */
+html .business-main h1,
+html .business-main h2,
+html .guide h1,
+html .chooser h1,
+html .panel-heading h2,
+html .modal h2,
+html .agent-today h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+html .business-main h1 {
+  font-size: clamp(24px, 2.4vw, 30px);
+}
+html .panel-heading h2,
+html .business-main .panel h2 {
+  font-size: 15px;
+}
+
+/* Botones: píldoras */
+html .button,
+html .want-button,
+html .agent-today-link,
+html .chip {
+  border-radius: 999px;
+}
+html .button.primary {
+  background: #0b0b0d;
+  color: #fff;
+}
+html .button.primary:hover {
+  background: #22242a;
+}
+html .button.secondary {
+  border: 1.5px solid var(--line);
+  background: #fff;
+}
+html .want-button {
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+}
+html .want-button:hover {
+  background: var(--paper);
+}
+
+/* Tarjetas */
+html .panel {
+  border-radius: 18px;
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+/* Barra superior de la demo y selector de vista */
+html .topbar {
+  background: #fff;
+  border-bottom: 1.5px solid var(--line);
+}
+html .view-switch {
+  background: var(--paper);
+  border: 0;
+  border-radius: 16px;
+  padding: 4px;
+}
+html .view-switch button {
+  border-radius: 12px;
+}
+html .view-switch button.selected {
+  background: #0b0b0d;
+  color: #fff;
+}
+html .view-switch button.selected small {
+  color: #c4c8d0;
+}
+html .demo-date {
+  border-bottom: 1.5px solid var(--line);
+  color: var(--muted);
+}
+
+/* Rótulos «Tu cliente…» / «Tu panel…» como en Firma */
+html .dual-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html .dual-tabs button.active {
+  background: #0b0b0d;
+  color: #fff;
+  border-radius: 999px;
+}
+
+/* Pasos de la demo: barras azules */
+html .guide-progress li::before {
+  background: var(--line);
+}
+html .guide-progress li.active::before {
+  background: linear-gradient(90deg, var(--x) 45%, var(--line) 45%);
+}
+html .guide-progress li.done::before {
+  background: var(--x);
+}
+html .guide-steps li.active .guide-dot,
+html .guide-steps li.done .guide-dot {
+  background: var(--x);
+  border-color: var(--x);
+  color: #fff;
+}
+
+/* «El agente hoy»: negro con el trazo azul de la X, como «Tu estudio hoy» en Firma */
+html .agent-today {
+  background: #0b0b0d;
+  border-radius: 20px;
+}
+html .agent-today::after {
+  content: "";
+  position: absolute;
+  right: -40px;
+  bottom: -60px;
+  width: 220px;
+  height: 26px;
+  border-radius: 20px;
+  background: var(--x);
+  transform: rotate(-45deg);
+  pointer-events: none;
+}
+html .agent-today-badge {
+  color: #9fc0ff;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+html .agent-today h2 {
+  font-weight: 500;
+  font-size: clamp(15px, 1.35vw, 18px);
+  line-height: 1.4;
+  position: relative;
+  z-index: 1;
+}
+html .agent-today-metrics {
+  position: relative;
+  z-index: 1;
+}
+html .agent-today-metrics > div {
+  background: #17181c;
+  border-color: #26282e;
+  border-radius: 14px;
+}
+html .agent-today-metrics strong {
+  font-family: var(--display);
+  font-weight: 600;
+}
+html .agent-today-metrics span {
+  color: #aeb2bb;
+}
+html .agent-today-link {
+  background: #fff;
+  color: #000;
+  padding: 9px 16px;
+  position: relative;
+  z-index: 1;
+}
+html .agent-today-link:hover {
+  background: #e9ecf2;
+  filter: none;
+}
+
+/* Panel del negocio (vista «Solo negocio»): barra lateral negra como en Firma */
+html .sidebar {
+  background: #000;
+  border-right: 0;
+  color: #e9eaee;
+}
+html .sidebar .brand strong {
+  color: #fff;
+}
+html .sidebar .brand small {
+  color: #9ea3ad;
+  letter-spacing: 0;
+}
+html .sidebar nav button,
+html .sidebar-setting {
+  color: #b9bdc6;
+  border-radius: 12px;
+}
+html .sidebar nav button:hover,
+html .sidebar-setting:hover {
+  background: #15161a;
+  color: #fff;
+}
+html .sidebar nav button.active,
+html .sidebar-setting.active {
+  background: #fff;
+  color: #000;
+}
+
+/* Notificaciones y avisos */
+html .push,
+html .toast,
+html .demo-cta {
+  border-radius: 16px;
+}
+html .push {
+  background: #0b0b0d;
+  color: #fff;
+}
+
+/* Arranque de la demo («¿Cómo se llama tu negocio?») */
+html .chooser {
+  background: #000;
+}
+html .chooser-chip {
+  border: 1.5px solid #2c2e34;
+  color: #fff;
+}
+html .chooser-kicker,
+html .chooser-lead {
+  color: #b4b8c1;
+}
+html .onboarding-name input {
+  border-radius: 16px;
+}
+html .onboarding-sectors label {
+  border-radius: 16px;
+}
+html .onboarding-submit {
+  border-radius: 999px;
+}
+.chooser-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+}
+.chooser-logo svg {
+  height: 21px;
+  width: auto;
+}
+.chooser-logo span {
+  font-size: 15px;
+  color: #b4b8c1;
+  padding-left: 12px;
+  border-left: 1.5px solid #2c2e34;
+}
+
+/* Cabecera de la barra lateral: logo de la casa y, debajo, el negocio */
+.sidebar-anax {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 6px 22px;
+  color: #fff;
+}
+.sidebar-anax svg {
+  height: 16px;
+  width: auto;
+}
+.sidebar-anax span {
+  font-size: 13px;
+  color: #9ea3ad;
+  padding-left: 10px;
+  border-left: 1.5px solid #2c2e34;
+}
+html .sidebar-business {
+  background: #101114;
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 16px;
+}
+.sidebar-initials {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fff;
+  color: #000;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex: none;
+}

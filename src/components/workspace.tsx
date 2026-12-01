@@ -371,15 +371,26 @@ export function Workspace() {
     >
       {shown === "business" && (
         <aside className="sidebar">
+          <Link className="sidebar-anax" href="/" aria-label="ANAX Reservas">
+            <AnaxLogo title="" />
+            <span>Reservas</span>
+          </Link>
           <Link
-            className="brand"
+            className="brand sidebar-business"
             href="/demo?vista=negocio"
             aria-label={`${business.name}, inicio`}
           >
-            <AnaxMark size={38} />
+            <span className="sidebar-initials" aria-hidden>
+              {business.name
+                .split(/\s+/)
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </span>
             <div>
               <strong>{business.name}</strong>
-              <small>PANEL · ANAX</small>
+              <small>Tu demo · datos ficticios</small>
             </div>
           </Link>
           <SectionNav

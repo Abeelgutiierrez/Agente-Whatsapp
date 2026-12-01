@@ -99,7 +99,7 @@ test("landings por sector, secciones y CTAs medibles", async ({ page }) => {
   }
   await page.goto("/");
   await expect(page).toHaveTitle(/Reservas por WhatsApp/);
-  await expect(page.locator(".lp-hero .lp-kicker")).not.toContainText(
+  await expect(page.locator(".lp-hero")).not.toContainText(
     "Software a medida",
   );
   for (const id of [

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Instrument_Sans, Unbounded } from "next/font/google";
 import "./globals.css";
 import "./panel.css";
+import "./anax.css";
 
-const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
+// Mismas tipografías que ANAX Firma: Instrument Sans para leer y Unbounded para los titulares.
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
+const display = Unbounded({ subsets: ["latin"], variable: "--font-display" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
@@ -15,7 +18,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`${sans.variable} ${mono.variable}`}>
+    <html
+      lang="es"
+      className={`${sans.variable} ${display.variable} ${mono.variable}`}
+    >
       <body>{children}</body>
     </html>
   );
