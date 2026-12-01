@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   MessagesSquare,
   Plus,
+  RotateCcw,
   Settings2,
   ShieldCheck,
   Smartphone,
@@ -804,6 +805,8 @@ function PatientExperience({
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Cambiar la clave vuelve a montar el chat: conversación nueva desde cero.
+  const [chat, setChat] = useState(0);
   function complete(result: PublicBooking | Booking) {
     const b = result as PublicBooking;
     setBooking(b);
@@ -895,6 +898,7 @@ function PatientExperience({
           <div className="chat-column">
             <GuideProgress progress={progress} name={config.business.name} />
             <WhatsAppAgent
+              key={chat}
               config={config}
               onManage={() => {
                 setManage(true);
@@ -909,6 +913,18 @@ function PatientExperience({
                 onBooked(b);
               }}
             />
+            {layout !== "mobile" && (
+              <button
+                type="button"
+                className="chat-restart"
+                onClick={() => {
+                  setChat((n) => n + 1);
+                  onProgress(0);
+                }}
+              >
+                <RotateCcw size={15} aria-hidden /> Empezar de nuevo
+              </button>
+            )}
           </div>
         </div>
       )}

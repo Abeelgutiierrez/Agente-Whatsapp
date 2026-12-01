@@ -209,6 +209,8 @@ html .sidebar nav button,
 html .sidebar-setting {
   color: #b9bdc6;
   border-radius: 12px;
+  /* Sin fundido: el paso de blanco a negro deja un instante sin contraste. */
+  transition: none;
 }
 html .sidebar nav button:hover,
 html .sidebar-setting:hover {
@@ -376,4 +378,102 @@ html .onboarding-main {
   html .chooser-chip {
     font-size: 12px;
   }
+}
+
+/* ── Demo con la misma barra y el mismo reparto que ANAX Firma ─────────────
+   Barra: demo a la izquierda, selector de vista centrado, «Lo quiero» a la derecha.
+   Vista doble: columna del móvil de 360–420 px y el panel con el resto; el móvil,
+   centrado en vertical, con «Empezar de nuevo» debajo. */
+@media (min-width: 1000px) {
+  html .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+    height: auto;
+    min-height: 80px;
+  }
+  html .topbar-right {
+    display: contents;
+  }
+  html .topbar .view-switch {
+    grid-column: 2;
+    justify-self: center;
+  }
+  html .topbar .want-button {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+html .dual {
+  grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+}
+html .dual-client {
+  padding: 18px 26px 22px;
+  border-right: 1.5px solid var(--line);
+  background: var(--paper);
+}
+html .dual-client .dual-label {
+  align-self: stretch;
+}
+html .dual .welcome-layout.layout-compact {
+  justify-content: flex-start;
+}
+html .dual .chat-column {
+  max-width: 368px;
+  align-items: center;
+}
+html .dual .guide-progress {
+  align-self: stretch;
+}
+html .dual .wa-phone {
+  flex: none;
+  height: min(720px, calc(100dvh - 300px));
+  min-height: 480px;
+  max-height: none;
+  margin-top: auto;
+}
+/* «Empezar de nuevo»: discreto, del mismo color que el fondo */
+.chat-restart {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 auto;
+  padding: 9px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.chat-restart:hover {
+  background: #fff;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.chat-restart svg {
+  transition: transform 0.35s ease;
+}
+.chat-restart:hover svg {
+  transform: rotate(-200deg);
+}
+.layout-guide .chat-restart {
+  align-self: center;
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-restart svg {
+    transition: none;
+  }
+}
+/* En «Solo cliente» el botón va debajo del móvil: le dejamos sitio. */
+html .layout-guide .wa-phone {
+  height: min(720px, calc(100dvh - 250px));
 }
