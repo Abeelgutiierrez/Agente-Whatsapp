@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Loader2, Lock } from "lucide-react";
 import { BUSINESS_TYPES, LEGAL_LINKS, whatsappUrl } from "@/config/site";
 import { WhatsAppIcon } from "./whatsapp-icon";
 import { trackEvent } from "@/lib/track";
@@ -81,36 +81,23 @@ export function ContactForm({
   return (
     <form className="cf" onSubmit={submit} noValidate={false}>
       <div className="cf-grid">
-        <label>
-          Nombre *
+        <label className="cf-field">
+          <span>
+            Nombre <span className="cf-req">*</span>
+          </span>
           <input
             name="name"
             required
             minLength={2}
             maxLength={80}
             autoComplete="name"
+            placeholder="Tu nombre"
           />
         </label>
-        <label>
-          Nombre del negocio *
-          <input
-            name="business"
-            required
-            minLength={2}
-            maxLength={120}
-            autoComplete="organization"
-          />
-        </label>
-        <label>
-          Tipo de negocio
-          <select name="type" defaultValue={BUSINESS_TYPES[0]}>
-            {BUSINESS_TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Teléfono *
+        <label className="cf-field">
+          <span>
+            Teléfono <span className="cf-req">*</span>
+          </span>
           <input
             name="phone"
             type="tel"
@@ -119,11 +106,43 @@ export function ContactForm({
             pattern="[0-9+()\s-]{9,22}"
             maxLength={30}
             autoComplete="tel"
+            placeholder="600 000 000"
           />
         </label>
       </div>
-      <label>
-        Mensaje (opcional)
+      <label className="cf-field">
+        <span>
+          Nombre del negocio <span className="cf-req">*</span>
+        </span>
+        <input
+          name="business"
+          required
+          minLength={2}
+          maxLength={120}
+          autoComplete="organization"
+          placeholder="Ej. Clínica Sol"
+        />
+      </label>
+      <fieldset className="cf-types">
+        <legend>Tipo de negocio</legend>
+        <div className="cf-chips">
+          {BUSINESS_TYPES.map((t, i) => (
+            <label key={t} className="cf-chip">
+              <input
+                type="radio"
+                name="type"
+                value={t}
+                defaultChecked={i === 0}
+              />
+              <span>{t}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="cf-field">
+        <span>
+          Mensaje <span className="cf-optional">(opcional)</span>
+        </span>
         <textarea
           name="message"
           rows={3}
@@ -178,11 +197,14 @@ export function ContactForm({
             <Loader2 size={18} className="cf-spin" aria-hidden /> Enviando…
           </>
         ) : (
-          "Quiero que me contactéis"
+          <>
+            Quiero que me contactéis <ArrowRight size={18} aria-hidden />
+          </>
         )}
       </button>
       <p className="cf-note">
-        Sin compromiso. Solo usamos tus datos para contactarte.
+        <Lock size={13} aria-hidden /> Sin compromiso. Solo usamos tus datos
+        para contactarte.
       </p>
     </form>
   );

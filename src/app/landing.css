@@ -843,14 +843,115 @@ html:has(.lp) {
   margin: 14px 0 30px;
   font-size: 1.08rem;
 }
+/* Tarjeta de contacto: lo que pasa después + formulario */
 .lp-contact-card {
-  max-width: 640px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   text-align: left;
   border: 1.5px solid var(--linea-oscura);
-  border-radius: 22px;
+  border-radius: 24px;
   background: var(--carbon);
+  overflow: hidden;
+  box-shadow: 0 40px 120px -40px rgba(46, 123, 255, 0.35);
+}
+.lp-contact-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 36px 32px;
+  background:
+    radial-gradient(90% 70% at 0% 0%, rgba(46, 123, 255, 0.2), transparent 70%),
+    #0b0c0f;
+  border-right: 1.5px solid var(--linea-oscura);
+}
+.lp-contact-aside h3 {
+  font-size: 1.15rem;
+}
+.lp-contact-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 22px;
+  counter-reset: paso;
+}
+.lp-contact-steps li {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding-left: 46px;
+  counter-increment: paso;
+}
+.lp-contact-steps li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: -3px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--x);
+  font: 600 13px var(--display);
+  color: #fff;
+}
+.lp-contact-steps li:last-child::before {
+  background: var(--x);
+}
+.lp-contact-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 31px;
+  bottom: -20px;
+  width: 2px;
+  background: var(--linea-oscura);
+}
+.lp-contact-steps strong {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.lp-contact-steps span {
+  color: var(--claro-2);
+  font-size: 14px;
+}
+.lp-contact-direct {
+  margin-top: auto;
+  display: grid;
+  gap: 10px;
+  padding-top: 22px;
+  border-top: 1.5px solid var(--linea-oscura);
+  font-size: 14px;
+}
+.lp-contact-direct > span {
+  color: var(--faint);
+}
+.lp-contact-direct a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-weight: 500;
+}
+.lp-contact-direct a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lp-contact-form {
+  padding: 36px 32px;
+}
+@media (max-width: 860px) {
+  .lp-contact-card {
+    grid-template-columns: 1fr;
+  }
+  .lp-contact-aside {
+    border-right: 0;
+    border-bottom: 1.5px solid var(--linea-oscura);
+  }
 }
 .lp-final-demo {
   margin-top: 24px;
@@ -864,47 +965,98 @@ html:has(.lp) {
   text-decoration: underline !important;
   text-underline-offset: 3px;
 }
+/* Pie en columnas: marca · producto · contacto · más de ANAX */
 .lp-footer {
   max-width: 1180px;
-  margin: 90px auto 0;
-  padding: 28px 24px 40px;
+  margin: 110px auto 0;
+  padding: 56px 24px 32px;
   border-top: 1.5px solid var(--linea-oscura);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 28px;
-  align-items: center;
-  justify-content: space-between;
   color: var(--claro-2);
-  font-size: 14px;
+  font-size: 15px;
+}
+.lp-footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 40px;
 }
 .lp-footer-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 18px;
 }
-.lp-footer-logo {
-  height: 17px;
-  width: auto;
+.lp-footer-brand p {
+  margin: 0;
+  max-width: 34ch;
+  line-height: 1.6;
+}
+.lp .lp-footer-col h2 {
+  margin: 0 0 18px;
   color: #fff;
+  font-size: 13px;
+  letter-spacing: 0.04em;
 }
-.lp-footer-contact,
-.lp-footer-legal {
+.lp-footer-col ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
+  display: grid;
+  gap: 12px;
 }
-.lp-footer-contact li {
+.lp-footer-col li {
+  display: grid;
+  gap: 2px;
+}
+.lp-footer-col a,
+.lp-footer-col span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  justify-self: start;
+}
+.lp-footer-col small {
+  color: var(--faint);
+  font-size: 13px;
 }
 .lp-footer a:hover {
   color: #fff;
 }
-
+.lp-footer-bottom {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1.5px solid var(--linea-oscura);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  color: var(--faint);
+  font-size: 13px;
+}
+.lp-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+@media (max-width: 980px) {
+  .lp-footer-top {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lp-footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .lp-footer {
+    padding-top: 44px;
+  }
+  .lp-footer-top {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px 24px;
+  }
+  .lp-footer-bottom {
+    flex-direction: column;
+  }
+}
 /* Botón flotante «Probar la demo» (solo móvil) */
 .lp-float {
   display: none;
@@ -987,8 +1139,9 @@ html:has(.lp) {
   .lp-offer {
     padding: 30px 20px;
   }
-  .lp-contact-card {
-    padding: 20px 16px;
+  .lp-contact-aside,
+  .lp-contact-form {
+    padding: 28px 20px;
   }
   .lp-team {
     flex-wrap: wrap;
@@ -1019,10 +1172,6 @@ html:has(.lp) {
   .lp-ended > p,
   .lp-ended .lp-kicker {
     display: none;
-  }
-  .lp-footer {
-    flex-direction: column;
-    align-items: flex-start;
   }
   .lp-float {
     display: inline-flex;
@@ -1145,4 +1294,143 @@ html:has(.lp) {
     padding: 0 14px;
     font-size: 14px;
   }
+}
+
+/* Formulario de contacto de la portada */
+.lp .cf {
+  gap: 18px;
+}
+.lp .cf-field {
+  display: grid;
+  gap: 8px;
+  color: #dfe1e6;
+  font-size: 13px;
+  font-weight: 500;
+}
+.lp .cf-req {
+  color: var(--x);
+}
+.lp .cf-optional {
+  color: var(--faint);
+  font-weight: 400;
+}
+.lp .cf input:not([type="checkbox"]):not([type="radio"]),
+.lp .cf textarea {
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--linea-oscura);
+  background: #000;
+  font-size: 15px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.lp .cf input:not([type="checkbox"]):not([type="radio"]):hover,
+.lp .cf textarea:hover {
+  border-color: #4a4d55;
+}
+.lp .cf input:not([type="checkbox"]):not([type="radio"]):focus,
+.lp .cf textarea:focus {
+  outline: none;
+  border-color: var(--x);
+  box-shadow: 0 0 0 4px rgba(46, 123, 255, 0.22);
+}
+.lp .cf input::placeholder,
+.lp .cf textarea::placeholder {
+  color: #7d818a;
+}
+.lp .cf textarea {
+  min-height: 96px;
+}
+.lp .cf-types {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.lp .cf-types legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: #dfe1e6;
+  font-size: 13px;
+  font-weight: 500;
+}
+.lp .cf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lp .cf-chip {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.lp .cf-chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.lp .cf-chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--linea-oscura);
+  color: var(--claro-2);
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.lp .cf-chip:hover span {
+  border-color: #fff;
+  color: #fff;
+}
+.lp .cf-chip input:checked + span {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+.lp .cf-chip input:focus-visible + span {
+  outline: 2.5px solid var(--x);
+  outline-offset: 3px;
+}
+.lp .cf .cf-check {
+  color: var(--claro-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.lp .cf-check input {
+  accent-color: var(--x);
+}
+.lp .cf-submit {
+  justify-self: stretch;
+  min-height: 54px;
+  font-size: 16.5px;
+}
+.lp .cf-submit svg {
+  transition: transform 0.15s;
+}
+.lp .cf-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+.lp .cf-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--faint);
+}
+.lp .cf-success {
+  padding: 48px 8px;
+}
+.lp .cf-success-icon {
+  background: var(--x);
+  color: #fff;
 }

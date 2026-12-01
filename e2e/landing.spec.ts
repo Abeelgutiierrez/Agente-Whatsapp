@@ -67,7 +67,7 @@ test("contactos directos a WhatsApp y formulario final con plan B", async ({
   const form = page.locator("#contacto form");
   await form.getByLabel("Nombre *").fill("Marta Prueba");
   await form.getByLabel("Nombre del negocio *").fill("Clínica Prueba");
-  await form.getByLabel("Tipo de negocio").selectOption("Clínica");
+  await form.getByRole("radio", { name: "Clínica" }).check();
   await form.getByLabel("Teléfono *").fill("600 000 000");
   await form.getByRole("checkbox").check();
   await form.getByRole("button", { name: "Quiero que me contactéis" }).click();

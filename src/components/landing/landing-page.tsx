@@ -344,7 +344,11 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
           </section>
 
           {/* Oferta de lanzamiento */}
-          <section className="lp-section" aria-labelledby="lp-offer-title">
+          <section
+            id="oferta"
+            className="lp-section"
+            aria-labelledby="lp-offer-title"
+          >
             <div className="lp-offer">
               <div>
                 <span className="lp-badge">Oferta de lanzamiento</span>
@@ -468,7 +472,42 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
               Te lo enseñamos con tus servicios y tus horarios. Sin compromiso.
             </p>
             <div className="lp-contact-card">
-              <ContactForm origin="contacto" />
+              <aside className="lp-contact-aside">
+                <h3>Qué pasa cuando nos escribes</h3>
+                <ol className="lp-contact-steps">
+                  <li>
+                    <strong>Te llamamos hoy mismo</strong>
+                    <span>Para conocer tu negocio y cómo trabajas.</span>
+                  </li>
+                  <li>
+                    <strong>Lo preparamos con tus datos</strong>
+                    <span>Servicios, precios, horarios y equipo.</span>
+                  </li>
+                  <li>
+                    <strong>Lo pruebas un mes gratis</strong>
+                    <span>Sin permanencia. Si no te convence, lo dejas.</span>
+                  </li>
+                </ol>
+                <div className="lp-contact-direct">
+                  <span>¿Prefieres hablar ya?</span>
+                  <a
+                    href={whatsappUrl()}
+                    data-cta="formulario-aside-whatsapp"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <WhatsAppIcon size={16} /> Escríbenos por WhatsApp
+                  </a>
+                  {phone && (
+                    <a href={`tel:${phone.replace(/\s/g, "")}`}>
+                      <Phone size={16} aria-hidden /> {phone}
+                    </a>
+                  )}
+                </div>
+              </aside>
+              <div className="lp-contact-form">
+                <ContactForm origin="contacto" />
+              </div>
             </div>
             <Link
               className="lp-btn lp-btn-outline lp-btn-lg lp-final-demo"
@@ -496,42 +535,127 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
 
           {/* Pie */}
           <footer className="lp-footer">
-            <div className="lp-footer-brand">
-              <AnaxLogo className="lp-footer-logo" />
-              <span>Reservas · software para pequeños negocios</span>
-            </div>
-            <ul className="lp-footer-contact">
-              {email && (
-                <li>
-                  <Mail size={14} aria-hidden />
-                  <a href={`mailto:${email}`}>{email}</a>
-                </li>
-              )}
-              {phone && (
-                <li>
-                  <Phone size={14} aria-hidden />
-                  <a href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</a>
-                </li>
-              )}
-              <li>
-                <MapPin size={14} aria-hidden />
-                {CITY}
-              </li>
-            </ul>
-            <nav className="lp-footer-legal" aria-label="Información legal">
-              <a
-                href="https://anly-consentimientos.xclcwq.easypanel.host/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                También: ANAX Firma, consentimientos digitales
-              </a>
-              {LEGAL_LINKS.map((l) => (
-                <a key={l.label} href={l.href}>
-                  {l.label}
+            <div className="lp-footer-top">
+              <div className="lp-footer-brand">
+                <Link
+                  href="/"
+                  className="lp-logo"
+                  aria-label={`${BRAND} Reservas, inicio`}
+                >
+                  <AnaxLogo className="lp-logo-svg" title="" />
+                  <span className="lp-product">Reservas</span>
+                </Link>
+                <p>
+                  Un agente de WhatsApp que atiende y reserva por ti, con tu
+                  agenda en un panel. Software para pequeños negocios.
+                </p>
+                <a
+                  className="lp-btn lp-btn-outline lp-btn-sm"
+                  href={whatsappUrl()}
+                  data-cta="footer"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <WhatsAppIcon size={16} /> Contactar
                 </a>
-              ))}
-            </nav>
+              </div>
+              <nav className="lp-footer-col" aria-label="Producto">
+                <h2>Producto</h2>
+                <ul>
+                  <li>
+                    <a href="#como-funciona">Cómo funciona</a>
+                  </li>
+                  <li>
+                    <a href="#incluye">Qué incluye</a>
+                  </li>
+                  <li>
+                    <a href="#oferta">Precio y oferta</a>
+                  </li>
+                  {faq.length > 0 && (
+                    <li>
+                      <a href="#preguntas">Preguntas frecuentes</a>
+                    </li>
+                  )}
+                  <li>
+                    <Link href={copy.demoHref} data-cta="footer-demo">
+                      Probar la demo
+                    </Link>
+                  </li>
+                </ul>
+              </nav>
+              <div className="lp-footer-col">
+                <h2>Contacto</h2>
+                <ul>
+                  <li>
+                    <a
+                      href={whatsappUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <WhatsAppIcon size={15} /> WhatsApp
+                    </a>
+                  </li>
+                  {phone && (
+                    <li>
+                      <a href={`tel:${phone.replace(/\s/g, "")}`}>
+                        <Phone size={15} aria-hidden /> {phone}
+                      </a>
+                    </li>
+                  )}
+                  {email && (
+                    <li>
+                      <a href={`mailto:${email}`}>
+                        <Mail size={15} aria-hidden /> {email}
+                      </a>
+                    </li>
+                  )}
+                  <li>
+                    <span>
+                      <MapPin size={15} aria-hidden /> {CITY}
+                    </span>
+                  </li>
+                </ul>
+              </div>
+              <div className="lp-footer-col">
+                <h2>Más de {BRAND}</h2>
+                <ul>
+                  <li>
+                    <a
+                      href="https://anly-consentimientos.xclcwq.easypanel.host/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      ANAX Firma
+                    </a>
+                    <small>Consentimientos digitales</small>
+                  </li>
+                  <li>
+                    <a
+                      href={whatsappUrl(
+                        "Hola, me interesa un software a medida o una automatización para mi negocio",
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Software a medida
+                    </a>
+                    <small>Automatizaciones para tu negocio</small>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div className="lp-footer-bottom">
+              <span>
+                © {new Date().getFullYear()} {BRAND}. Hecho en {CITY}.
+              </span>
+              <nav className="lp-footer-legal" aria-label="Información legal">
+                {LEGAL_LINKS.map((l) => (
+                  <a key={l.label} href={l.href}>
+                    {l.label}
+                  </a>
+                ))}
+              </nav>
+            </div>
           </footer>
         </div>
 
