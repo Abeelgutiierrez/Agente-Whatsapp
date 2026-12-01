@@ -20,8 +20,10 @@ export const whatsappUrl = (text = `Hola, me interesa ANA para mi negocio`) =>
 export const PHONE = "640 741 808";
 export const EMAIL = "[EMAIL]";
 
-/** Precio mensual "desde". Se oculta si SHOW_PRICE es false o si sigue sin rellenar. */
-export const PRICE_FROM = "[XX]";
+/** Cuota mensual de lanzamiento (10 primeros negocios). Se oculta si SHOW_PRICE es false. */
+export const PRICE_FROM = "79";
+/** Precio normal de la instalación (gratis para los 10 primeros). */
+export const INSTALL_PRICE = "500";
 export const SHOW_PRICE = true;
 
 /** Plazas de la oferta de lanzamiento. */
@@ -42,30 +44,56 @@ export const PROBLEM_POINTS = [
   "Una cita perdida al día son ~[X] € al mes. [DATO_PENDIENTE]",
 ];
 
-/** Preguntas frecuentes. Respuestas pendientes de redactar por el equipo. */
+/** Preguntas frecuentes (respuestas del equipo, revisadas). */
 export const FAQ: { question: string; answer: string }[] = [
   {
-    question: "¿Tengo que cambiar mi número de WhatsApp?",
-    answer: "[RESPUESTA]",
+    question: "¿Cuánto cuesta?",
+    answer: `La instalación cuesta normalmente ${INSTALL_PRICE} €, pero para los ${LAUNCH_SLOTS} primeros negocios es gratis. La cuota es de ${PRICE_FROM} € al mes, precio de lanzamiento para esos ${LAUNCH_SLOTS} primeros. Y el primer mes es de prueba: no pagas nada.`,
   },
-  { question: "¿Cuánto cuesta?", answer: "[RESPUESTA]" },
+  {
+    question: "¿Puedo probarlo antes de pagar?",
+    answer:
+      "Sí. El primer mes es gratis: lo usas con tus clientes de verdad y después decides si te quedas.",
+  },
+  {
+    question: "¿Tengo que cambiar mi número de WhatsApp?",
+    answer:
+      "No. El agente trabaja con el número que ya usa tu negocio y no necesitas WhatsApp Business ni ninguna aplicación nueva.",
+  },
+  {
+    question: "¿Atiende en catalán y en castellano?",
+    answer:
+      "Sí. El agente responde en catalán o en castellano, en el idioma en que le escriba cada cliente.",
+  },
   {
     question: "¿Cuánto se tarda en tenerlo funcionando?",
-    answer: "[RESPUESTA]",
+    answer:
+      "Alrededor de una semana. Nos cuentas tus servicios, precios y horarios, y nosotros lo dejamos todo configurado y probado.",
   },
   {
     question: "¿Qué pasa si un cliente pregunta algo que el agente no sabe?",
-    answer: "[RESPUESTA]",
+    answer:
+      "No se lo inventa: le dice al cliente que lo pasa al equipo y te avisa en tu panel de que esa conversación necesita a una persona. Tú lees lo que ha escrito y le respondes.",
   },
   {
     question: "¿Puedo seguir cogiendo citas yo a mano?",
-    answer: "[RESPUESTA]",
+    answer:
+      "Claro. Las citas que te piden por teléfono o en el mostrador las apuntas en el mismo panel con «Nueva cita», y el agente deja de ofrecer ese hueco.",
   },
   {
-    question: "¿Qué pasa con los datos de mis clientes (RGPD)?",
-    answer: "[RESPUESTA]",
+    question: "¿Funciona con la agenda o el programa que ya uso?",
+    answer:
+      "Se puede conectar el agente directamente a tu sistema actual, pero es un trabajo a medida que vemos contigo caso por caso. Si no, empiezas con el panel de ANA, que ya incluye la agenda.",
   },
-  { question: "¿Hay permanencia?", answer: "[RESPUESTA]" },
+  {
+    question: "¿Quién me ayuda si algo falla?",
+    answer:
+      "Nosotros, directamente. Tienes soporte 24/7: nos escribes por WhatsApp y lo resolvemos en remoto o, si hace falta, vamos a tu negocio.",
+  },
+  {
+    question: "¿Hay permanencia?",
+    answer: "No. Puedes darte de baja cuando quieras, sin penalizaciones.",
+  },
 ];
 
 /** Enlaces legales del pie. Cambiar "#" por la URL cuando existan las páginas. */

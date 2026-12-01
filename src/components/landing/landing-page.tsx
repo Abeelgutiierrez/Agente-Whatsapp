@@ -31,6 +31,7 @@ import {
   pendingPlaceholders,
   PHONE,
   PRICE_FROM,
+  INSTALL_PRICE,
   PROBLEM_POINTS,
   PRODUCT_NAME,
   SHOW_PRICE,
@@ -276,8 +277,9 @@ export function LandingPage({ copy }: { copy: SectorCopy }) {
               </p>
               {showPrice && (
                 <p className="lp-price">
-                  Después, desde <strong>{PRICE_FROM} €/mes</strong>. Sin
-                  permanencia.
+                  Después del mes de prueba, <strong>{PRICE_FROM} €/mes</strong>{" "}
+                  (precio de lanzamiento). La instalación, normalmente de{" "}
+                  {INSTALL_PRICE} €, te sale gratis. Sin permanencia.
                 </p>
               )}
               <a
