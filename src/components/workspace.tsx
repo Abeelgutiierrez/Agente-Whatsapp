@@ -363,7 +363,9 @@ export function Workspace() {
       <div className="sidebar-bottom">
         <button
           className={
-            section === "settings" ? "active sidebar-setting" : "sidebar-setting"
+            section === "settings"
+              ? "active sidebar-setting"
+              : "sidebar-setting"
           }
           onClick={() => setSection("settings")}
         >
@@ -468,7 +470,8 @@ export function Workspace() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <WhatsAppIcon size={16} /> Lo quiero
+              <WhatsAppIcon size={16} />{" "}
+              <span className="want-label">Lo quiero</span>
             </a>
           </div>
         </header>
@@ -549,15 +552,18 @@ export function Workspace() {
           ))}
         </nav>
       )}
-      {shown === "business" && state && section !== "settings" && (
-        <button
-          className="fab"
-          aria-label="Nueva cita"
-          onClick={() => setNewBooking(true)}
-        >
-          <Plus size={22} aria-hidden />
-        </button>
-      )}
+      {shown === "business" &&
+        state &&
+        section !== "settings" &&
+        section !== "conversations" && (
+          <button
+            className="fab"
+            aria-label="Nueva cita"
+            onClick={() => setNewBooking(true)}
+          >
+            <Plus size={22} aria-hidden />
+          </button>
+        )}
       <Modal
         open={newBooking}
         onClose={() => setNewBooking(false)}

@@ -245,16 +245,20 @@ export function Clients({
                     </button>
                   </th>
                   <td className="col-phone">{r.client.phone}</td>
-                  <td className="col-last">
+                  <td className="col-last" data-label="Última visita">
                     {r.last ? dateLabel(r.last.start, "d MMM yyyy") : "—"}
                   </td>
-                  <td className="col-upcoming">
+                  <td className="col-upcoming" data-label="Próxima cita">
                     {r.upcoming
                       ? dateLabel(r.upcoming.start, "EEE d MMM")
                       : "—"}
                   </td>
-                  <td className="col-num">{r.visits}</td>
-                  <td className="col-num">{money(r.spend)}</td>
+                  <td className="col-num col-visits" data-label="Visitas">
+                    {r.visits}
+                  </td>
+                  <td className="col-num col-spend" data-label="Gasto">
+                    {money(r.spend)}
+                  </td>
                   <td className="col-origin">
                     {r.fromAgent ? (
                       <span
