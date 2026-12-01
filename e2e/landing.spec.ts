@@ -32,7 +32,7 @@ test("el HTML público no tiene placeholders y WhatsApp va a nuestro número", a
     expect(html, path).not.toMatch(/\[[A-ZÁÉÍÓÚÑ_]+[^\]]*\]/);
     const numbers = [...html.matchAll(/wa\.me\/(\d+)/g)].map((m) => m[1]);
     expect(numbers.length, path).toBeGreaterThan(0);
-    expect(new Set(numbers), path).toEqual(new Set(["34665851521"]));
+    expect(new Set(numbers), path).toEqual(new Set(["34640741808"]));
     expect(html).toContain("Alejandro Mora");
     expect(html).toContain("Abel Gutierrez");
   }
@@ -62,7 +62,7 @@ test("contactos directos a WhatsApp y formulario final con plan B", async ({
   for (const id of ["header", "oferta", "equipo-whatsapp", "software-a-medida"])
     await expect(page.locator(`[data-cta="${id}"]`)).toHaveAttribute(
       "href",
-      /^https:\/\/wa\.me\/34665851521\?text=/,
+      /^https:\/\/wa\.me\/34640741808\?text=/,
     );
   const form = page.locator("#contacto form");
   await form.getByLabel("Nombre *").fill("Marta Prueba");
@@ -76,7 +76,7 @@ test("contactos directos a WhatsApp y formulario final con plan B", async ({
   await expect(alert).toContainText("Escríbenos por WhatsApp");
   await expect(
     alert.getByRole("link", { name: "Enviarlo por WhatsApp" }),
-  ).toHaveAttribute("href", /wa\.me\/34665851521\?text=.*Marta%20Prueba/);
+  ).toHaveAttribute("href", /wa\.me\/34640741808\?text=.*Marta%20Prueba/);
 });
 
 test("Ver vídeo solo aparece en móvil", async ({ page }) => {

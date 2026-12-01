@@ -12,12 +12,12 @@ export const PRODUCT_NAME = "[NOMBRE_PRODUCTO]";
 export const CITY = "Terrassa e Igualada";
 
 /** WhatsApp de contacto comercial (con prefijo de país, sin espacios ni +). */
-export const WHATSAPP_NUMBER = "34665851521";
+export const WHATSAPP_NUMBER = "34640741808";
 /** Enlace a WhatsApp con un mensaje ya escrito. */
 export const whatsappUrl = (text = `Hola, me interesa ANA para mi negocio`) =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 
-export const PHONE = "665 851 521";
+export const PHONE = "640 741 808";
 export const EMAIL = "[EMAIL]";
 
 /** Precio mensual "desde". Se oculta si SHOW_PRICE es false o si sigue sin rellenar. */

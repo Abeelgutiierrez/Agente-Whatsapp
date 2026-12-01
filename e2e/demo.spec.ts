@@ -86,10 +86,10 @@ test("vista doble: reserva en ≤ 6 toques y llega al panel en < 2 s con el wow"
   await expect(cta).toBeVisible();
   await expect(
     cta.getByRole("link", { name: "Escríbenos por WhatsApp" }),
-  ).toHaveAttribute("href", /wa\.me\/34665851521/);
+  ).toHaveAttribute("href", /wa\.me\/34640741808/);
   await expect(page.locator('[data-cta="demo-lo-quiero"]')).toHaveAttribute(
     "href",
-    /wa\.me\/34665851521/,
+    /wa\.me\/34640741808/,
   );
   await cta.getByRole("button", { name: "Seguir probando" }).click();
   await expect(cta).toHaveCount(0);
