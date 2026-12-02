@@ -30,14 +30,56 @@ afterEach(() => {
 });
 
 describe("POST /api/lead", () => {
-  it("sin LEAD_WEBHOOK_URL responde 503 con un mensaje amable", async () => {
+  it("sin correo ni webhook responde 503 con un mensaje amable", async () => {
     vi.stubEnv("LEAD_WEBHOOK_URL", "");
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("RESEND_FROM", "");
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const res = await send(valid);
     expect(res.status).toBe(503);
     expect((await res.json()).error).toMatch(/WhatsApp/);
   });
+  it("envía el contacto por correo con Resend a anax.ai.tech@gmail.com", async () => {
+    vi.stubEnv("LEAD_WEBHOOK_URL", "");
+    vi.stubEnv("LEAD_EMAIL_TO", "");
+    vi.stubEnv("RESEND_API_KEY", "re_prueba");
+    vi.stubEnv("RESEND_FROM", "ANAX <hola@example.test>");
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await send({ ...valid, message: 'Pilates & "yoga"' });
+    expect(res.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(new Headers(init.headers).get("Authorization")).toBe(
+      "Bearer re_prueba",
+    );
+    const mail = JSON.parse(String(init.body));
+    expect(mail.to).toEqual(["anax.ai.tech@gmail.com"]);
+    expect(mail.from).toBe("ANAX · Web <hola@example.test>");
+    expect(mail.subject).toBe("Nuevo contacto: Clínica Prueba (Clínica)");
+    expect(mail.html).toContain("Marta Prueba");
+    expect(mail.html).toContain("https://wa.me/34600000000");
+    expect(mail.html).toContain("Pilates &amp; &quot;yoga&quot;");
+    expect(mail.text).toContain('Mensaje: Pilates & "yoga"');
+  });
+  it("si Resend falla, avisa y ofrece WhatsApp", async () => {
+    vi.stubEnv("LEAD_WEBHOOK_URL", "");
+    vi.stubEnv("RESEND_API_KEY", "re_prueba");
+    vi.stubEnv("RESEND_FROM", "hola@example.test");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("bad", { status: 422 })),
+    );
+    const res = await send(valid);
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toMatch(/WhatsApp/);
+  });
   it("reenvía el contacto al webhook con su origen", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("LEAD_WEBHOOK_URL", "https://hooks.example.test/lead");
     const fetchMock = vi.fn(async () => new Response("ok"));
     vi.stubGlobal("fetch", fetchMock);

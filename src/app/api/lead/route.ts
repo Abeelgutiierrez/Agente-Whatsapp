@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { leadSchema } from "@/lib/lead";
+import { leadEmailEnabled, sendLeadEmail } from "@/server/lead-email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Contactos comerciales de la web. No se guardan en la base de la demo:
-// se reenvían a LEAD_WEBHOOK_URL (por ejemplo, un webhook de n8n).
+// Contactos comerciales de la web. No se guardan en la base de la demo: llegan por
+// correo con Resend (RESEND_API_KEY + RESEND_FROM, a anax.ai.tech@gmail.com o a
+// LEAD_EMAIL_TO) y/o a LEAD_WEBHOOK_URL (por ejemplo, un webhook de n8n).
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 const hits = new Map<string, number[]>();
@@ -58,9 +60,10 @@ export async function POST(request: NextRequest) {
   // Honeypot relleno: respondemos como si todo fuera bien y no reenviamos.
   if (lead.website) return json({ ok: true });
   const webhook = process.env.LEAD_WEBHOOK_URL;
-  if (!webhook) {
+  const email = leadEmailEnabled();
+  if (!webhook && !email) {
     console.warn(
-      "[lead] LEAD_WEBHOOK_URL no está configurada: el contacto no se ha reenviado.",
+      "[lead] Sin RESEND_API_KEY/RESEND_FROM ni LEAD_WEBHOOK_URL: el contacto no se ha enviado.",
     );
     return json(
       {
@@ -72,23 +75,32 @@ export async function POST(request: NextRequest) {
   }
   const { website: _honeypot, privacy, ...data } = lead;
   void _honeypot;
-  try {
-    const response = await fetch(webhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...data,
-        privacyAccepted: privacy,
-        receivedAt: new Date().toISOString(),
+  // Correo (Resend) y webhook, los que estén configurados. Basta con que llegue uno.
+  const deliveries: Promise<unknown>[] = [];
+  if (email) deliveries.push(sendLeadEmail(data));
+  if (webhook)
+    deliveries.push(
+      fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...data,
+          privacyAccepted: privacy,
+          receivedAt: new Date().toISOString(),
+        }),
+        signal: AbortSignal.timeout(8000),
+      }).then((response) => {
+        if (!response.ok) throw new Error(`Webhook HTTP ${response.status}`);
       }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  } catch (error) {
-    console.error(
-      "[lead] Error al reenviar al webhook:",
-      error instanceof Error ? error.message : error,
     );
+  const results = await Promise.allSettled(deliveries);
+  for (const r of results)
+    if (r.status === "rejected")
+      console.error(
+        "[lead] Error al enviar el contacto:",
+        r.reason instanceof Error ? r.reason.message : r.reason,
+      );
+  if (!results.some((r) => r.status === "fulfilled"))
     return json(
       {
         error:
@@ -96,6 +108,5 @@ export async function POST(request: NextRequest) {
       },
       502,
     );
-  }
   return json({ ok: true });
 }

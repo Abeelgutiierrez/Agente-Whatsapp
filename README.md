@@ -74,15 +74,18 @@ Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos
 
 ## Variables de entorno
 
-| Variable                    | Para qué sirve                                                                                                            | Por defecto       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `LEAD_WEBHOOK_URL`          | Webhook (p. ej. n8n) que recibe los contactos del formulario. Sin ella, el formulario responde con un aviso amable (503). | —                 |
-| `DEMO_DB_PATH`              | Archivo SQLite con las sesiones de la demo.                                                                               | `data/armonia.db` |
-| `DEMO_SESSION_TTL_HOURS`    | Horas sin actividad tras las que se borra una sesión de demo.                                                             | `24`              |
-| `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                       | `30`              |
-| `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                    | `20`              |
+| Variable                    | Para qué sirve                                                                                                           | Por defecto              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `RESEND_API_KEY`            | Clave de Resend para enviar por correo los contactos del formulario (igual que ANAX Firma).                              | —                        |
+| `RESEND_FROM`               | Remitente verificado en Resend, p. ej. `ANAX <hola@tudominio.com>`. Sin esta y la clave, no se envían correos.           | —                        |
+| `LEAD_EMAIL_TO`             | Correo que recibe los contactos.                                                                                         | `anax.ai.tech@gmail.com` |
+| `LEAD_WEBHOOK_URL`          | Webhook (p. ej. n8n) que recibe también los contactos. Sin correo ni webhook, el formulario responde con un aviso (503). | —                        |
+| `DEMO_DB_PATH`              | Archivo SQLite con las sesiones de la demo.                                                                              | `data/armonia.db`        |
+| `DEMO_SESSION_TTL_HOURS`    | Horas sin actividad tras las que se borra una sesión de demo.                                                            | `24`                     |
+| `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                      | `30`                     |
+| `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                   | `20`                     |
 
-El webhook recibe un JSON con `name`, `business`, `type`, `phone`, `message`, `origin` (de qué botón viene: `header`, `oferta`, `contacto`, `demo-final`…), `page`, `privacyAccepted` y `receivedAt`. Los contactos no se guardan en la base de la demo. Si el webhook no está configurado o falla, el formulario ofrece enviar los mismos datos por WhatsApp. El resto de botones de contacto de la web y de la demo abren WhatsApp directamente (número en `WHATSAPP_NUMBER`, `src/config/site.ts`).
+Cada contacto llega por correo a `anax.ai.tech@gmail.com` (asunto «Nuevo contacto: negocio (tipo)», con todos los datos y un botón para escribirle por WhatsApp). El webhook, si está configurado, recibe un JSON con `name`, `business`, `type`, `phone`, `message`, `origin` (de qué botón viene: `header`, `oferta`, `contacto`, `demo-final`…), `page`, `privacyAccepted` y `receivedAt`. Los contactos no se guardan en la base de la demo. Si el webhook no está configurado o falla, el formulario ofrece enviar los mismos datos por WhatsApp. El resto de botones de contacto de la web y de la demo abren WhatsApp directamente (número en `WHATSAPP_NUMBER`, `src/config/site.ts`).
 
 ## Publicar en Easypanel
 
