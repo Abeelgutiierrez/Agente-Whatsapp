@@ -5753,7 +5753,7 @@ button.cal-col-head:hover {
     max-width: none;
   }
   .layout-mobile .wa-phone {
-    height: calc(100dvh - 190px);
+    height: calc(100svh - 190px);
     min-height: 460px;
     border-radius: 14px;
     border-width: 0;

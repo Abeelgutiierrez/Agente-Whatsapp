@@ -10,6 +10,7 @@ import {
   MoveRight,
   Plus,
   X,
+  SlidersHorizontal,
 } from "lucide-react";
 import type { Booking, Filters } from "@/domain/types";
 import { statuses } from "@/domain/types";
@@ -392,6 +393,7 @@ export function Agenda({
           setFilters={setFilters}
           onShift={shift}
           onDay={setDay}
+          mobile={mobile}
           onView={(v) => {
             setView(v);
             setFilters(
@@ -406,15 +408,24 @@ export function Agenda({
           }}
         />
         {mobile ? (
-          <AgendaList
-            date={start}
-            bookings={filteredBookings(state, {
-              ...filters,
-              from: start,
-              to: start,
-            })}
-            onShift={(n) => setDay(nextDay(start, n))}
-          />
+          <>
+            <WeekStrip
+              start={weekStart(start)}
+              selected={view === "day" ? start : null}
+              today={today}
+              filters={filters}
+              onPick={goDay}
+            />
+            <AgendaList
+              days={
+                view === "week"
+                  ? Array.from({ length: 7 }, (_, i) => nextDay(start, i))
+                  : [start]
+              }
+              bookings={bookings}
+              onShift={shift}
+            />
+          </>
         ) : (
           <>
             <div className="cal-scroll">
@@ -805,7 +816,9 @@ function Toolbar({
   onShift,
   onDay,
   onView,
+  mobile,
 }: {
+  mobile: boolean;
   total: number;
   view: "day" | "week";
   start: string;
@@ -820,6 +833,9 @@ function Toolbar({
 }) {
   const { state } = usePanel();
   const [calendarOpen, setCalendarOpen, calendarRef] = usePopover();
+  // En el móvil los filtros van plegados detrás de un botón.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const showFilters = !mobile || filtersOpen;
   return (
     <div className="agenda-head">
       <div className="agenda-toolbar">
@@ -888,80 +904,140 @@ function Toolbar({
             Semana
           </button>
         </div>
-      </div>
-      <div
-        className="agenda-filters-row"
-        role="group"
-        aria-label="Filtros de la agenda"
-      >
-        <div className="chips" role="group" aria-label="Profesional">
+        {mobile && (
           <button
-            className={`chip ${!filters.professionalId ? "selected" : ""}`}
-            aria-pressed={!filters.professionalId}
-            onClick={() => setFilters({ ...filters, professionalId: "" })}
+            className={`filters-button${activeFilters ? " has-filters" : ""}`}
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            Todo el equipo
-          </button>
-          {state.professionals
-            .filter((p) => p.active)
-            .map((p) => (
-              <button
-                key={p.id}
-                className={`chip ${filters.professionalId === p.id ? "selected" : ""}`}
-                aria-pressed={filters.professionalId === p.id}
-                onClick={() =>
-                  setFilters({
-                    ...filters,
-                    professionalId: filters.professionalId === p.id ? "" : p.id,
-                  })
-                }
-              >
-                <i className="chip-dot" style={{ background: p.color }} />
-                {p.name}
-              </button>
-            ))}
-        </div>
-        <label className="filter-select">
-          <span className="sr-only">Servicio</span>
-          <select
-            aria-label="Servicio"
-            value={filters.serviceId || ""}
-            onChange={(e) =>
-              setFilters({ ...filters, serviceId: e.target.value })
-            }
-          >
-            <option value="">Todos los servicios</option>
-            {state.services.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="filter-select">
-          <span className="sr-only">Estado</span>
-          <select
-            aria-label="Estado"
-            value={filters.status || ""}
-            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-          >
-            <option value="">Todos los estados</option>
-            {statuses.map((s) => (
-              <option key={s} value={s}>
-                {capitalize(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {activeFilters > 0 && (
-          <button
-            className="clear-filters"
-            onClick={() => setFilters({ from: filters.from, to: filters.to })}
-          >
-            <X size={14} aria-hidden /> Borrar filtros ({activeFilters})
+            <SlidersHorizontal size={15} aria-hidden /> Filtros
+            {activeFilters > 0 && (
+              <span className="filters-count">{activeFilters}</span>
+            )}
           </button>
         )}
       </div>
+      {showFilters && (
+        <div
+          className="agenda-filters-row"
+          role="group"
+          aria-label="Filtros de la agenda"
+        >
+          <div className="chips" role="group" aria-label="Profesional">
+            <button
+              className={`chip ${!filters.professionalId ? "selected" : ""}`}
+              aria-pressed={!filters.professionalId}
+              onClick={() => setFilters({ ...filters, professionalId: "" })}
+            >
+              Todo el equipo
+            </button>
+            {state.professionals
+              .filter((p) => p.active)
+              .map((p) => (
+                <button
+                  key={p.id}
+                  className={`chip ${filters.professionalId === p.id ? "selected" : ""}`}
+                  aria-pressed={filters.professionalId === p.id}
+                  onClick={() =>
+                    setFilters({
+                      ...filters,
+                      professionalId:
+                        filters.professionalId === p.id ? "" : p.id,
+                    })
+                  }
+                >
+                  <i className="chip-dot" style={{ background: p.color }} />
+                  {p.name}
+                </button>
+              ))}
+          </div>
+          <label className="filter-select">
+            <span className="sr-only">Servicio</span>
+            <select
+              aria-label="Servicio"
+              value={filters.serviceId || ""}
+              onChange={(e) =>
+                setFilters({ ...filters, serviceId: e.target.value })
+              }
+            >
+              <option value="">Todos los servicios</option>
+              {state.services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="filter-select">
+            <span className="sr-only">Estado</span>
+            <select
+              aria-label="Estado"
+              value={filters.status || ""}
+              onChange={(e) =>
+                setFilters({ ...filters, status: e.target.value })
+              }
+            >
+              <option value="">Todos los estados</option>
+              {statuses.map((s) => (
+                <option key={s} value={s}>
+                  {capitalize(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {activeFilters > 0 && (
+            <button
+              className="clear-filters"
+              onClick={() => setFilters({ from: filters.from, to: filters.to })}
+            >
+              <X size={14} aria-hidden /> Borrar filtros ({activeFilters})
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Móvil: los 7 días de la semana con cuántas citas hay; tocar uno abre ese día. */
+function WeekStrip({
+  start,
+  selected,
+  today,
+  filters,
+  onPick,
+}: {
+  start: string;
+  selected: string | null;
+  today: string;
+  filters: Filters;
+  onPick: (date: string) => void;
+}) {
+  const { state } = usePanel();
+  const days = Array.from({ length: 7 }, (_, i) => nextDay(start, i));
+  const all = filteredBookings(state, {
+    ...filters,
+    from: start,
+    to: days[6],
+  }).filter((b) => b.status !== "cancelada");
+  return (
+    <div className="week-strip" role="group" aria-label="Días de la semana">
+      {days.map((d) => {
+        const n = all.filter((b) => dayKey(b.start) === d).length;
+        return (
+          <button
+            key={d}
+            className={`strip-day${d === selected ? " selected" : ""}${d === today ? " is-today" : ""}`}
+            aria-pressed={d === selected}
+            aria-label={`${capitalize(dateLabel(d, "EEEE d 'de' MMMM"))}: ${n} ${n === 1 ? "cita" : "citas"}`}
+            onClick={() => onPick(d)}
+          >
+            <small>{dateLabel(d, "EEEEEE")}</small>
+            <strong>{dateLabel(d, "d")}</strong>
+            <span className="strip-day-count">{n || "·"}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -1035,23 +1111,31 @@ function MiniCalendar({
 
 /** Agenda en móvil: lista del día por horas, chips de profesional y swipe. */
 function AgendaList({
-  date,
+  days,
   bookings,
   onShift,
 }: {
-  date: string;
+  days: string[];
   bookings: Booking[];
   onShift: (n: number) => void;
 }) {
   const { state, actions } = usePanel();
   const flash = useFlash();
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const list = bookings.sort((a, b) => a.start.localeCompare(b.start));
+  const week = days.length > 1;
+  const list = [...bookings].sort((a, b) => a.start.localeCompare(b.start));
+  // Un día: por horas. Semana: por días.
   const groups = new Map<string, Booking[]>();
+  if (week) for (const d of days) groups.set(d, []);
   for (const b of list) {
-    const hour = `${timeLabel(b.start).slice(0, 2)}:00`;
-    groups.set(hour, [...(groups.get(hour) || []), b]);
+    const key = week ? dayKey(b.start) : `${timeLabel(b.start).slice(0, 2)}:00`;
+    groups.set(key, [...(groups.get(key) || []), b]);
   }
+  const title = (key: string) => {
+    if (!week) return key;
+    const n = groups.get(key)?.length || 0;
+    return `${capitalize(dateLabel(key, "EEEE d"))} · ${n} ${n === 1 ? "cita" : "citas"}`;
+  };
   return (
     <div
       className="agenda-list"
@@ -1069,13 +1153,18 @@ function AgendaList({
       }}
     >
       <p className="swipe-hint">
-        Desliza a los lados para cambiar de día ·{" "}
-        {capitalize(dateLabel(date, "EEEE d"))}
+        Desliza a los lados para cambiar de {week ? "semana" : "día"}
       </p>
       {list.length ? (
         [...groups.entries()].map(([hour, items]) => (
-          <section key={hour} className="agenda-hour">
-            <h3>{hour}</h3>
+          <section
+            key={hour}
+            className={`agenda-hour${week ? " agenda-day" : ""}`}
+          >
+            <h3>{title(hour)}</h3>
+            {week && !items.length && (
+              <p className="agenda-day-empty">Sin citas</p>
+            )}
             <ul>
               {items.map((b) => {
                 const p = state.professionals.find(

@@ -1748,7 +1748,7 @@ button.week-grid-row:hover {
     max-height: none;
   }
   .inbox-detail {
-    height: calc(100dvh - 190px);
+    height: calc(100svh - 190px);
     min-height: 420px;
   }
   .conv-summary {
@@ -2412,8 +2412,7 @@ button.week-grid-row:hover {
   margin-bottom: 10px;
 }
 @media (max-width: 760px) {
-  .title-actions .button.primary,
-  .agenda-page .agenda-toolbar .segmented {
+  .title-actions .button.primary {
     display: none;
   }
   .agenda-page .page-title {
@@ -2581,7 +2580,7 @@ button.week-grid-row:hover {
   }
   .inbox-detail:has(> .back-button) {
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    height: calc(100dvh - 66px - 16px - 76px - env(safe-area-inset-bottom));
+    height: calc(100svh - 66px - 16px - 76px - env(safe-area-inset-bottom));
     min-height: 0;
   }
   .conv-summary {
@@ -2650,6 +2649,150 @@ button.week-grid-row:hover {
 @media (max-width: 760px) {
   /* El móvil simulado cabe entero entre la barra de arriba y el borde */
   .layout-mobile .wa-phone {
-    height: calc(100dvh - 215px);
+    height: calc(100svh - 215px);
+  }
+}
+
+/* ───────────── Agenda en el móvil: menos carga y la semana a la vista ───────────── */
+.week-strip,
+.filters-button {
+  display: none;
+}
+@media (max-width: 760px) {
+  .agenda-page .agenda-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px 12px 10px;
+  }
+  .agenda-page .date-navigation {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+  .agenda-page .date-navigation .popover-anchor {
+    flex: 1;
+    min-width: 0;
+  }
+  .agenda-page .date-button {
+    width: 100%;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 14px;
+  }
+  .agenda-page .date-navigation .button.small {
+    order: 4;
+    min-height: 34px;
+    padding: 0 12px;
+  }
+  .agenda-page .agenda-count {
+    display: none;
+  }
+  .agenda-page .agenda-toolbar .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .filters-button[aria-expanded="true"],
+  .filters-button.has-filters {
+    border-color: var(--ink);
+  }
+  .filters-count {
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11px;
+  }
+  .agenda-filters-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 12px 12px;
+  }
+  /* Los 7 días de la semana */
+  .week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    padding: 10px 10px 12px;
+    border-top: 1px solid var(--line);
+  }
+  .strip-day {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    padding: 6px 0 5px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+  }
+  .strip-day small {
+    font-size: 11px;
+    text-transform: capitalize;
+  }
+  .strip-day strong {
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .strip-day-count {
+    min-width: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .strip-day.is-today strong {
+    color: #b91c1c;
+  }
+  .strip-day.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #d4d4d8;
+  }
+  .strip-day.selected strong {
+    color: #fff;
+  }
+  .agenda-page .swipe-hint {
+    text-align: center;
+  }
+  .agenda-day h3 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 2px;
+    background: var(--paper);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .agenda-day-empty {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 13px;
   }
 }
