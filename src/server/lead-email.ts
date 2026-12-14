@@ -5,6 +5,12 @@ import type { Lead } from "@/lib/lead";
 // Resend, p. ej. «ANAX <hola@tudominio.com>»). LEAD_EMAIL_TO cambia el destino.
 export const DEFAULT_LEAD_EMAIL = "anax.ai.tech@gmail.com";
 
+const CALLBACK_LABEL = {
+  ahora: "Ahora mismo",
+  mañana: "Por la mañana",
+  tarde: "Por la tarde",
+} as const;
+
 export const leadEmailEnabled = () =>
   Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
 
@@ -43,12 +49,19 @@ export function leadEmail(lead: Omit<Lead, "website" | "privacy">) {
     ["Negocio", lead.business],
     ["Tipo", lead.type],
     ["Teléfono", lead.phone],
+    ...(lead.callback
+      ? ([["Llamar", CALLBACK_LABEL[lead.callback]]] as [string, string][])
+      : []),
     ["Mensaje", lead.message || "—"],
     ["Botón", lead.origin],
     ["Página", lead.page || "/"],
     ["Recibido", when],
   ];
-  const subject = `Nuevo contacto: ${lead.business} (${lead.type})`;
+  // Si pide que le llamemos ya, que se vea en la bandeja: hay que llamar en minutos.
+  const subject =
+    lead.callback === "ahora"
+      ? `LLAMAR AHORA: ${lead.business} (${lead.type}) · ${lead.phone}`
+      : `Nuevo contacto: ${lead.business} (${lead.type})`;
   const wa = whatsappLink(lead.phone);
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f2f3f5;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:#0e0f12">
 <div style="max-width:560px;margin:0 auto;padding:28px 16px">

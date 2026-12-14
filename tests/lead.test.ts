@@ -65,6 +65,28 @@ describe("POST /api/lead", () => {
     expect(mail.html).toContain("Pilates &amp; &quot;yoga&quot;");
     expect(mail.text).toContain('Mensaje: Pilates & "yoga"');
   });
+  it("si pide que le llamemos ya, el asunto dice LLAMAR AHORA", async () => {
+    vi.stubEnv("LEAD_WEBHOOK_URL", "");
+    vi.stubEnv("RESEND_API_KEY", "re_prueba");
+    vi.stubEnv("RESEND_FROM", "hola@example.test");
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await send({
+      ...valid,
+      origin: "demo-interactiva",
+      callback: "ahora",
+    });
+    expect(res.status).toBe(200);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    const mail = JSON.parse(String(init.body));
+    expect(mail.subject).toBe(
+      "LLAMAR AHORA: Clínica Prueba (Clínica) · 600 000 000",
+    );
+    expect(mail.text).toContain("Llamar: Ahora mismo");
+  });
   it("si Resend falla, avisa y ofrece WhatsApp", async () => {
     vi.stubEnv("LEAD_WEBHOOK_URL", "");
     vi.stubEnv("RESEND_API_KEY", "re_prueba");

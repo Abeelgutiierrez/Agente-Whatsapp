@@ -14,6 +14,8 @@ export const leadSchema = z.object({
   message: paragraph(1000).default(""),
   privacy: z.literal(true, { error: "Acepta la política de privacidad." }),
   origin: line(40).default("web"),
+  /** Cuándo prefiere que le llamemos (demo interactiva). */
+  callback: z.enum(["ahora", "mañana", "tarde"]).optional(),
   page: line(200).default(""),
   /** Honeypot: los humanos lo dejan vacío. */
   website: z.string().max(200).default(""),

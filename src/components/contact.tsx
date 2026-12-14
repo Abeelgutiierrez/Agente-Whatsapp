@@ -103,7 +103,7 @@ export function ContactForm({
             type="tel"
             required
             inputMode="tel"
-            pattern="[0-9+()\s-]{9,22}"
+            pattern="[0-9\s+\(\)\-]{9,22}"
             maxLength={30}
             autoComplete="tel"
             placeholder="600 000 000"

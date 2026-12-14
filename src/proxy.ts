@@ -4,9 +4,48 @@ import type { NextRequest } from "next/server";
 export const DEMO_COOKIE = "demo_sid";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Portadas de la web: quien llega desde Instagram (navegador de la app, enlace
+// con utm_source=instagram o desde instagram.com) va a la demo en formato
+// historia. Con ?web=1 se ve la portada igualmente.
+const LANDINGS: Record<string, string | undefined> = {
+  "/": undefined,
+  "/clinicas": "clinica",
+  "/talleres": "taller",
+  "/peluquerias": "peluqueria",
+};
+function fromInstagram(request: NextRequest) {
+  const ua = request.headers.get("user-agent") || "";
+  const source = (
+    request.nextUrl.searchParams.get("utm_source") || ""
+  ).toLowerCase();
+  const referer = request.headers.get("referer") || "";
+  return (
+    /\bInstagram\b/i.test(ua) ||
+    source === "instagram" ||
+    source === "ig" ||
+    /^https?:\/\/([a-z0-9-]+\.)*instagram\.com\//i.test(referer)
+  );
+}
+
+export function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path in LANDINGS) {
+    const params = request.nextUrl.searchParams;
+    if (params.get("web") === "1" || !fromInstagram(request))
+      return NextResponse.next();
+    const target = request.nextUrl.clone();
+    target.pathname = "/demo-interactiva";
+    const sector = LANDINGS[path];
+    if (sector && !params.has("sector"))
+      target.searchParams.set("sector", sector);
+    return NextResponse.redirect(target, 307);
+  }
+  return demoSession(request);
+}
+
 // Da a cada visitante de la demo su propia sesión (cookie demo_sid, 24 h).
 // La cookie se fija al abrir /demo, antes de que la página llame a la API.
-export function proxy(request: NextRequest) {
+function demoSession(request: NextRequest) {
   const current = request.cookies.get(DEMO_COOKIE)?.value;
   if (current && UUID.test(current)) return NextResponse.next();
   const sid = crypto.randomUUID();
@@ -33,5 +72,13 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/demo", "/api/((?!lead).*)"],
+  matcher: [
+    "/",
+    "/clinicas",
+    "/talleres",
+    "/peluquerias",
+    "/demo",
+    "/demo-interactiva",
+    "/api/((?!lead).*)",
+  ],
 };
