@@ -79,6 +79,7 @@ export const config = {
     "/peluquerias",
     "/demo",
     "/demo-interactiva",
+    "/diagnostico",
     "/api/((?!lead).*)",
   ],
 };

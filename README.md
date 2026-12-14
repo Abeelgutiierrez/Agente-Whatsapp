@@ -81,6 +81,13 @@ Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram: el v
 - Si eligen «Ahora mismo», el correo llega con el asunto «LLAMAR AHORA: …» para llamar en los primeros minutos.
 - Código: `src/components/story-demo.tsx` y `src/app/story.css`.
 
+## Diagnóstico para anuncios (`/diagnostico`, versión B)
+
+Variante de la demo interactiva para comparar: antes de la historia, cinco pantallas de un toque (tipo de negocio, WhatsApp al día, cuántos llegan con el negocio cerrado u ocupado, ausencias a la semana y nombre) y un diagnóstico con lo que el negocio podría estar perdiendo al mes. La historia y el cierre usan esos números («¿Recuperamos esos 1.400 € al mes…?») y el contacto llega con las respuestas.
+
+- Estimación prudente (`src/domain/diagnosis.ts`): mensajes al día × parte que llega cerrado u ocupado × 20 % que se va a otro sitio × 22 días, más ausencias × 4 semanas × 50 % que evita un recordatorio; cada cita al precio del servicio habitual del sector. Se redondea a la baja a 50 €.
+- También oculta y sin indexar. Instagram sigue redirigiendo a `/demo-interactiva`; para comparar, cada reel lleva su enlace (`/diagnostico?utm_campaign=…` o `/demo-interactiva?utm_campaign=…`).
+
 ## Variables de entorno
 
 | Variable                    | Para qué sirve                                                                                                           | Por defecto              |

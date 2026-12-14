@@ -38,7 +38,8 @@
   outline: 3px solid var(--x);
   outline-offset: 3px;
 }
-.sd button {
+/* :where() deja la especificidad a cero: los estilos de cada botón mandan. */
+:where(.sd) button {
   font: inherit;
   cursor: pointer;
 }
@@ -1362,4 +1363,166 @@ body:has(.sd) {
   border-radius: 50%;
   background: var(--wa);
   color: #04220f;
+}
+
+/* ── Diagnóstico (/diagnostico): preguntas de un toque y el resultado ── */
+.sd-quiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.sd-back {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 17px !important;
+  font-weight: 600;
+}
+.sd-quiz-count {
+  color: #8d919a;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sd-quiz-bar {
+  max-width: 520px;
+  height: 6px;
+  margin: 12px auto 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.sd-quiz-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--x);
+  transition: width 0.35s ease;
+}
+.sd-quiz .sd-start-main {
+  animation: sd-in 0.35s ease both;
+}
+.sd-quiz h1 {
+  font-size: clamp(26px, 7.2vw, 38px);
+}
+.sd-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 26px;
+}
+.sd-options-grid {
+  grid-template-columns: 1fr 1fr;
+}
+.sd-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: #0c0d10;
+  color: #fff;
+  font-size: 19px !important;
+  font-weight: 700;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.12s;
+}
+.sd-options-grid .sd-option {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 110px;
+  text-align: center;
+  font-size: 17px !important;
+}
+.sd-option:hover {
+  border-color: #fff;
+}
+.sd-option:active {
+  transform: scale(0.98);
+}
+.sd-option.is-selected {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+/* El resultado */
+.sd-diag-pre {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.sd-diag-total {
+  margin: 6px 0 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(30px, 8vw, 42px);
+  font-weight: 600;
+  line-height: 1.1;
+  animation: sd-pop 0.5s ease 0.1s both;
+}
+.sd-diag-total strong {
+  display: block;
+  color: #ff8a8a;
+  font-size: clamp(52px, 15vw, 76px);
+  letter-spacing: -0.03em;
+}
+.sd-diag-list {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.sd-diag-list li {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #101114;
+  border: 1.5px solid var(--line);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.4;
+  animation: sd-pop 0.45s ease both;
+}
+.sd-diag-list strong {
+  display: block;
+  color: #fff;
+  font-size: 18px;
+}
+.sd-diag-icon {
+  font-size: 28px;
+  line-height: 1.2;
+}
+.sd-diag-note {
+  margin: 14px 0 22px;
+  color: #8d919a;
+  font-size: 14px;
+}
+
+/* Cifras del resumen del día en una línea */
+.sd-today-tile strong {
+  font-size: clamp(24px, 7.2vw, 32px);
+  white-space: nowrap;
+}
+/* Resultado del diagnóstico: el botón siempre a la vista */
+.sd-diag .sd-start-main {
+  padding-bottom: 120px;
+}
+.sd-diag .sd-primary {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 5;
+  width: min(calc(100% - 32px), 520px);
+  transform: translateX(-50%);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+}
+.sd-diag .sd-primary:active {
+  transform: translateX(-50%) scale(0.98);
 }

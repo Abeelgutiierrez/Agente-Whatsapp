@@ -15,6 +15,15 @@ import {
   X,
 } from "lucide-react";
 import { SECTOR_PRESETS } from "@/domain/sectors";
+import {
+  QUESTIONS,
+  diagnose,
+  diagnosisLine,
+  money,
+  type Answers,
+  type Diagnosis,
+  type Question,
+} from "@/domain/diagnosis";
 import type { Sector } from "@/domain/types";
 import { LAUNCH_SLOTS, LEGAL_LINKS, whatsappUrl } from "@/config/site";
 import { api } from "@/lib/http";
@@ -51,7 +60,7 @@ const SHORT_LABEL: Record<Sector, string> = {
   otro: "Otro negocio",
 };
 
-type Stage = "start" | "story" | "end";
+type Stage = "start" | "quiz" | "diagnosis" | "story" | "end";
 type Callback = "ahora" | "mañana" | "tarde";
 
 // Duración de cada paso de la historia (ms). El 4 es el momento clave: más largo.
@@ -63,11 +72,17 @@ const MID_CARD_AFTER = 3;
 export function StoryDemo({
   hook,
   initialSector,
+  variant = "demo",
 }: {
   hook: Hook;
   initialSector?: Sector;
+  /** «diagnostico»: antes de la historia, tres preguntas de dolor y su estimación. */
+  variant?: "demo" | "diagnostico";
 }) {
-  const [stage, setStage] = useState<Stage>("start");
+  const quiz = variant === "diagnostico";
+  const tag = quiz ? "diagnostico" : "demo-interactiva";
+  const [stage, setStage] = useState<Stage>(quiz ? "quiz" : "start");
+  const [answers, setAnswers] = useState<Partial<Answers>>({});
   const [name, setName] = useState("");
   const [sector, setSector] = useState<Sector>(initialSector || "clinica");
   const [step, setStep] = useState(0);
@@ -76,48 +91,94 @@ export function StoryDemo({
     "hidden",
   );
   const business = name.trim() || SECTOR_PRESETS[sector].example;
+  const complete =
+    answers.messages && answers.closed && answers.noShows
+      ? (answers as Answers)
+      : null;
+  const diag = complete
+    ? diagnose(complete, SECTOR_PRESETS[sector].services.fisio.price)
+    : null;
 
-  useEffect(() => trackEvent(`demo-interactiva:entrada:${hook}`), [hook]);
+  useEffect(() => trackEvent(`${tag}:entrada:${hook}`), [tag, hook]);
 
-  function begin(e: React.FormEvent) {
-    e.preventDefault();
-    if (name.trim().length < 2) return;
-    trackEvent(`demo-interactiva:inicio:${sector}`);
+  function prepare() {
     // La demo completa («Pruébalo tú») se prepara mientras ve la historia.
     api("admin", {
       action: "personalize",
       data: { name: name.trim(), sector },
     }).catch(() => {});
+  }
+  function begin(e: React.FormEvent) {
+    e.preventDefault();
+    if (name.trim().length < 2) return;
+    trackEvent(`demo-interactiva:inicio:${sector}`);
+    prepare();
     setStep(0);
     setReached(0);
     setStage("story");
     window.scrollTo({ top: 0 });
   }
-  const goStep = useCallback((n: number) => {
-    if (n >= STEPS) {
-      trackEvent("demo-interactiva:fin");
-      setStage("end");
-      return;
-    }
-    const next = Math.max(0, n);
-    setStep(next);
-    setReached((r) => Math.max(r, next));
-    trackEvent(`demo-interactiva:paso-${next + 1}`);
-  }, []);
+  const goStep = useCallback(
+    (n: number) => {
+      if (n >= STEPS) {
+        trackEvent(`${tag}:fin`);
+        setStage("end");
+        return;
+      }
+      const next = Math.max(0, n);
+      setStep(next);
+      setReached((r) => Math.max(r, next));
+      trackEvent(`${tag}:paso-${next + 1}`);
+    },
+    [tag],
+  );
   // La tarjeta de en medio sale justo después del momento clave (la cita en la
   // agenda) y se va sola al pasar al siguiente paso: no estorba al resto.
   useEffect(() => {
     if (stage !== "story") return;
     if (step === MID_CARD_AFTER + 1 && midCard === "hidden") {
       setMidCard("shown");
-      trackEvent("demo-interactiva:tarjeta-medio");
+      trackEvent(`${tag}:tarjeta-medio`);
     } else if (step > MID_CARD_AFTER + 1 && midCard === "shown")
       setMidCard("closed");
-  }, [stage, step, midCard]);
+  }, [stage, step, midCard, tag]);
   function wantIt(from: string) {
-    trackEvent(`demo-interactiva:lo-quiero:${from}`);
+    trackEvent(`${tag}:lo-quiero:${from}`);
     setStage("end");
   }
+
+  if (stage === "quiz")
+    return (
+      <Quiz
+        sector={sector}
+        onSector={setSector}
+        answers={answers}
+        onAnswer={(q, id) => setAnswers((a) => ({ ...a, [q]: id }))}
+        name={name}
+        onName={setName}
+        onDone={() => {
+          prepare();
+          trackEvent(`diagnostico:respondido:${sector}`);
+          setStage("diagnosis");
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  if (stage === "diagnosis" && diag)
+    return (
+      <DiagnosisScreen
+        business={business}
+        sector={sector}
+        diag={diag}
+        onNext={() => {
+          trackEvent("diagnostico:ver-solucion");
+          setStep(0);
+          setReached(0);
+          setStage("story");
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
 
   if (stage === "start")
     return (
@@ -181,6 +242,7 @@ export function StoryDemo({
         step={step}
         business={business}
         sector={sector}
+        diag={diag}
         onStep={goStep}
         onWant={() => wantIt("boton-fijo")}
         midCard={
@@ -221,13 +283,243 @@ export function StoryDemo({
       business={business}
       sector={sector}
       reached={reached}
+      diag={diag}
+      tag={tag}
       onReplay={() => {
-        trackEvent("demo-interactiva:volver-a-ver");
+        trackEvent(`${tag}:volver-a-ver`);
         setMidCard("closed");
         setStep(0);
         setStage("story");
       }}
     />
+  );
+}
+
+/* ───────────────────────── El diagnóstico ───────────────────────── */
+
+const QUIZ_ORDER: Question[] = ["messages", "closed", "noShows"];
+/** Pasos del cuestionario: negocio, tres preguntas de dolor y el nombre. */
+const QUIZ_STEPS = 2 + QUIZ_ORDER.length;
+
+function Quiz({
+  sector,
+  onSector,
+  answers,
+  onAnswer,
+  name,
+  onName,
+  onDone,
+}: {
+  sector: Sector;
+  onSector: (s: Sector) => void;
+  answers: Partial<Answers>;
+  onAnswer: (q: Question, id: string) => void;
+  name: string;
+  onName: (v: string) => void;
+  onDone: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const go = (n: number) => {
+    setIndex(n);
+    trackEvent(`diagnostico:pregunta-${n + 1}`);
+    window.scrollTo({ top: 0 });
+  };
+  // Un toque elige y pasa a la siguiente, con una pausa corta para que se vea.
+  const choose = (fn: () => void) => {
+    fn();
+    setTimeout(() => go(index + 1), 220);
+  };
+  const question =
+    index >= 1 && index <= QUIZ_ORDER.length ? QUIZ_ORDER[index - 1] : null;
+  return (
+    <div className="sd sd-start sd-quiz">
+      <header className="sd-top sd-quiz-top">
+        {index > 0 ? (
+          <button
+            className="sd-back"
+            onClick={() => go(index - 1)}
+            aria-label="Pregunta anterior"
+          >
+            ‹ Atrás
+          </button>
+        ) : (
+          <AnaxLogo className="sd-logo" title="ANAX" />
+        )}
+        <span className="sd-quiz-count">
+          {index + 1} de {QUIZ_STEPS}
+        </span>
+      </header>
+      <div className="sd-quiz-bar" aria-hidden>
+        <span style={{ width: `${((index + 1) / QUIZ_STEPS) * 100}%` }} />
+      </div>
+      <main className="sd-start-main" key={index}>
+        {index === 0 && (
+          <>
+            <p className="sd-kicker">
+              <Sparkles size={16} aria-hidden /> Diagnóstico gratis · 30
+              segundos
+            </p>
+            <h1>Cuéntame de tu negocio y te digo cómo puedo ayudarte.</h1>
+            <p className="sd-lead">Empezamos: ¿a qué te dedicas?</p>
+            <div className="sd-options sd-options-grid">
+              {SECTOR_ORDER.map((id) => {
+                const Icon = sectorIcons[id];
+                return (
+                  <button
+                    key={id}
+                    className={`sd-option${sector === id ? " is-selected" : ""}`}
+                    aria-pressed={sector === id}
+                    onClick={() => choose(() => onSector(id))}
+                  >
+                    <Icon size={26} aria-hidden />
+                    {SHORT_LABEL[id]}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+        {question && (
+          <>
+            <h1>{QUESTIONS[question].title}</h1>
+            <div className="sd-options">
+              {QUESTIONS[question].options.map((o) => (
+                <button
+                  key={o.id}
+                  className={`sd-option${answers[question] === o.id ? " is-selected" : ""}`}
+                  aria-pressed={answers[question] === o.id}
+                  onClick={() => choose(() => onAnswer(question, o.id))}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {index === QUIZ_STEPS - 1 && (
+          <form
+            className="sd-start-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim().length >= 2) onDone();
+            }}
+          >
+            <h1>Última: ¿cómo se llama tu negocio?</h1>
+            <p className="sd-lead">
+              Para preparar tu diagnóstico con tu nombre.
+            </p>
+            <label className="sd-field">
+              <span>Nombre del negocio</span>
+              <input
+                value={name}
+                onChange={(e) => onName(e.target.value)}
+                placeholder={`Por ejemplo: ${SECTOR_PRESETS[sector].example}`}
+                maxLength={60}
+                autoComplete="organization"
+                autoFocus
+                required
+                minLength={2}
+              />
+            </label>
+            <button className="sd-primary" disabled={name.trim().length < 2}>
+              Ver mi diagnóstico
+              <ArrowRight size={20} aria-hidden />
+            </button>
+            <p className="sd-reassure">Sin registrarte · Sin dar tu teléfono</p>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function DiagnosisScreen({
+  business,
+  sector,
+  diag,
+  onNext,
+}: {
+  business: string;
+  sector: Sector;
+  diag: Diagnosis;
+  onNext: () => void;
+}) {
+  const service = SECTOR_PRESETS[sector].services.fisio;
+  const big = diag.total >= 150;
+  return (
+    <div className="sd sd-start sd-diag">
+      <header className="sd-top">
+        <AnaxLogo className="sd-logo" title="ANAX" />
+      </header>
+      <main className="sd-start-main">
+        <p className="sd-kicker">
+          <Sparkles size={16} aria-hidden /> Tu diagnóstico
+        </p>
+        {big ? (
+          <>
+            <p className="sd-diag-pre">{business} podría estar perdiendo</p>
+            <p className="sd-diag-total">
+              unos <strong>{money(diag.total)}</strong> al mes
+            </p>
+            <p className="sd-lead">
+              en citas que no llegan a reservarse y clientes que no vienen.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="sd-diag-pre">{business} pasa cada mes</p>
+            <p className="sd-diag-total">
+              <strong>{diag.hours} horas</strong>
+            </p>
+            <p className="sd-lead">contestando WhatsApp. Ese tiempo es tuyo.</p>
+          </>
+        )}
+        <ul className="sd-diag-list">
+          {diag.lostMessages > 0 && (
+            <li style={{ animationDelay: "0.3s" }}>
+              <span className="sd-diag-icon" aria-hidden>
+                💬
+              </span>
+              <span>
+                <strong>{money(diag.lostMessages)} al mes</strong>
+                De tus ~{diag.messagesPerDay} WhatsApp al día,{" "}
+                {diag.labels.closed.toLowerCase()} te llegan cerrado u ocupado.
+                Algunos se van a otro sitio.
+              </span>
+            </li>
+          )}
+          {diag.lostNoShows > 0 && (
+            <li style={{ animationDelay: "0.6s" }}>
+              <span className="sd-diag-icon" aria-hidden>
+                📅
+              </span>
+              <span>
+                <strong>{money(diag.lostNoShows)} al mes</strong>
+                Te fallan {diag.labels.noShows.toLowerCase()} clientes a la
+                semana. Un recordatorio evita la mitad.
+              </span>
+            </li>
+          )}
+          <li style={{ animationDelay: "0.9s" }}>
+            <span className="sd-diag-icon" aria-hidden>
+              ⏱️
+            </span>
+            <span>
+              <strong>{diag.hours} horas al mes</strong>
+              Lo que pasas contestando WhatsApp en vez de atender.
+            </span>
+          </li>
+        </ul>
+        <p className="sd-diag-note">
+          Estimación prudente con el precio de {service.name.toLowerCase()} (
+          {euros(service.price)}).
+        </p>
+        <button className="sd-primary" onClick={onNext}>
+          Ver cómo lo soluciono en {business}
+          <ArrowRight size={20} aria-hidden />
+        </button>
+      </main>
+    </div>
   );
 }
 
@@ -237,6 +529,7 @@ function Story({
   step,
   business,
   sector,
+  diag,
   onStep,
   onWant,
   midCard,
@@ -244,6 +537,7 @@ function Story({
   step: number;
   business: string;
   sector: Sector;
+  diag: Diagnosis | null;
   onStep: (n: number) => void;
   onWant: () => void;
   midCard: React.ReactNode;
@@ -308,7 +602,7 @@ function Story({
     if (!long) onStep(side === "next" ? step + 1 : step - 1);
   }
 
-  const s = SCENES(business, sector)[step];
+  const s = SCENES(business, sector, diag)[step];
   return (
     <div
       className={`sd sd-story${stopped ? " is-paused" : ""}${midCard ? " has-card" : ""}`}
@@ -383,15 +677,20 @@ function Story({
 }
 
 /** Lo que se ve en cada paso: un titular corto y una escena muy visual. */
-function SCENES(business: string, sector: Sector) {
+function SCENES(business: string, sector: Sector, diag: Diagnosis | null) {
   const service = SECTOR_PRESETS[sector].services.fisio.name;
   const price = SECTOR_PRESETS[sector].services.fisio.price;
   const lower = service.charAt(0).toLowerCase() + service.slice(1);
   const person = "Marta";
+  // Resumen del día: con diagnóstico, a la escala de su negocio.
+  const talks = diag ? diag.messagesPerDay : 11;
+  const booked = diag ? Math.max(2, Math.round(talks * 0.5)) : 6;
   return [
     {
       title: `Son las 23:40 y ${business} ya ha cerrado.`,
-      sub: "Pero una clienta te escribe por WhatsApp.",
+      sub: diag
+        ? `De tus ~${diag.messagesPerDay} WhatsApp al día, ${diag.labels.closed.toLowerCase()} te llegan así.`
+        : "Pero una clienta te escribe por WhatsApp.",
       scene: (
         <div className="sd-scene">
           <Role who="you" />
@@ -484,7 +783,10 @@ function SCENES(business: string, sector: Sector) {
     },
     {
       title: "El día antes, se la recuerda.",
-      sub: "Para que no se le olvide venir.",
+      sub:
+        diag && diag.noShowsPerWeek > 0
+          ? `Te fallan ${diag.labels.noShows.toLowerCase()} clientes a la semana. Así, muchos menos.`
+          : "Para que no se le olvide venir.",
       scene: (
         <div className="sd-scene">
           <Role who="client" />
@@ -561,22 +863,22 @@ function SCENES(business: string, sector: Sector) {
             </div>
             <div className="sd-today-grid">
               <div className="sd-today-tile" style={{ animationDelay: "0.4s" }}>
-                <strong>11</strong>
+                <strong>{talks}</strong>
                 <small>conversaciones atendidas</small>
               </div>
               <div className="sd-today-tile" style={{ animationDelay: "0.8s" }}>
-                <strong>6</strong>
+                <strong>{booked}</strong>
                 <small>citas nuevas</small>
               </div>
               <div
                 className="sd-today-tile is-money"
                 style={{ animationDelay: "1.2s" }}
               >
-                <strong>+{euros(price * 6)}</strong>
+                <strong>+{euros(price * booked)}</strong>
                 <small>en citas reservadas</small>
               </div>
               <div className="sd-today-tile" style={{ animationDelay: "1.6s" }}>
-                <strong>44 min</strong>
+                <strong>{talks * 4} min</strong>
                 <small>que no has pasado al móvil</small>
               </div>
             </div>
@@ -809,11 +1111,15 @@ function EndScreen({
   sector,
   reached,
   onReplay,
+  diag,
+  tag,
 }: {
   business: string;
   sector: Sector;
   reached: number;
   onReplay: () => void;
+  diag: Diagnosis | null;
+  tag: string;
 }) {
   const [person, setPerson] = useState("");
   const [phone, setPhone] = useState("");
@@ -845,10 +1151,15 @@ function EndScreen({
           type: SECTOR_PRESETS[sector].label,
           phone,
           callback,
-          message: `Vio la demo interactiva hasta el paso ${reached + 1} de ${STEPS}.`,
+          message: [
+            diag ? `Diagnóstico: ${diagnosisLine(diag)}.` : "",
+            `Vio la demo hasta el paso ${reached + 1} de ${STEPS}.`,
+          ]
+            .filter(Boolean)
+            .join(" "),
           privacy,
           website: "",
-          origin: "demo-interactiva",
+          origin: tag,
           page: (window.location.pathname + window.location.search).slice(
             0,
             200,
@@ -861,7 +1172,7 @@ function EndScreen({
           data.error ||
             "No hemos podido enviar tus datos. Escríbenos por WhatsApp.",
         );
-      trackEvent(`demo-interactiva:lead:${callback}`);
+      trackEvent(`${tag}:lead:${callback}`);
       setStatus("sent");
     } catch (err) {
       setError((err as Error).message);
@@ -900,7 +1211,11 @@ function EndScreen({
               <Sparkles size={16} aria-hidden /> Primeros {LAUNCH_SLOTS}{" "}
               negocios: instalación gratis y el primer mes sin coste
             </p>
-            <h1>¿Lo quieres así en {business}?</h1>
+            <h1>
+              {diag && diag.total >= 150
+                ? `¿Recuperamos esos ${money(diag.total)} al mes en ${business}?`
+                : `¿Lo quieres así en ${business}?`}
+            </h1>
             <ul className="sd-promises">
               <li>
                 <Check size={18} aria-hidden /> Sigues usando tu mismo número de
@@ -1007,7 +1322,7 @@ function EndScreen({
               target="_blank"
               rel="noopener noreferrer"
               data-cta="demo-interactiva-whatsapp"
-              onClick={() => trackEvent("demo-interactiva:whatsapp")}
+              onClick={() => trackEvent(`${tag}:whatsapp`)}
             >
               <WhatsAppIcon size={20} /> Prefiero escribiros por WhatsApp
             </a>
@@ -1019,7 +1334,7 @@ function EndScreen({
                 className="sd-link"
                 href="/demo"
                 data-cta="demo-interactiva-pruebalo"
-                onClick={() => trackEvent("demo-interactiva:pruebalo")}
+                onClick={() => trackEvent(`${tag}:pruebalo`)}
               >
                 Pruébalo tú <ArrowRight size={16} aria-hidden />
               </Link>
