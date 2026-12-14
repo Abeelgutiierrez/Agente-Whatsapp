@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   BellRing,
-  CalendarCheck2,
   Check,
   Loader2,
   Pause,
@@ -383,98 +382,164 @@ function Story({
   );
 }
 
-/** Lo que se ve en cada paso: el titular grande y la escena (móvil o agenda). */
+/** Lo que se ve en cada paso: un titular corto y una escena muy visual. */
 function SCENES(business: string, sector: Sector) {
   const service = SECTOR_PRESETS[sector].services.fisio.name;
   const lower = service.charAt(0).toLowerCase() + service.slice(1);
   const person = "Marta";
   return [
     {
-      title: `Son las 23:40. Una clienta escribe a ${business}.`,
-      sub: "Tú estás descansando.",
+      title: `Son las 23:40 y ${business} ya ha cerrado.`,
+      sub: "Pero una clienta te escribe por WhatsApp.",
       scene: (
-        <Chat business={business} time="23:40">
-          <Bubble from="client" delay={0.4} time="23:40">
-            Hola! ¿Tenéis hueco el jueves para {lower}?
-          </Bubble>
-        </Chat>
+        <div className="sd-scene">
+          <Role who="you" />
+          <div className="sd-night">
+            <span className="sd-night-moon" aria-hidden>
+              🌙
+            </span>
+            <strong className="sd-night-clock">23:40</strong>
+            <div className="sd-night-tags">
+              <span>🔒 Cerrado</span>
+              <span>😴 Tú, descansando</span>
+            </div>
+          </div>
+          <div className="sd-push" style={{ animationDelay: "0.9s" }}>
+            <span className="sd-push-app" aria-hidden>
+              <WhatsAppIcon size={20} />
+            </span>
+            <span>
+              <small>WhatsApp · ahora</small>
+              <strong>{person}</strong>
+              <span>Hola! ¿Tenéis hueco el jueves para {lower}?</span>
+            </span>
+          </div>
+        </div>
       ),
     },
     {
       title: "Tu asistente le contesta al momento.",
-      sub: "Mira tu agenda y le ofrece las horas libres.",
+      sub: "Le ofrece las horas libres de tu agenda.",
       scene: (
-        <Chat business={business} time="23:40">
-          <Bubble from="client" time="23:40">
-            Hola! ¿Tenéis hueco el jueves para {lower}?
-          </Bubble>
-          <Typing delay={0.3} />
-          <Bubble from="agent" delay={1.6} time="23:40">
-            ¡Hola {person}! 😊 El jueves tengo libre a las 10:00, a las 12:30 o
-            a las 17:30. ¿Cuál te va mejor?
-          </Bubble>
-          <Choices delay={2.4} items={["10:00", "12:30", "17:30"]} />
-        </Chat>
+        <div className="sd-scene">
+          <Role who="client" />
+          <Chat business={business} time="23:40">
+            <Bubble from="client" time="23:40">
+              ¿Tenéis hueco el jueves para {lower}?
+            </Bubble>
+            <Typing delay={0.3} />
+            <Bubble from="agent" delay={1.5} time="23:40">
+              ¡Hola {person}! 😊 El jueves tengo libre a las 10:00, a las 12:30
+              o a las 17:30. ¿Cuál te va mejor?
+            </Bubble>
+            <Choices delay={2.2} items={["10:00", "12:30", "17:30"]} />
+          </Chat>
+          <Sticker delay={1.8} tone="blue" className="sd-sticker-right">
+            ⚡ En 3 segundos
+          </Sticker>
+        </div>
       ),
     },
     {
-      title: "Ella elige hora. Y listo: cita reservada.",
+      title: "Ella elige hora. ¡Cita reservada!",
       sub: "Sin llamadas y sin esperar a que abras.",
       scene: (
-        <Chat business={business} time="23:41">
-          <Bubble from="agent" time="23:40">
-            ¿Cuál te va mejor?
-          </Bubble>
-          <Bubble from="client" delay={0.4} time="23:41">
-            17:30 perfecto
-          </Bubble>
-          <Bubble from="agent" delay={1.6} time="23:41">
-            ¡Hecho! ✅ Te espero el jueves a las 17:30 para {lower}. Te
-            recordaré la cita el día antes.
-          </Bubble>
-        </Chat>
+        <div className="sd-scene">
+          <Role who="client" />
+          <Chat business={business} time="23:41">
+            <Bubble from="agent" time="23:40">
+              ¿Cuál te va mejor?
+            </Bubble>
+            <Choices items={["10:00", "12:30", "17:30"]} tap />
+            <Bubble from="client" delay={1.4} time="23:41">
+              17:30 perfecto
+            </Bubble>
+            <Bubble from="agent" delay={2.1} time="23:41">
+              ¡Hecho! Te espero el jueves a las 17:30.
+            </Bubble>
+          </Chat>
+          <div className="sd-stamp" style={{ animationDelay: "2.9s" }}>
+            <Check size={30} aria-hidden />
+            <span>
+              <strong>Cita reservada</strong>
+              <small>Jueves · 17:30</small>
+            </span>
+          </div>
+        </div>
       ),
     },
     {
-      title: "A la mañana siguiente abres tu agenda…",
-      sub: "Y la cita ya está ahí. Sin que tú tocaras el móvil.",
-      scene: <Agenda business={business} person={person} service={service} />,
-    },
-    {
-      title: "El día antes, le recuerda la cita.",
-      sub: "Menos clientes que se olvidan de venir.",
+      title: "Y aparece sola en tu agenda.",
+      sub: "Sin que tú tocaras el móvil.",
       scene: (
-        <Chat business={business} time="10:00">
-          <Bubble from="agent" delay={0.3} time="10:00">
-            Hola {person} 👋 Te recuerdo tu cita de mañana jueves a las 17:30
-            para {lower}. ¿Vienes?
-          </Bubble>
-          <Choices delay={1.1} items={["Sí, allí estaré", "Cambiar la cita"]} />
-          <Bubble from="client" delay={2.2} time="10:02">
-            Sí, allí estaré 👍
-          </Bubble>
-        </Chat>
+        <div className="sd-scene">
+          <Role who="you" />
+          <Agenda business={business} person={person} service={service} />
+          <Sticker delay={2.2} tone="green" className="sd-sticker-below">
+            ✋ Tú no has hecho nada
+          </Sticker>
+        </div>
       ),
     },
     {
-      title: "¿Y si le preguntan algo que no sabe? Te avisa a ti.",
-      sub: "Tú decides cuándo contestar. Nunca se inventa nada.",
+      title: "El día antes, se la recuerda.",
+      sub: "Para que no se le olvide venir.",
       scene: (
-        <div className="sd-duo">
+        <div className="sd-scene">
+          <Role who="client" />
+          <div className="sd-days" aria-hidden>
+            <span className="sd-day">
+              <small>Miércoles</small>
+              <strong>🔔</strong>
+              <em>Recordatorio</em>
+            </span>
+            <span className="sd-days-arrow">→</span>
+            <span className="sd-day is-target">
+              <small>Jueves</small>
+              <strong>17:30</strong>
+              <em>La cita ✅</em>
+            </span>
+          </div>
+          <Chat business={business} time="10:00" compact>
+            <Bubble from="agent" delay={0.6} time="10:00">
+              Hola {person} 👋 Te recuerdo tu cita de mañana a las 17:30.
+              ¿Vienes?
+            </Bubble>
+            <Bubble from="client" delay={1.8} time="10:02">
+              ¡Sí, allí estaré! 👍
+            </Bubble>
+          </Chat>
+        </div>
+      ),
+    },
+    {
+      title: "¿No sabe algo? Te avisa a ti.",
+      sub: "Nunca se inventa una respuesta.",
+      scene: (
+        <div className="sd-scene">
+          <Role who="client" />
           <Chat business={business} time="11:15" compact>
             <Bubble from="client" delay={0.3} time="11:15">
               ¿Hacéis precio para dos personas?
             </Bubble>
-            <Bubble from="agent" delay={1.3} time="11:15">
-              Eso lo decide el equipo 🙂 Les paso tu mensaje y te escriben en
-              cuanto puedan.
+            <Bubble from="agent" delay={1.2} time="11:15">
+              Eso lo decide el equipo 🙂 Te escriben enseguida.
             </Bubble>
           </Chat>
-          <div className="sd-alert" style={{ animationDelay: "2.2s" }}>
-            <BellRing size={20} aria-hidden />
+          <div
+            className="sd-handoff"
+            aria-hidden
+            style={{ animationDelay: "2s" }}
+          >
+            ↓ te lo pasa a ti
+          </div>
+          <div className="sd-alert" style={{ animationDelay: "2.3s" }}>
+            <span className="sd-bell" aria-hidden>
+              <BellRing size={24} />
+            </span>
             <span>
-              <strong>{person} necesita hablar contigo</strong>
-              <small>Te aviso en tu panel · 11:15</small>
+              <strong>{person} quiere hablar contigo</strong>
+              <small>Contestas tú cuando puedas</small>
             </span>
           </div>
         </div>
@@ -484,24 +549,58 @@ function SCENES(business: string, sector: Sector) {
       title: `Así trabajaría para ${business}.`,
       sub: "Tú solo miras tu agenda.",
       scene: (
-        <ul className="sd-summary">
+        <ul className="sd-grid">
           {[
-            "Contesta en segundos, también de noche y en festivos",
-            "Reserva en tu agenda, sin pisar otras citas",
-            "Recuerda las citas el día antes",
-            "Te avisa cuando hace falta una persona",
-          ].map((t, i) => (
-            <li key={t} style={{ animationDelay: `${0.3 + i * 0.5}s` }}>
-              <span className="sd-check" aria-hidden>
-                <Check size={18} />
+            ["🌙", "Contesta de noche y en festivos"],
+            ["⚡", "En segundos, sin esperas"],
+            ["📅", "Reserva solo en tu agenda"],
+            ["🔔", "Recuerda las citas"],
+          ].map(([icon, text], i) => (
+            <li key={text} style={{ animationDelay: `${0.2 + i * 0.35}s` }}>
+              <span className="sd-grid-icon" aria-hidden>
+                {icon}
               </span>
-              {t}
+              {text}
             </li>
           ))}
         </ul>
       ),
     },
   ];
+}
+
+/** Etiqueta de quién está mirando: el móvil de la clienta o tu agenda. */
+function Role({ who }: { who: "client" | "you" }) {
+  return who === "client" ? (
+    <span className="sd-role is-client">
+      <WhatsAppIcon size={15} /> Lo que ve tu clienta
+    </span>
+  ) : (
+    <span className="sd-role is-you">
+      <UserRound size={15} aria-hidden /> Lo que ves tú
+    </span>
+  );
+}
+/** Pegatina grande que resume la idea del paso. */
+function Sticker({
+  children,
+  delay = 0,
+  tone,
+  className = "",
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  tone: "blue" | "green";
+  className?: string;
+}) {
+  return (
+    <span
+      className={`sd-sticker is-${tone} ${className}`}
+      style={{ animationDelay: `${delay}s` }}
+    >
+      {children}
+    </span>
+  );
 }
 
 function Chat({
@@ -569,19 +668,34 @@ function Typing({ delay = 0 }: { delay?: number }) {
     </div>
   );
 }
-function Choices({ items, delay = 0 }: { items: string[]; delay?: number }) {
+function Choices({
+  items,
+  delay = 0,
+  tap,
+}: {
+  items: string[];
+  delay?: number;
+  /** Muestra un dedo que toca la opción elegida. */
+  tap?: boolean;
+}) {
   return (
-    <div className="sd-choices" style={{ animationDelay: `${delay}s` }}>
-      {items.map((t) => (
-        <span
-          key={t}
-          className={
-            t.startsWith("17") || t.startsWith("Sí") ? "is-picked" : ""
-          }
-        >
-          {t}
-        </span>
-      ))}
+    <div
+      className={`sd-choices${tap ? " is-tapping" : ""}`}
+      style={{ animationDelay: `${delay}s` }}
+    >
+      {items.map((t) => {
+        const picked = t.startsWith("17") || t.startsWith("Sí");
+        return (
+          <span key={t} className={picked ? "is-picked" : ""}>
+            {t}
+            {tap && picked && (
+              <i className="sd-finger" aria-hidden>
+                👆
+              </i>
+            )}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -601,16 +715,9 @@ function Agenda({
   ];
   return (
     <div className="sd-agenda">
-      <div className="sd-notice" style={{ animationDelay: "0.6s" }}>
-        <CalendarCheck2 size={22} aria-hidden />
-        <span>
-          <strong>Nueva cita · {person}</strong>
-          <small>Jueves 17:30 · la ha reservado tu asistente</small>
-        </span>
-      </div>
       <div className="sd-agenda-card">
         <div className="sd-agenda-head">
-          <strong>Tu agenda · jueves</strong>
+          <strong>📅 Tu agenda · jueves</strong>
           <small>{business}</small>
         </div>
         {rows.map(([t, who, what]) => (
@@ -622,15 +729,17 @@ function Agenda({
             </span>
           </div>
         ))}
-        <div className="sd-row is-new" style={{ animationDelay: "1.4s" }}>
+        <div className="sd-row is-slot">
           <span className="sd-row-time">17:30</span>
-          <span>
-            <strong>
-              {person} <WhatsAppIcon size={14} />
-            </strong>
-            <small>{service}</small>
-          </span>
-          <span className="sd-row-tag">Nueva</span>
+          <div className="sd-row-fly">
+            <span>
+              <strong>
+                {person} <WhatsAppIcon size={14} />
+              </strong>
+              <small>{service}</small>
+            </span>
+            <span className="sd-row-tag">Nueva</span>
+          </div>
         </div>
       </div>
     </div>

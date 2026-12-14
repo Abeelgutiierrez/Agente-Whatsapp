@@ -50,7 +50,7 @@ test("demo interactiva: historia, tarjeta de en medio y formulario de llamada", 
   await page.getByRole("button", { name: "Pausar" }).click();
   await expect(
     page.getByRole("heading", {
-      name: /Una clienta escribe a Peluquería Rosa/,
+      name: /Son las 23:40 y Peluquería Rosa ya ha cerrado/,
     }),
   ).toBeVisible();
   for (let i = 0; i < 4; i++)
