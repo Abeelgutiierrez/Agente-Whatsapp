@@ -561,22 +561,22 @@ function SCENES(business: string, sector: Sector) {
             </div>
             <div className="sd-today-grid">
               <div className="sd-today-tile" style={{ animationDelay: "0.4s" }}>
-                <strong>4</strong>
+                <strong>11</strong>
                 <small>conversaciones atendidas</small>
               </div>
               <div className="sd-today-tile" style={{ animationDelay: "0.8s" }}>
-                <strong>2</strong>
+                <strong>6</strong>
                 <small>citas nuevas</small>
               </div>
               <div
                 className="sd-today-tile is-money"
                 style={{ animationDelay: "1.2s" }}
               >
-                <strong>+{euros(price * 2)}</strong>
+                <strong>+{euros(price * 6)}</strong>
                 <small>en citas reservadas</small>
               </div>
               <div className="sd-today-tile" style={{ animationDelay: "1.6s" }}>
-                <strong>12 min</strong>
+                <strong>44 min</strong>
                 <small>que no has pasado al móvil</small>
               </div>
             </div>
