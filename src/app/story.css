@@ -1276,3 +1276,90 @@ body:has(.sd) {
 .sd-story.has-card .sd-stage {
   padding-bottom: 150px;
 }
+/* Paso 7: lo que te ha traído hoy */
+.sd-today {
+  width: 100%;
+  padding: 16px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #13261c, #0b0d10 60%);
+  border: 1.5px solid #1f3a2a;
+  animation: sd-pop 0.45s ease both;
+}
+.sd-today-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #6ee7a0;
+}
+.sd-today-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.sd-today-head em {
+  font-style: normal;
+  font-size: 13px;
+  color: #6ee7a0;
+}
+.sd-today-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sd-today-tile {
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  animation: sd-pop 0.45s ease both;
+}
+.sd-today-tile strong {
+  display: block;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 32px;
+  line-height: 1.1;
+}
+.sd-today-tile small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.sd-today-tile.is-money {
+  background: var(--wa);
+  border-color: var(--wa);
+  color: #04220f;
+}
+.sd-today-tile.is-money small {
+  color: #0b3d1f;
+  font-weight: 600;
+}
+/* Cierre: lo que quita las dudas antes del formulario */
+.sd-promises {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.sd-promises li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.sd-promises svg {
+  flex: none;
+  margin-top: 2px;
+  padding: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--wa);
+  color: #04220f;
+}

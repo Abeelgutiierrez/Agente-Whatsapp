@@ -74,7 +74,7 @@ Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos
 
 ## Demo interactiva para anuncios (`/demo-interactiva`)
 
-Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram: el visitante pone el nombre y el tipo de su negocio y ve una historia automática de 7 pasos (tocar a la derecha avanza, a la izquierda vuelve, mantener pulsado pausa). Hay un botón fijo «Lo quiero», una tarjeta en el paso 5 y, al final, el formulario «Llamadme» (nombre, teléfono y cuándo llamar) o WhatsApp. «Pruébalo tú» abre la demo completa con su negocio.
+Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram: el visitante pone el nombre y el tipo de su negocio y ve una historia automática de 8 pasos (tocar a la derecha avanza, a la izquierda vuelve, mantener pulsado pausa). Hay un botón fijo «Lo quiero», una tarjeta en el paso 5 y, al final, el formulario «Llamadme» (nombre, teléfono y cuándo llamar) o WhatsApp. «Pruébalo tú» abre la demo completa con su negocio.
 
 - Quien entra en `/`, `/clinicas`, `/talleres` o `/peluquerias` desde Instagram (navegador de la app, `utm_source=instagram`/`ig` o enlace desde instagram.com) va aquí automáticamente; con `?web=1` se ve la portada. Lo hace `src/proxy.ts`.
 - `?gancho=` cambia el titular para que coincida con el reel: `mensajes` (por defecto), `noche`, `tiempo`, `ausencias`. `?sector=clinica|peluqueria|taller|otro` preselecciona el negocio.

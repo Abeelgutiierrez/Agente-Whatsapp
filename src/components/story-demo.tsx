@@ -55,7 +55,7 @@ type Stage = "start" | "story" | "end";
 type Callback = "ahora" | "mañana" | "tarde";
 
 // Duración de cada paso de la historia (ms). El 4 es el momento clave: más largo.
-const DURATIONS = [6500, 7000, 7000, 8500, 7000, 7500, 8000];
+const DURATIONS = [6500, 7000, 7000, 8500, 7000, 7500, 8000, 7500];
 const STEPS = DURATIONS.length;
 /** Paso tras el que aparece la tarjeta de en medio (índice 0). */
 const MID_CARD_AFTER = 3;
@@ -385,6 +385,7 @@ function Story({
 /** Lo que se ve en cada paso: un titular corto y una escena muy visual. */
 function SCENES(business: string, sector: Sector) {
   const service = SECTOR_PRESETS[sector].services.fisio.name;
+  const price = SECTOR_PRESETS[sector].services.fisio.price;
   const lower = service.charAt(0).toLowerCase() + service.slice(1);
   const person = "Marta";
   return [
@@ -546,6 +547,47 @@ function SCENES(business: string, sector: Sector) {
       ),
     },
     {
+      title: "Y cada día ves lo que te ha traído.",
+      sub: "Desde tu móvil, de un vistazo.",
+      scene: (
+        <div className="sd-scene">
+          <Role who="you" />
+          <div className="sd-today">
+            <div className="sd-today-head">
+              <span>
+                <WhatsAppIcon size={16} /> Tu asistente hoy
+              </span>
+              <em>● Activo</em>
+            </div>
+            <div className="sd-today-grid">
+              <div className="sd-today-tile" style={{ animationDelay: "0.4s" }}>
+                <strong>4</strong>
+                <small>conversaciones atendidas</small>
+              </div>
+              <div className="sd-today-tile" style={{ animationDelay: "0.8s" }}>
+                <strong>2</strong>
+                <small>citas nuevas</small>
+              </div>
+              <div
+                className="sd-today-tile is-money"
+                style={{ animationDelay: "1.2s" }}
+              >
+                <strong>+{euros(price * 2)}</strong>
+                <small>en citas reservadas</small>
+              </div>
+              <div className="sd-today-tile" style={{ animationDelay: "1.6s" }}>
+                <strong>12 min</strong>
+                <small>que no has pasado al móvil</small>
+              </div>
+            </div>
+          </div>
+          <Sticker delay={2.4} tone="green" className="sd-sticker-below">
+            💶 Y tú sin contestar ni un mensaje
+          </Sticker>
+        </div>
+      ),
+    },
+    {
       title: `Así trabajaría para ${business}.`,
       sub: "Tú solo miras tu agenda.",
       scene: (
@@ -567,6 +609,12 @@ function SCENES(business: string, sector: Sector) {
       ),
     },
   ];
+}
+
+/** Céntimos a euros, sin decimales si son redondos: 8400 → «84 €». */
+function euros(cents: number) {
+  const value = cents / 100;
+  return `${Number.isInteger(value) ? value : value.toFixed(2).replace(".", ",")} €`;
 }
 
 /** Etiqueta de quién está mirando: el móvil de la clienta o tu agenda. */
@@ -853,10 +901,19 @@ function EndScreen({
               negocios: instalación gratis y el primer mes sin coste
             </p>
             <h1>¿Lo quieres así en {business}?</h1>
-            <p className="sd-lead">
-              Te lo dejamos funcionando en una semana, con tus servicios y tus
-              horarios. Sin permanencia.
-            </p>
+            <ul className="sd-promises">
+              <li>
+                <Check size={18} aria-hidden /> Sigues usando tu mismo número de
+                WhatsApp
+              </li>
+              <li>
+                <Check size={18} aria-hidden /> Te lo dejamos funcionando en una
+                semana, con tus servicios y horarios
+              </li>
+              <li>
+                <Check size={18} aria-hidden /> Un mes gratis y sin permanencia
+              </li>
+            </ul>
             <form className="sd-lead-form" onSubmit={send}>
               <label className="sd-field">
                 <span>Tu nombre</span>
