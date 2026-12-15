@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirectTo } from "@/server/redirect";
 import {
   METRICS_COOKIE,
   checkPassword,
@@ -19,8 +20,7 @@ export async function POST(request: NextRequest) {
     "local";
   const now = Date.now();
   const recent = (attempts.get(ip) || []).filter((t) => now - t < WINDOW_MS);
-  const back = (query: string) =>
-    NextResponse.redirect(new URL(`/metricas${query}`, request.url), 303);
+  const back = (query: string) => redirectTo(`/metricas${query}`);
   if (recent.length >= 10) return back("?error=espera");
   const form = await request.formData().catch(() => null);
   const password = String(form?.get("password") || "");

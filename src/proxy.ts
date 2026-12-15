@@ -27,6 +27,25 @@ function fromInstagram(request: NextRequest) {
   );
 }
 
+// La dirección pública (la que ve el visitante): detrás del proxy de Easypanel
+// el servidor escucha en 0.0.0.0:3000, pero el dominio y el https llegan en
+// las cabeceras X-Forwarded-Host / Host y X-Forwarded-Proto.
+function publicUrl(request: NextRequest, target: URL) {
+  const host =
+    request.headers.get("x-forwarded-host")?.split(",")[0].trim() ||
+    request.headers.get("host") ||
+    target.host;
+  const forwarded = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    .trim();
+  const proto =
+    forwarded === "https" || forwarded === "http"
+      ? forwarded
+      : target.protocol.replace(":", "");
+  return new URL(target.pathname + target.search, `${proto}://${host}`);
+}
+
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // La antigua demo para anuncios ya no existe: los enlaces que circulen
@@ -35,7 +54,7 @@ export function proxy(request: NextRequest) {
     const target = request.nextUrl.clone();
     target.pathname = "/diagnostico";
     target.searchParams.delete("gancho");
-    return NextResponse.redirect(target, 308);
+    return NextResponse.redirect(publicUrl(request, target), 308);
   }
   if (path in LANDINGS) {
     const params = request.nextUrl.searchParams;
@@ -46,7 +65,7 @@ export function proxy(request: NextRequest) {
     const sector = LANDINGS[path];
     if (sector && !params.has("sector"))
       target.searchParams.set("sector", sector);
-    return NextResponse.redirect(target, 307);
+    return NextResponse.redirect(publicUrl(request, target), 307);
   }
   return demoSession(request);
 }
