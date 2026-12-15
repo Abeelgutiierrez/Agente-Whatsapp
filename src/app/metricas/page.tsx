@@ -8,6 +8,7 @@ import {
 } from "@/domain/funnel";
 import { QUESTIONS } from "@/domain/diagnosis";
 import { getMetrics } from "@/server/metrics";
+import { atTime, dateLabel, dayKey, nextDay } from "@/domain/time";
 import {
   METRICS_COOKIE,
   isSignedIn,
@@ -89,16 +90,20 @@ export default async function Metricas({
     );
   }
 
-  const period =
-    PERIODS.find((p) => p.id === one(params.periodo)) || PERIODS[1];
   const campaign = one(params.campana) || "";
-  const { all, d } = loadDashboard(period.id, campaign);
+  const { period, day, today, all, d } = loadDashboard(
+    one(params.periodo),
+    one(params.fecha),
+    campaign,
+  );
   const link = (q: Record<string, string>) => {
     const s = new URLSearchParams({
-      periodo: period.id,
+      periodo: period,
+      ...(day ? { fecha: day } : {}),
       ...(campaign ? { campana: campaign } : {}),
       ...q,
     });
+    if (s.get("periodo") !== "dia") s.delete("fecha");
     for (const [k, v] of [...s.entries()]) if (!v) s.delete(k);
     return `/metricas?${s}`;
   };
@@ -115,6 +120,11 @@ export default async function Metricas({
         <div>
           <h1>Métricas del diagnóstico</h1>
           <p>
+            {day ? (
+              <strong className="mx-day-title">
+                {capital(dateLabel(day, "EEEE d 'de' MMMM 'de' yyyy"))} ·{" "}
+              </strong>
+            ) : null}
             Visitantes únicos de <code>/diagnostico</code>
             {campaign ? (
               <>
@@ -125,23 +135,71 @@ export default async function Metricas({
             ) : null}
           </p>
         </div>
-        <nav className="mx-filters" aria-label="Periodo">
-          {PERIODS.map((p) => (
+        <div className="mx-periods">
+          <nav className="mx-filters" aria-label="Periodo">
             <a
-              key={p.id}
-              href={link({ periodo: p.id })}
-              className={p.id === period.id ? "is-active" : ""}
-              aria-current={p.id === period.id ? "page" : undefined}
+              href={link({ periodo: "dia", fecha: today })}
+              className={day === today ? "is-active" : ""}
+              aria-current={day === today ? "page" : undefined}
             >
-              {p.label}
+              Hoy
             </a>
-          ))}
-        </nav>
+            {PERIODS.map((p) => (
+              <a
+                key={p.id}
+                href={link({ periodo: p.id })}
+                className={p.id === period ? "is-active" : ""}
+                aria-current={p.id === period ? "page" : undefined}
+              >
+                {p.label}
+              </a>
+            ))}
+          </nav>
+          <form className="mx-day-pick" method="get" action="/metricas">
+            <input type="hidden" name="periodo" value="dia" />
+            {campaign && (
+              <input type="hidden" name="campana" value={campaign} />
+            )}
+            {day && (
+              <a
+                className="mx-day-arrow"
+                href={link({ periodo: "dia", fecha: nextDay(day, -1) })}
+                aria-label="Día anterior"
+              >
+                ‹
+              </a>
+            )}
+            <label>
+              <span className="mx-sr">Día concreto</span>
+              <input
+                type="date"
+                name="fecha"
+                defaultValue={day || today}
+                max={today}
+                required
+              />
+            </label>
+            {day && day < today && (
+              <a
+                className="mx-day-arrow"
+                href={link({ periodo: "dia", fecha: nextDay(day, 1) })}
+                aria-label="Día siguiente"
+              >
+                ›
+              </a>
+            )}
+            <button className="mx-day-go">Ver día</button>
+          </form>
+        </div>
       </div>
 
       {d.visits === 0 ? (
         <section className="mx-card mx-empty">
-          <h2>Todavía no hay visitas en este periodo</h2>
+          <h2>
+            {day
+              ? "Ese día no hubo visitas"
+              : "Todavía no hay visitas en este periodo"}
+          </h2>
           <p>
             Las métricas empiezan a contar desde que se despliega esta versión.
             Abre <code>/diagnostico</code> en el móvil para ver aparecer la
@@ -149,7 +207,7 @@ export default async function Metricas({
           </p>
         </section>
       ) : (
-        <Body d={d} all={all} link={link} />
+        <Body d={d} all={all} link={link} hourly={Boolean(day)} />
       )}
       <p className="mx-foot">
         Datos anónimos: un identificador aleatorio por navegador, sin nombres,
@@ -160,19 +218,39 @@ export default async function Metricas({
   );
 }
 
-/** Lee los eventos del periodo y calcula el panel (con y sin filtro de campaña). */
-function loadDashboard(periodId: string, campaign: string) {
+/** Lee los eventos del periodo (o de un día concreto, en hora de Madrid) y
+ *  calcula el panel, con y sin filtro de campaña. */
+function loadDashboard(
+  periodParam: string | undefined,
+  dateParam: string | undefined,
+  campaign: string,
+) {
   const now = Date.now();
-  let from = periodId === "todo" ? 0 : now - Number(periodId) * DAY;
+  const today = dayKey(new Date(now));
+  if (periodParam === "dia") {
+    const valid =
+      dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam <= today;
+    const day = valid ? dateParam : today;
+    const from = Date.parse(atTime(day, "00:00"));
+    const to = Date.parse(atTime(nextDay(day, 1), "00:00")) - 1;
+    const events = getMetrics().between(from, to);
+    const opts = { from, to, hourly: true };
+    const all = buildDashboard(events, opts);
+    const d = campaign ? buildDashboard(events, { ...opts, campaign }) : all;
+    return { period: "dia", day, today, all, d };
+  }
+  const period = (PERIODS.find((p) => p.id === periodParam) || PERIODS[1]).id;
+  let from = period === "todo" ? 0 : now - Number(period) * DAY;
   const events = getMetrics().since(from);
-  if (periodId === "todo")
+  if (period === "todo")
     from = Math.max(events[0]?.at ?? now - 30 * DAY, now - 365 * DAY);
   const all = buildDashboard(events, { from, to: now });
   const d = campaign
     ? buildDashboard(events, { from, to: now, campaign })
     : all;
-  return { all, d };
+  return { period, day: "", today, all, d };
 }
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function Shell({
   children,
@@ -199,11 +277,15 @@ function Body({
   d,
   all,
   link,
+  hourly,
 }: {
   d: Dashboard;
   all: Dashboard;
   link: (q: Record<string, string>) => string;
+  /** Un solo día: la gráfica va por horas. */
+  hourly: boolean;
 }) {
+  const slot = (key: string) => (hourly ? key : dayLabel(key));
   const maxDay = Math.max(1, ...d.daily.map((x) => x.visits));
   return (
     <>
@@ -292,17 +374,22 @@ function Body({
       </section>
 
       <section className="mx-card" aria-labelledby="mx-days">
-        <h2 id="mx-days">Visitas por día</h2>
+        <h2 id="mx-days">{hourly ? "Visitas por hora" : "Visitas por día"}</h2>
         <p className="mx-sub">
-          Visitantes nuevos cada día. Pasa el ratón por una barra para ver los
-          contactos de ese día.
+          {hourly
+            ? "Visitantes nuevos en cada hora del día (hora de Madrid). Pasa el ratón por una barra para ver los contactos de esa hora."
+            : "Visitantes nuevos cada día. Pasa el ratón por una barra para ver los contactos de ese día."}
         </p>
-        <div className="mx-days" role="img" aria-label="Visitas por día">
+        <div
+          className="mx-days"
+          role="img"
+          aria-label={hourly ? "Visitas por hora" : "Visitas por día"}
+        >
           {d.daily.map((x) => (
             <span
               key={x.day}
               className="mx-day"
-              title={`${dayLabel(x.day)}: ${nf(x.visits)} visitas, ${nf(x.leads)} contactos`}
+              title={`${slot(x.day)}: ${nf(x.visits)} visitas, ${nf(x.leads)} contactos`}
             >
               <span
                 className="mx-day-bar"
@@ -313,24 +400,27 @@ function Body({
           ))}
         </div>
         <div className="mx-days-axis" aria-hidden>
-          <span>{dayLabel(d.daily[0].day)}</span>
-          <span>máx. {nf(maxDay)} visitas/día · ● día con contactos</span>
-          <span>{dayLabel(d.daily.at(-1)!.day)}</span>
+          <span>{slot(d.daily[0].day)}</span>
+          <span>
+            máx. {nf(maxDay)} visitas/{hourly ? "hora" : "día"} · ●{" "}
+            {hourly ? "hora" : "día"} con contactos
+          </span>
+          <span>{slot(d.daily.at(-1)!.day)}</span>
         </div>
         <details className="mx-table-toggle">
           <summary>Ver como tabla</summary>
           <table className="mx-table">
             <thead>
               <tr>
-                <th>Día</th>
+                <th>{hourly ? "Hora" : "Día"}</th>
                 <th>Visitas</th>
                 <th>Contactos</th>
               </tr>
             </thead>
             <tbody>
-              {[...d.daily].reverse().map((x) => (
+              {(hourly ? d.daily : [...d.daily].reverse()).map((x) => (
                 <tr key={x.day}>
-                  <td>{dayLabel(x.day)}</td>
+                  <td>{slot(x.day)}</td>
                   <td>{nf(x.visits)}</td>
                   <td>{nf(x.leads)}</td>
                 </tr>

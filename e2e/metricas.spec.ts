@@ -39,6 +39,21 @@ test("panel de métricas: contraseña y pasos del diagnóstico", async ({
   await expect(funnel.nth(2).locator("strong")).toHaveText("1"); // mensajes
   await expect(funnel.nth(3).locator("strong")).toHaveText("0");
 
+  // Un día concreto: hoy, con la gráfica por horas.
+  await page.getByRole("link", { name: "Hoy", exact: true }).click();
+  await expect(page).toHaveURL(/periodo=dia/);
+  await expect(page).toHaveURL(/fecha=\d{4}-\d{2}-\d{2}/);
+  await expect(
+    page.getByRole("heading", { name: "Visitas por hora" }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".mx-funnel li").nth(0).locator("strong"),
+  ).toHaveText("1");
+  await page.getByRole("link", { name: "Día anterior" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ese día no hubo visitas" }),
+  ).toBeVisible();
+
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByLabel("Contraseña")).toBeVisible();
 });

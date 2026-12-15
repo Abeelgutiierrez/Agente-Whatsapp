@@ -434,3 +434,70 @@
   background: #fff4e5;
   border-color: #f5d6a3;
 }
+/* Elegir un día concreto */
+.mx-periods {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.mx-day-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mx-day-pick input {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--mx-line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+}
+.mx-day-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--mx-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--mx-ink) !important;
+  font-size: 20px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mx-day-go {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #0b0b0d;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mx-day-title {
+  color: var(--mx-ink);
+}
+.mx-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .mx-periods {
+    justify-items: stretch;
+    width: 100%;
+  }
+  .mx-filters {
+    overflow-x: auto;
+  }
+  .mx-day-pick input {
+    flex: 1;
+    min-width: 0;
+  }
+}

@@ -66,12 +66,16 @@ export class Metrics {
   }
   /** Eventos desde `from` (ms), en orden. */
   since(from: number): StoredEvent[] {
+    return this.between(from, Number.MAX_SAFE_INTEGER);
+  }
+  /** Eventos entre `from` y `to` (ms, ambos incluidos), en orden. */
+  between(from: number, to: number): StoredEvent[] {
     return (
       this.db
         .prepare(
-          "SELECT visitor, event, detail, campaign, source, at FROM funnel_events WHERE at >= ? ORDER BY at",
+          "SELECT visitor, event, detail, campaign, source, at FROM funnel_events WHERE at >= ? AND at <= ? ORDER BY at",
         )
-        .all(from) as (Omit<StoredEvent, "detail"> & {
+        .all(from, to) as (Omit<StoredEvent, "detail"> & {
         detail: string | null;
       })[]
     ).map((r) => ({ ...r, detail: r.detail ? JSON.parse(r.detail) : null }));

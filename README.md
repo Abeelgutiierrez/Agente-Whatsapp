@@ -89,7 +89,7 @@ Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram:
 
 ## Panel de métricas (`/metricas`)
 
-Panel privado con el embudo de `/diagnostico`: visitas, cuántos pasan cada pregunta, quién ve su diagnóstico, quién llega al formulario y quién deja su teléfono, el paso donde más gente se va, visitas por día, campañas (`utm_campaign`), respuestas del diagnóstico, pérdida media estimada y acciones (tarjeta del paso 5, «Lo quiero», WhatsApp, fallos de envío…). Se filtra por 7, 30 o 90 días o todo, y por campaña.
+Panel privado con el embudo de `/diagnostico`: visitas, cuántos pasan cada pregunta, quién ve su diagnóstico, quién llega al formulario y quién deja su teléfono, el paso donde más gente se va, visitas por día, campañas (`utm_campaign`), respuestas del diagnóstico, pérdida media estimada y acciones (tarjeta del paso 5, «Lo quiero», WhatsApp, fallos de envío…). Se filtra por hoy o un día concreto (con las visitas por hora), por 7, 30 o 90 días o todo, y por campaña.
 
 - Acceso con la contraseña de `METRICS_PASSWORD` (sin ella, el panel pide configurarla). 10 intentos cada 15 minutos por IP; la sesión dura 30 días y caduca si cambia la contraseña.
 - Los pasos se registran en `/api/funnel` desde `src/lib/track.ts`: un identificador aleatorio por navegador, sin nombres, teléfonos ni IP. Se guardan 400 días en `metrics.db`, junto a la base de la demo (`/app/data`, el volumen de Easypanel).

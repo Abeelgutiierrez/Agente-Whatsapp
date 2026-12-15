@@ -120,10 +120,18 @@ const CALLBACK_LABEL: Record<string, string> = {
 /** Día (AAAA-MM-DD) en hora de Madrid. */
 export const madridDay = (ms: number) =>
   new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+/** Hora en punto («09:00») en hora de Madrid. */
+export const madridHour = (ms: number) =>
+  `${new Date(ms).toLocaleString("en-GB", {
+    hour: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Europe/Madrid",
+  })}:00`;
 
 export function buildDashboard(
   events: Event[],
-  opts: { from: number; to: number; campaign?: string },
+  /** `hourly`: para un solo día, visitas por hora en vez de por día. */
+  opts: { from: number; to: number; campaign?: string; hourly?: boolean },
 ): Dashboard {
   // Campaña de cada visitante: la primera que traiga (primer contacto).
   const firstCampaign = new Map<string, string>();
@@ -200,19 +208,25 @@ export function buildDashboard(
           )
       : null;
 
-  // Visitas y contactos por día, con los días sin actividad a cero.
+  // Visitas y contactos por día (o por hora, si es un solo día), con los
+  // tramos sin actividad a cero.
+  const bucket = opts.hourly ? madridHour : madridDay;
   const days: string[] = [];
-  for (let t = opts.from; t <= opts.to; t += 86400000) {
-    const d = madridDay(t);
-    if (days.at(-1) !== d) days.push(d);
+  if (opts.hourly)
+    for (let h = 0; h < 24; h++) days.push(`${String(h).padStart(2, "0")}:00`);
+  else {
+    for (let t = opts.from; t <= opts.to; t += 86400000) {
+      const d = madridDay(t);
+      if (days.at(-1) !== d) days.push(d);
+    }
+    if (days.at(-1) !== madridDay(opts.to)) days.push(madridDay(opts.to));
   }
-  if (days.at(-1) !== madridDay(opts.to)) days.push(madridDay(opts.to));
   const firstSeen = new Map<string, string>();
   const leadDay = new Map<string, string>();
   for (const e of list) {
-    if (!firstSeen.has(e.visitor)) firstSeen.set(e.visitor, madridDay(e.at));
+    if (!firstSeen.has(e.visitor)) firstSeen.set(e.visitor, bucket(e.at));
     if (e.event.startsWith("diagnostico:lead:") && !leadDay.has(e.visitor))
-      leadDay.set(e.visitor, madridDay(e.at));
+      leadDay.set(e.visitor, bucket(e.at));
   }
   const count = (m: Map<string, string>, day: string) =>
     [...m.values()].filter((d) => d === day).length;

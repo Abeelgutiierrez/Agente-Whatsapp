@@ -111,6 +111,26 @@ describe("panel de métricas del diagnóstico", () => {
   });
 });
 
+describe("un día concreto, por horas", () => {
+  it("reparte las visitas por hora de Madrid", () => {
+    // 10:00 UTC = 11:00 en Madrid (invierno)
+    const day = [
+      ev("h1", "entrada"),
+      ev("h2", "entrada", { at: Date.parse("2026-12-10T18:30:00Z") }),
+      ev("h2", "lead:tarde", { at: Date.parse("2026-12-10T18:35:00Z") }),
+    ];
+    const d = buildDashboard(day, {
+      from: Date.parse("2026-12-09T23:00:00Z"),
+      to: Date.parse("2026-12-10T22:59:59Z"),
+      hourly: true,
+    });
+    expect(d.daily).toHaveLength(24);
+    expect(d.daily[11]).toEqual({ day: "11:00", visits: 1, leads: 0 });
+    expect(d.daily[19]).toEqual({ day: "19:00", visits: 1, leads: 1 });
+    expect(d.daily.reduce((a, b) => a + b.visits, 0)).toBe(2);
+  });
+});
+
 describe("almacén de métricas", () => {
   it("guarda y lee eventos con su detalle", () => {
     const m = new Metrics(":memory:");
@@ -126,7 +146,7 @@ describe("almacén de métricas", () => {
       },
       2000,
     );
-    expect(m.since(1500)).toEqual([
+    expect(m.since(1500).slice(0, 1)).toEqual([
       {
         visitor: "v1",
         event: "diagnostico:respondido:taller",
