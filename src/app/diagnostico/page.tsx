@@ -3,9 +3,9 @@ import { StoryDemo } from "@/components/story-demo";
 import type { Sector } from "@/domain/types";
 import "../story.css";
 
-// Versión B de la demo para anuncios: primero un diagnóstico (tres preguntas de
-// dolor y una estimación de lo que se pierde al mes) y luego la historia con
-// sus números. Oculta y sin indexar, como /demo-interactiva.
+// Página para los anuncios: primero un diagnóstico (tres preguntas de dolor y
+// una estimación de lo que se pierde al mes) y luego la historia con sus
+// números. Oculta y sin indexar; quien llega desde Instagram viene aquí.
 export const metadata: Metadata = {
   title: "Diagnóstico gratis de tu WhatsApp · ANAX",
   description:
@@ -25,8 +25,6 @@ export default async function Diagnostico({
   const sector = (Array.isArray(raw) ? raw[0] : raw) as Sector | undefined;
   return (
     <StoryDemo
-      hook="mensajes"
-      variant="diagnostico"
       initialSector={sector && SECTORS.includes(sector) ? sector : undefined}
     />
   );

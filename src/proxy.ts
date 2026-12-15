@@ -5,8 +5,8 @@ export const DEMO_COOKIE = "demo_sid";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Portadas de la web: quien llega desde Instagram (navegador de la app, enlace
-// con utm_source=instagram o desde instagram.com) va a la demo en formato
-// historia. Con ?web=1 se ve la portada igualmente.
+// con utm_source=instagram o desde instagram.com) va al diagnóstico para
+// anuncios. Con ?web=1 se ve la portada igualmente.
 const LANDINGS: Record<string, string | undefined> = {
   "/": undefined,
   "/clinicas": "clinica",
@@ -29,12 +29,20 @@ function fromInstagram(request: NextRequest) {
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // La antigua demo para anuncios ya no existe: los enlaces que circulen
+  // (reels ya publicados) llegan al diagnóstico, con sus parámetros.
+  if (path === "/demo-interactiva") {
+    const target = request.nextUrl.clone();
+    target.pathname = "/diagnostico";
+    target.searchParams.delete("gancho");
+    return NextResponse.redirect(target, 308);
+  }
   if (path in LANDINGS) {
     const params = request.nextUrl.searchParams;
     if (params.get("web") === "1" || !fromInstagram(request))
       return NextResponse.next();
     const target = request.nextUrl.clone();
-    target.pathname = "/demo-interactiva";
+    target.pathname = "/diagnostico";
     const sector = LANDINGS[path];
     if (sector && !params.has("sector"))
       target.searchParams.set("sector", sector);

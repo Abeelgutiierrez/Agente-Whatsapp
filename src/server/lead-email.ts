@@ -1,8 +1,10 @@
 import type { Lead } from "@/lib/lead";
 
 // Aviso por correo de cada contacto de la web, con Resend (igual que ANAX Firma).
-// Hace falta RESEND_API_KEY y RESEND_FROM (una dirección del dominio verificado en
-// Resend, p. ej. «ANAX <hola@tudominio.com>»). LEAD_EMAIL_TO cambia el destino.
+// Basta con RESEND_API_KEY. RESEND_FROM es el remitente (una dirección del
+// dominio verificado en Resend, p. ej. «ANAX <hola@tudominio.com>»); sin él se usa
+// onboarding@resend.dev, que Resend deja usar sin dominio propio pero solo para
+// enviar al correo con el que se creó la cuenta. LEAD_EMAIL_TO cambia el destino.
 export const DEFAULT_LEAD_EMAIL = "anax.ai.tech@gmail.com";
 
 const CALLBACK_LABEL = {
@@ -11,8 +13,8 @@ const CALLBACK_LABEL = {
   tarde: "Por la tarde",
 } as const;
 
-export const leadEmailEnabled = () =>
-  Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
+export const RESEND_TEST_SENDER = "onboarding@resend.dev";
+export const leadEmailEnabled = () => Boolean(process.env.RESEND_API_KEY);
 
 const esc = (s: string) =>
   s.replace(
@@ -33,7 +35,7 @@ function whatsappLink(phone: string) {
 
 /** Remitente: «ANAX · Web» con la dirección verificada de RESEND_FROM. */
 function sender() {
-  const from = process.env.RESEND_FROM || "";
+  const from = process.env.RESEND_FROM || RESEND_TEST_SENDER;
   const address = (/<([^>]+)>/.exec(from)?.[1] || from).trim();
   return `ANAX · Web <${address}>`;
 }

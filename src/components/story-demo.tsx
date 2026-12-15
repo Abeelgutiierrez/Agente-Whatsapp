@@ -32,26 +32,6 @@ import { AnaxLogo } from "./brand";
 import { sectorIcons } from "./sector-icon";
 import { WhatsAppIcon } from "./whatsapp-icon";
 
-/** Gancho del anuncio: el titular de la entrada repite lo que dice el reel. */
-export type Hook = "mensajes" | "noche" | "tiempo" | "ausencias";
-const HOOKS: Record<Hook, { title: string; lead: string }> = {
-  mensajes: {
-    title: "¿Cuántos WhatsApp se te quedan sin contestar?",
-    lead: "Mira en 1 minuto cómo un asistente los contesta por ti y te llena la agenda. Con el nombre de tu negocio.",
-  },
-  noche: {
-    title: "¿Te escriben para pedir cita cuando ya has cerrado?",
-    lead: "Mira en 1 minuto cómo un asistente reserva esas citas por ti, a cualquier hora. Con el nombre de tu negocio.",
-  },
-  tiempo: {
-    title: "¿Cuánto tiempo pasas contestando WhatsApp?",
-    lead: "Mira en 1 minuto cómo un asistente lo hace por ti mientras tú trabajas. Con el nombre de tu negocio.",
-  },
-  ausencias: {
-    title: "¿Cuántos clientes se olvidan de venir?",
-    lead: "Mira en 1 minuto cómo un asistente reserva y recuerda las citas por ti. Con el nombre de tu negocio.",
-  },
-};
 const SECTOR_ORDER: Sector[] = ["clinica", "peluqueria", "taller", "otro"];
 const SHORT_LABEL: Record<Sector, string> = {
   clinica: "Clínica",
@@ -60,7 +40,56 @@ const SHORT_LABEL: Record<Sector, string> = {
   otro: "Otro negocio",
 };
 
-type Stage = "start" | "quiz" | "diagnosis" | "story" | "end";
+type Stage = "quiz" | "diagnosis" | "story" | "end";
+/** Datos del formulario final (se guardan con el progreso). */
+type LeadForm = {
+  person: string;
+  phone: string;
+  callback: Callback;
+  privacy: boolean;
+  sent: boolean;
+};
+const EMPTY_FORM: LeadForm = {
+  person: "",
+  phone: "",
+  callback: "ahora",
+  privacy: false,
+  sent: false,
+};
+/** Progreso guardado en el navegador: si recarga, sigue donde estaba. */
+const STORAGE_KEY = "anax-diagnostico-v1";
+const STORAGE_DAYS = 7;
+type Saved = {
+  savedAt: number;
+  stage: Stage;
+  quizIndex: number;
+  answers: Partial<Answers>;
+  name: string;
+  sector: Sector;
+  step: number;
+  reached: number;
+  midCard: "hidden" | "shown" | "closed";
+  form: LeadForm;
+};
+function readSaved(): Saved | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Saved;
+    if (Date.now() - saved.savedAt > STORAGE_DAYS * 86400000) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+function writeSaved(saved: Saved | null) {
+  try {
+    if (saved) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    else window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Navegación privada o almacenamiento bloqueado: sin guardar, nada más.
+  }
+}
 type Callback = "ahora" | "mañana" | "tarde";
 
 // Duración de cada paso de la historia (ms). El 4 es el momento clave: más largo.
@@ -69,20 +98,13 @@ const STEPS = DURATIONS.length;
 /** Paso tras el que aparece la tarjeta de en medio (índice 0). */
 const MID_CARD_AFTER = 3;
 
-export function StoryDemo({
-  hook,
-  initialSector,
-  variant = "demo",
-}: {
-  hook: Hook;
-  initialSector?: Sector;
-  /** «diagnostico»: antes de la historia, tres preguntas de dolor y su estimación. */
-  variant?: "demo" | "diagnostico";
-}) {
-  const quiz = variant === "diagnostico";
-  const tag = quiz ? "diagnostico" : "demo-interactiva";
-  const [stage, setStage] = useState<Stage>(quiz ? "quiz" : "start");
+export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
+  const tag = "diagnostico";
+  const [ready, setReady] = useState(false);
+  const [stage, setStage] = useState<Stage>("quiz");
+  const [quizIndex, setQuizIndex] = useState(0);
   const [answers, setAnswers] = useState<Partial<Answers>>({});
+  const [form, setForm] = useState<LeadForm>(EMPTY_FORM);
   const [name, setName] = useState("");
   const [sector, setSector] = useState<Sector>(initialSector || "clinica");
   const [step, setStep] = useState(0);
@@ -99,7 +121,63 @@ export function StoryDemo({
     ? diagnose(complete, SECTOR_PRESETS[sector].services.fisio.price)
     : null;
 
-  useEffect(() => trackEvent(`${tag}:entrada:${hook}`), [tag, hook]);
+  // Al abrir: recupera el progreso guardado (si lo hay) antes de pintar nada.
+  useEffect(() => {
+    const saved = readSaved();
+    if (saved) {
+      setStage(saved.stage);
+      setQuizIndex(saved.quizIndex);
+      setAnswers(saved.answers);
+      setName(saved.name);
+      setSector(saved.sector);
+      setStep(saved.step);
+      setReached(saved.reached);
+      setMidCard(saved.midCard);
+      setForm({ ...EMPTY_FORM, ...saved.form });
+      trackEvent(`${tag}:recuperado:${saved.stage}`);
+    } else trackEvent(`${tag}:entrada`);
+    setReady(true);
+  }, []);
+  // Y lo guarda en cada cambio.
+  useEffect(() => {
+    if (!ready) return;
+    writeSaved({
+      savedAt: Date.now(),
+      stage,
+      quizIndex,
+      answers,
+      name,
+      sector,
+      step,
+      reached,
+      midCard,
+      form,
+    });
+  }, [
+    ready,
+    stage,
+    quizIndex,
+    answers,
+    name,
+    sector,
+    step,
+    reached,
+    midCard,
+    form,
+  ]);
+  function restart() {
+    trackEvent(`${tag}:empezar-de-nuevo`);
+    writeSaved(null);
+    setStage("quiz");
+    setQuizIndex(0);
+    setAnswers({});
+    setName("");
+    setStep(0);
+    setReached(0);
+    setMidCard("hidden");
+    setForm(EMPTY_FORM);
+    window.scrollTo({ top: 0 });
+  }
 
   function prepare() {
     // La demo completa («Pruébalo tú») se prepara mientras ve la historia.
@@ -107,16 +185,6 @@ export function StoryDemo({
       action: "personalize",
       data: { name: name.trim(), sector },
     }).catch(() => {});
-  }
-  function begin(e: React.FormEvent) {
-    e.preventDefault();
-    if (name.trim().length < 2) return;
-    trackEvent(`demo-interactiva:inicio:${sector}`);
-    prepare();
-    setStep(0);
-    setReached(0);
-    setStage("story");
-    window.scrollTo({ top: 0 });
   }
   const goStep = useCallback(
     (n: number) => {
@@ -147,9 +215,12 @@ export function StoryDemo({
     setStage("end");
   }
 
-  if (stage === "quiz")
+  if (!ready) return <div className="sd" aria-busy="true" />;
+  if (stage === "quiz" || (stage === "diagnosis" && !diag))
     return (
       <Quiz
+        index={quizIndex}
+        onIndex={setQuizIndex}
         sector={sector}
         onSector={setSector}
         answers={answers}
@@ -178,62 +249,6 @@ export function StoryDemo({
           window.scrollTo({ top: 0 });
         }}
       />
-    );
-
-  if (stage === "start")
-    return (
-      <div className="sd sd-start">
-        <header className="sd-top">
-          <AnaxLogo className="sd-logo" title="ANAX" />
-        </header>
-        <main className="sd-start-main">
-          <h1>{HOOKS[hook].title}</h1>
-          <p className="sd-lead">{HOOKS[hook].lead}</p>
-          <form className="sd-start-form" onSubmit={begin}>
-            <label className="sd-field">
-              <span>¿Cómo se llama tu negocio?</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={`Por ejemplo: ${SECTOR_PRESETS[sector].example}`}
-                maxLength={60}
-                autoComplete="organization"
-                required
-                minLength={2}
-              />
-            </label>
-            <fieldset className="sd-sectors">
-              <legend>¿A qué te dedicas?</legend>
-              {SECTOR_ORDER.map((id) => {
-                const Icon = sectorIcons[id];
-                return (
-                  <label
-                    key={id}
-                    className={sector === id ? "is-selected" : ""}
-                  >
-                    <input
-                      type="radio"
-                      name="sector"
-                      value={id}
-                      checked={sector === id}
-                      onChange={() => setSector(id)}
-                    />
-                    <Icon size={22} aria-hidden />
-                    <span>{SHORT_LABEL[id]}</span>
-                  </label>
-                );
-              })}
-            </fieldset>
-            <button className="sd-primary" disabled={name.trim().length < 2}>
-              Ver mi demo
-              <ArrowRight size={20} aria-hidden />
-            </button>
-            <p className="sd-reassure">
-              1 minuto · Sin registrarte · Sin dar tu teléfono
-            </p>
-          </form>
-        </main>
-      </div>
     );
 
   if (stage === "story")
@@ -285,6 +300,9 @@ export function StoryDemo({
       reached={reached}
       diag={diag}
       tag={tag}
+      form={form}
+      onForm={(patch) => setForm((f) => ({ ...f, ...patch }))}
+      onRestart={restart}
       onReplay={() => {
         trackEvent(`${tag}:volver-a-ver`);
         setMidCard("closed");
@@ -302,6 +320,8 @@ const QUIZ_ORDER: Question[] = ["messages", "closed", "noShows"];
 const QUIZ_STEPS = 2 + QUIZ_ORDER.length;
 
 function Quiz({
+  index,
+  onIndex,
   sector,
   onSector,
   answers,
@@ -310,6 +330,8 @@ function Quiz({
   onName,
   onDone,
 }: {
+  index: number;
+  onIndex: (n: number) => void;
   sector: Sector;
   onSector: (s: Sector) => void;
   answers: Partial<Answers>;
@@ -318,9 +340,8 @@ function Quiz({
   onName: (v: string) => void;
   onDone: () => void;
 }) {
-  const [index, setIndex] = useState(0);
   const go = (n: number) => {
-    setIndex(n);
+    onIndex(n);
     trackEvent(`diagnostico:pregunta-${n + 1}`);
     window.scrollTo({ top: 0 });
   };
@@ -1113,6 +1134,9 @@ function EndScreen({
   onReplay,
   diag,
   tag,
+  form,
+  onForm,
+  onRestart,
 }: {
   business: string;
   sector: Sector;
@@ -1120,17 +1144,28 @@ function EndScreen({
   onReplay: () => void;
   diag: Diagnosis | null;
   tag: string;
+  form: LeadForm;
+  onForm: (patch: Partial<LeadForm>) => void;
+  onRestart: () => void;
 }) {
-  const [person, setPerson] = useState("");
-  const [phone, setPhone] = useState("");
-  const [callback, setCallback] = useState<Callback>("ahora");
-  const [privacy, setPrivacy] = useState(false);
+  const { person, phone, callback, privacy } = form;
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
-    "idle",
+    form.sent ? "sent" : "idle",
   );
   const [error, setError] = useState("");
   const wa = whatsappUrl(
-    `Hola, he visto la demo de ANAX para ${business} y me interesa. ¿Me contáis más?`,
+    `Hola, he hecho el diagnóstico de ANAX para ${business} y me interesa. ¿Me contáis más?`,
+  );
+  // Si el formulario no se puede enviar, los mismos datos van por WhatsApp.
+  const waWithData = whatsappUrl(
+    [
+      `Hola, soy ${person.trim() || "…"} de ${business}.`,
+      phone.trim() ? `Mi teléfono es ${phone.trim()}.` : "",
+      `Prefiero que me llaméis ${CALLBACKS.find((c) => c.id === callback)?.label.toLowerCase()}.`,
+      diag ? `Mi diagnóstico: ${diagnosisLine(diag)}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
   );
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -1173,6 +1208,7 @@ function EndScreen({
             "No hemos podido enviar tus datos. Escríbenos por WhatsApp.",
         );
       trackEvent(`${tag}:lead:${callback}`);
+      onForm({ sent: true });
       setStatus("sent");
     } catch (err) {
       setError((err as Error).message);
@@ -1200,7 +1236,7 @@ function EndScreen({
             <Link
               className="sd-secondary"
               href="/demo"
-              data-cta="demo-interactiva-pruebalo"
+              data-cta="diagnostico-pruebalo"
             >
               Mientras, pruébalo tú <ArrowRight size={18} aria-hidden />
             </Link>
@@ -1236,7 +1272,7 @@ function EndScreen({
                   <UserRound size={18} aria-hidden />
                   <input
                     value={person}
-                    onChange={(e) => setPerson(e.target.value)}
+                    onChange={(e) => onForm({ person: e.target.value })}
                     autoComplete="name"
                     required
                     minLength={2}
@@ -1251,7 +1287,7 @@ function EndScreen({
                   <Phone size={18} aria-hidden />
                   <input
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => onForm({ phone: e.target.value })}
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -1274,7 +1310,7 @@ function EndScreen({
                       name="callback"
                       value={c.id}
                       checked={callback === c.id}
-                      onChange={() => setCallback(c.id)}
+                      onChange={() => onForm({ callback: c.id })}
                     />
                     {c.label}
                   </label>
@@ -1284,7 +1320,7 @@ function EndScreen({
                 <input
                   type="checkbox"
                   checked={privacy}
-                  onChange={(e) => setPrivacy(e.target.checked)}
+                  onChange={(e) => onForm({ privacy: e.target.checked })}
                 />
                 <span>
                   Acepto la{" "}
@@ -1299,9 +1335,19 @@ function EndScreen({
                 </span>
               </label>
               {status === "error" && (
-                <p className="sd-error" role="alert">
-                  {error}
-                </p>
+                <div className="sd-error" role="alert">
+                  <p>{error}</p>
+                  {privacy && (
+                    <a
+                      className="sd-wa sd-wa-small"
+                      href={waWithData}
+                      data-cta="diagnostico-formulario-whatsapp"
+                      onClick={() => trackEvent(`${tag}:formulario-whatsapp`)}
+                    >
+                      <WhatsAppIcon size={18} /> Enviarlo por WhatsApp
+                    </a>
+                  )}
+                </div>
               )}
               <button className="sd-primary" disabled={status === "sending"}>
                 {status === "sending" ? (
@@ -1319,9 +1365,7 @@ function EndScreen({
             <a
               className="sd-wa"
               href={wa}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-cta="demo-interactiva-whatsapp"
+              data-cta="diagnostico-whatsapp"
               onClick={() => trackEvent(`${tag}:whatsapp`)}
             >
               <WhatsAppIcon size={20} /> Prefiero escribiros por WhatsApp
@@ -1333,12 +1377,15 @@ function EndScreen({
               <Link
                 className="sd-link"
                 href="/demo"
-                data-cta="demo-interactiva-pruebalo"
+                data-cta="diagnostico-pruebalo"
                 onClick={() => trackEvent(`${tag}:pruebalo`)}
               >
                 Pruébalo tú <ArrowRight size={16} aria-hidden />
               </Link>
             </div>
+            <button className="sd-restart" onClick={onRestart}>
+              Empezar el diagnóstico de nuevo
+            </button>
           </>
         )}
       </main>

@@ -72,34 +72,33 @@ Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos
 - Fotos del equipo: `public/team/alejandro.jpg` y `public/team/socio.jpg` (si no existen se muestran las iniciales).
 - Analítica: cada CTA lleva `data-cta="<id>"` y llama a `trackEvent(id)` en `src/lib/track.ts` (ahora no hace nada).
 
-## Demo interactiva para anuncios (`/demo-interactiva`)
+## Diagnóstico para anuncios (`/diagnostico`)
 
-Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram: el visitante pone el nombre y el tipo de su negocio y ve una historia automática de 8 pasos (tocar a la derecha avanza, a la izquierda vuelve, mantener pulsado pausa). Hay un botón fijo «Lo quiero», una tarjeta en el paso 5 y, al final, el formulario «Llamadme» (nombre, teléfono y cuándo llamar) o WhatsApp. «Pruébalo tú» abre la demo completa con su negocio.
+Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram:
 
-- Quien entra en `/`, `/clinicas`, `/talleres` o `/peluquerias` desde Instagram (navegador de la app, `utm_source=instagram`/`ig` o enlace desde instagram.com) va aquí automáticamente; con `?web=1` se ve la portada. Lo hace `src/proxy.ts`.
-- `?gancho=` cambia el titular para que coincida con el reel: `mensajes` (por defecto), `noche`, `tiempo`, `ausencias`. `?sector=clinica|peluqueria|taller|otro` preselecciona el negocio.
-- Si eligen «Ahora mismo», el correo llega con el asunto «LLAMAR AHORA: …» para llamar en los primeros minutos.
-- Código: `src/components/story-demo.tsx` y `src/app/story.css`.
-
-## Diagnóstico para anuncios (`/diagnostico`, versión B)
-
-Variante de la demo interactiva para comparar: antes de la historia, cinco pantallas de un toque (tipo de negocio, WhatsApp al día, cuántos llegan con el negocio cerrado u ocupado, ausencias a la semana y nombre) y un diagnóstico con lo que el negocio podría estar perdiendo al mes. La historia y el cierre usan esos números («¿Recuperamos esos 1.400 € al mes…?») y el contacto llega con las respuestas.
+1. Cinco pantallas de un toque: tipo de negocio, WhatsApp al día, cuántos llegan con el negocio cerrado u ocupado, ausencias a la semana y nombre.
+2. Diagnóstico con lo que el negocio podría estar perdiendo al mes y las horas que pasa contestando WhatsApp.
+3. Historia automática de 8 pasos con sus números (tocar a la derecha avanza, a la izquierda vuelve, mantener pulsado pausa), botón fijo «Lo quiero» y una tarjeta en el paso 5.
+4. Cierre «¿Recuperamos esos X € al mes…?» con «Llamadme» (nombre, teléfono y cuándo llamar) o WhatsApp. «Pruébalo tú» abre la demo completa con su negocio.
 
 - Estimación prudente (`src/domain/diagnosis.ts`): mensajes al día × parte que llega cerrado u ocupado × 20 % que se va a otro sitio × 22 días, más ausencias × 4 semanas × 50 % que evita un recordatorio; cada cita al precio del servicio habitual del sector. Se redondea a la baja a 50 €.
-- También oculta y sin indexar. Instagram sigue redirigiendo a `/demo-interactiva`; para comparar, cada reel lleva su enlace (`/diagnostico?utm_campaign=…` o `/demo-interactiva?utm_campaign=…`).
+- El progreso se guarda en el navegador (7 días): si recarga, sigue en la misma pregunta, en el mismo paso de la historia o con el formulario a medias. «Empezar el diagnóstico de nuevo» lo borra.
+- El contacto llega por correo (Resend) con las respuestas y la estimación; si pide «Ahora mismo», el asunto empieza por «LLAMAR AHORA». Si el envío falla, ofrece mandar los mismos datos por WhatsApp. Los enlaces de WhatsApp abren en la misma pestaña para que funcionen en el navegador de Instagram.
+- Quien entra en `/`, `/clinicas`, `/talleres` o `/peluquerias` desde Instagram (navegador de la app, `utm_source=instagram`/`ig` o enlace desde instagram.com) va aquí; con `?web=1` se ve la portada. La antigua `/demo-interactiva` redirige aquí. Lo hace `src/proxy.ts`.
+- Código: `src/components/story-demo.tsx` y `src/app/story.css`.
 
 ## Variables de entorno
 
-| Variable                    | Para qué sirve                                                                                                           | Por defecto              |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| `RESEND_API_KEY`            | Clave de Resend para enviar por correo los contactos del formulario (igual que ANAX Firma).                              | —                        |
-| `RESEND_FROM`               | Remitente verificado en Resend, p. ej. `ANAX <hola@tudominio.com>`. Sin esta y la clave, no se envían correos.           | —                        |
-| `LEAD_EMAIL_TO`             | Correo que recibe los contactos.                                                                                         | `anax.ai.tech@gmail.com` |
-| `LEAD_WEBHOOK_URL`          | Webhook (p. ej. n8n) que recibe también los contactos. Sin correo ni webhook, el formulario responde con un aviso (503). | —                        |
-| `DEMO_DB_PATH`              | Archivo SQLite con las sesiones de la demo.                                                                              | `data/armonia.db`        |
-| `DEMO_SESSION_TTL_HOURS`    | Horas sin actividad tras las que se borra una sesión de demo.                                                            | `24`                     |
-| `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                      | `30`                     |
-| `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                   | `20`                     |
+| Variable                    | Para qué sirve                                                                                                                                           | Por defecto              |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `RESEND_API_KEY`            | Clave de Resend para enviar por correo los contactos del formulario (igual que ANAX Firma).                                                              | —                        |
+| `RESEND_FROM`               | Remitente verificado en Resend, p. ej. `ANAX <hola@tudominio.com>`. Sin él se usa `onboarding@resend.dev` (solo envía al correo de la cuenta de Resend). | —                        |
+| `LEAD_EMAIL_TO`             | Correo que recibe los contactos.                                                                                                                         | `anax.ai.tech@gmail.com` |
+| `LEAD_WEBHOOK_URL`          | Webhook (p. ej. n8n) que recibe también los contactos. Sin correo ni webhook, el formulario responde con un aviso (503).                                 | —                        |
+| `DEMO_DB_PATH`              | Archivo SQLite con las sesiones de la demo.                                                                                                              | `data/armonia.db`        |
+| `DEMO_SESSION_TTL_HOURS`    | Horas sin actividad tras las que se borra una sesión de demo.                                                                                            | `24`                     |
+| `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                                                      | `30`                     |
+| `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                                                   | `20`                     |
 
 Cada contacto llega por correo a `anax.ai.tech@gmail.com` (asunto «Nuevo contacto: negocio (tipo)», con todos los datos y un botón para escribirle por WhatsApp). El webhook, si está configurado, recibe un JSON con `name`, `business`, `type`, `phone`, `message`, `origin` (de qué botón viene: `header`, `oferta`, `contacto`, `demo-final`…), `page`, `privacyAccepted` y `receivedAt`. Los contactos no se guardan en la base de la demo. Si el webhook no está configurado o falla, el formulario ofrece enviar los mismos datos por WhatsApp. El resto de botones de contacto de la web y de la demo abren WhatsApp directamente (número en `WHATSAPP_NUMBER`, `src/config/site.ts`).
 
