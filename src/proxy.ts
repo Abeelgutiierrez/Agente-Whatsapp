@@ -88,6 +88,6 @@ export const config = {
     "/demo",
     "/demo-interactiva",
     "/diagnostico",
-    "/api/((?!lead).*)",
+    "/api/((?!lead|funnel|metricas).*)",
   ],
 };

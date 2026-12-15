@@ -16,6 +16,9 @@ export default defineConfig({
       // Las pruebas abren muchas sesiones desde la misma IP.
       DEMO_SESSIONS_PER_IP_HOUR: "10000",
       LEAD_WEBHOOK_URL: "",
+      RESEND_API_KEY: "",
+      METRICS_DB_PATH: "./data/e2e-metrics.db",
+      METRICS_PASSWORD: "clave-de-prueba",
     },
     timeout: 120000,
   },

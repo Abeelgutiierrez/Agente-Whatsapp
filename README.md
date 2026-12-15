@@ -87,18 +87,28 @@ Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram:
 - Quien entra en `/`, `/clinicas`, `/talleres` o `/peluquerias` desde Instagram (navegador de la app, `utm_source=instagram`/`ig` o enlace desde instagram.com) va aquí; con `?web=1` se ve la portada. La antigua `/demo-interactiva` redirige aquí. Lo hace `src/proxy.ts`.
 - Código: `src/components/story-demo.tsx` y `src/app/story.css`.
 
+## Panel de métricas (`/metricas`)
+
+Panel privado con el embudo de `/diagnostico`: visitas, cuántos pasan cada pregunta, quién ve su diagnóstico, quién llega al formulario y quién deja su teléfono, el paso donde más gente se va, visitas por día, campañas (`utm_campaign`), respuestas del diagnóstico, pérdida media estimada y acciones (tarjeta del paso 5, «Lo quiero», WhatsApp, fallos de envío…). Se filtra por 7, 30 o 90 días o todo, y por campaña.
+
+- Acceso con la contraseña de `METRICS_PASSWORD` (sin ella, el panel pide configurarla). 10 intentos cada 15 minutos por IP; la sesión dura 30 días y caduca si cambia la contraseña.
+- Los pasos se registran en `/api/funnel` desde `src/lib/track.ts`: un identificador aleatorio por navegador, sin nombres, teléfonos ni IP. Se guardan 400 días en `metrics.db`, junto a la base de la demo (`/app/data`, el volumen de Easypanel).
+- Código: `src/app/metricas/`, `src/domain/funnel.ts` (cálculo) y `src/server/metrics.ts` (almacén).
+
 ## Variables de entorno
 
-| Variable                    | Para qué sirve                                                                                                                                           | Por defecto              |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `RESEND_API_KEY`            | Clave de Resend para enviar por correo los contactos del formulario (igual que ANAX Firma).                                                              | —                        |
-| `RESEND_FROM`               | Remitente verificado en Resend, p. ej. `ANAX <hola@tudominio.com>`. Sin él se usa `onboarding@resend.dev` (solo envía al correo de la cuenta de Resend). | —                        |
-| `LEAD_EMAIL_TO`             | Correo que recibe los contactos.                                                                                                                         | `anax.ai.tech@gmail.com` |
-| `LEAD_WEBHOOK_URL`          | Webhook (p. ej. n8n) que recibe también los contactos. Sin correo ni webhook, el formulario responde con un aviso (503).                                 | —                        |
-| `DEMO_DB_PATH`              | Archivo SQLite con las sesiones de la demo.                                                                                                              | `data/armonia.db`        |
-| `DEMO_SESSION_TTL_HOURS`    | Horas sin actividad tras las que se borra una sesión de demo.                                                                                            | `24`                     |
-| `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                                                      | `30`                     |
-| `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                                                   | `20`                     |
+| Variable                    | Para qué sirve                                                                                                                                           | Por defecto                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `RESEND_API_KEY`            | Clave de Resend para enviar por correo los contactos del formulario (igual que ANAX Firma).                                                              | —                                   |
+| `RESEND_FROM`               | Remitente verificado en Resend, p. ej. `ANAX <hola@tudominio.com>`. Sin él se usa `onboarding@resend.dev` (solo envía al correo de la cuenta de Resend). | —                                   |
+| `LEAD_EMAIL_TO`             | Correo que recibe los contactos.                                                                                                                         | `anax.ai.tech@gmail.com`            |
+| `METRICS_PASSWORD`          | Contraseña del panel `/metricas`.                                                                                                                        | —                                   |
+| `METRICS_DB_PATH`           | Archivo SQLite de las métricas del diagnóstico.                                                                                                          | `metrics.db` junto a `DEMO_DB_PATH` |
+| `LEAD_WEBHOOK_URL`          | Webhook (p. ej. n8n) que recibe también los contactos. Sin correo ni webhook, el formulario responde con un aviso (503).                                 | —                                   |
+| `DEMO_DB_PATH`              | Archivo SQLite con las sesiones de la demo.                                                                                                              | `data/armonia.db`                   |
+| `DEMO_SESSION_TTL_HOURS`    | Horas sin actividad tras las que se borra una sesión de demo.                                                                                            | `24`                                |
+| `DEMO_MAX_BOOKINGS`         | Reservas nuevas máximas por sesión.                                                                                                                      | `30`                                |
+| `DEMO_SESSIONS_PER_IP_HOUR` | Sesiones de demo nuevas por IP y hora.                                                                                                                   | `20`                                |
 
 Cada contacto llega por correo a `anax.ai.tech@gmail.com` (asunto «Nuevo contacto: negocio (tipo)», con todos los datos y un botón para escribirle por WhatsApp). El webhook, si está configurado, recibe un JSON con `name`, `business`, `type`, `phone`, `message`, `origin` (de qué botón viene: `header`, `oferta`, `contacto`, `demo-final`…), `page`, `privacyAccepted` y `receivedAt`. Los contactos no se guardan en la base de la demo. Si el webhook no está configurado o falla, el formulario ofrece enviar los mismos datos por WhatsApp. El resto de botones de contacto de la web y de la demo abren WhatsApp directamente (número en `WHATSAPP_NUMBER`, `src/config/site.ts`).
 

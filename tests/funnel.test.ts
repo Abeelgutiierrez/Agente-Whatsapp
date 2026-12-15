@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { buildDashboard, type Event } from "@/domain/funnel";
+import { Metrics } from "@/server/metrics";
+
+const T0 = Date.parse("2026-12-10T10:00:00Z");
+let n = 0;
+const ev = (
+  visitor: string,
+  event: string,
+  extra: Partial<Event> = {},
+): Event => ({
+  visitor,
+  event: `diagnostico:${event}`,
+  detail: null,
+  campaign: null,
+  source: null,
+  at: T0 + n++ * 1000,
+  ...extra,
+});
+const QUIZ = ["pregunta-2", "pregunta-3", "pregunta-4", "pregunta-5"];
+
+describe("panel de métricas del diagnóstico", () => {
+  // a: lo hace todo y deja el teléfono · b: se va en la pregunta 3
+  // c: ve el diagnóstico y se va · d: entra y se va · e: llega al formulario
+  const answers = {
+    sector: "peluqueria",
+    messages: "15-30",
+    closed: "bastantes",
+    noShows: "3-5",
+    total: 1400,
+  };
+  const events: Event[] = [
+    ev("a", "entrada", { campaign: "reel-noche" }),
+    ...QUIZ.map((q) => ev("a", q)),
+    ev("a", "respondido:peluqueria", { detail: answers }),
+    ev("a", "ver-solucion"),
+    ev("a", "paso-4"),
+    ev("a", "tarjeta-medio"),
+    ev("a", "lo-quiero:tarjeta-medio"),
+    ev("a", "formulario"),
+    ev("a", "lead:ahora"),
+    ev("b", "entrada", { campaign: "reel-noche" }),
+    ev("b", "pregunta-2"),
+    ev("c", "entrada"),
+    ...QUIZ.map((q) => ev("c", q)),
+    ev("c", "respondido:clinica", {
+      detail: { ...answers, sector: "clinica", total: 600 },
+    }),
+    ev("d", "entrada", { campaign: "reel-tiempo" }),
+    ev("e", "recuperado:story"),
+    ev("e", "formulario"),
+    ev("e", "whatsapp"),
+  ];
+  const d = buildDashboard(events, { from: T0 - 86400000, to: T0 + 60000 });
+
+  it("cuenta visitantes únicos en cada paso del embudo", () => {
+    const by = Object.fromEntries(d.funnel.map((s) => [s.id, s.visitors]));
+    expect(by).toEqual({
+      visita: 5,
+      sector: 4, // a, b, c y e (que llegó al formulario: pasó por todo)
+      mensajes: 3,
+      cerrado: 3,
+      ausencias: 3,
+      diagnostico: 3,
+      historia: 2,
+      formulario: 2,
+      contacto: 1,
+    });
+    expect(d.visits).toBe(5);
+    expect(d.leads).toBe(1);
+    expect(d.conversion).toBe(20);
+    expect(d.returning).toBe(1);
+    expect(d.whatsapp).toBe(1);
+  });
+  it("señala el paso donde más gente se va", () => {
+    expect(d.worstStep?.id).toBe("contacto");
+    expect(d.worstStep?.dropFromPrevious).toBe(50);
+  });
+  it("reparte por campaña y filtra por campaña", () => {
+    expect(d.campaigns.map((c) => [c.campaign, c.visits, c.leads])).toEqual([
+      ["reel-noche", 2, 1],
+      ["(sin campaña)", 2, 0],
+      ["reel-tiempo", 1, 0],
+    ]);
+    expect(d.campaigns[0].conversion).toBe(50);
+    const noche = buildDashboard(events, {
+      from: T0 - 86400000,
+      to: T0 + 60000,
+      campaign: "reel-noche",
+    });
+    expect(noche.visits).toBe(2);
+    expect(noche.leads).toBe(1);
+  });
+  it("resume las respuestas y la pérdida media estimada", () => {
+    expect(
+      d.sectors.find((s) => s.label === "Peluquería o estética")?.count,
+    ).toBe(1);
+    expect(
+      d.answers.messages.find((s) => s.label === "Entre 15 y 30")?.count,
+    ).toBe(2);
+    expect(d.averageLoss).toBe(1000);
+    expect(d.callbacks[0]).toEqual({ label: "Ahora mismo", count: 1 });
+    expect(
+      d.actions.find((a) => a.label === "Pulsan «Sí, quiero información»")
+        ?.count,
+    ).toBe(1);
+  });
+  it("visitas por día con los días vacíos a cero", () => {
+    expect(d.daily).toHaveLength(2);
+    expect(d.daily.at(-1)).toEqual({ day: "2026-12-10", visits: 5, leads: 1 });
+  });
+});
+
+describe("almacén de métricas", () => {
+  it("guarda y lee eventos con su detalle", () => {
+    const m = new Metrics(":memory:");
+    m.record(
+      { visitor: "v1", event: "diagnostico:entrada", campaign: "x" },
+      1000,
+    );
+    m.record(
+      {
+        visitor: "v1",
+        event: "diagnostico:respondido:taller",
+        detail: { total: 50 },
+      },
+      2000,
+    );
+    expect(m.since(1500)).toEqual([
+      {
+        visitor: "v1",
+        event: "diagnostico:respondido:taller",
+        detail: { total: 50 },
+        campaign: null,
+        source: null,
+        at: 2000,
+      },
+    ]);
+    m.close();
+  });
+});

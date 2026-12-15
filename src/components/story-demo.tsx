@@ -229,7 +229,17 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
         onName={setName}
         onDone={() => {
           prepare();
-          trackEvent(`diagnostico:respondido:${sector}`);
+          // Respuestas (rangos) y estimación, para el panel de métricas.
+          const result = complete
+            ? diagnose(complete, SECTOR_PRESETS[sector].services.fisio.price)
+            : null;
+          trackEvent(`diagnostico:respondido:${sector}`, {
+            sector,
+            messages: answers.messages || "",
+            closed: answers.closed || "",
+            noShows: answers.noShows || "",
+            total: result?.total ?? 0,
+          });
           setStage("diagnosis");
           window.scrollTo({ top: 0 });
         }}
@@ -1149,6 +1159,7 @@ function EndScreen({
   onRestart: () => void;
 }) {
   const { person, phone, callback, privacy } = form;
+  useEffect(() => trackEvent(`${tag}:formulario`), [tag]);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     form.sent ? "sent" : "idle",
   );
@@ -1211,6 +1222,7 @@ function EndScreen({
       onForm({ sent: true });
       setStatus("sent");
     } catch (err) {
+      trackEvent(`${tag}:lead-error`);
       setError((err as Error).message);
       setStatus("error");
     }
