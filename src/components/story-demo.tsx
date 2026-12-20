@@ -454,14 +454,9 @@ function StartV2({
         </span>
       </header>
       <main className="sd-start-main">
-        <p className="sd-v2-kicker">{"// demo interactiva · 1 minuto"}</p>
         <h1 className="sd-v2-title">
           Pruébalo con el nombre de <span>tu negocio</span>
         </h1>
-        <p className="sd-lead">
-          Mira cómo tu asistente contesta el WhatsApp a las 11 de la noche y te
-          deja la cita en la agenda, con tu nombre.
-        </p>
         <form
           className="sd-start-form"
           onSubmit={(e) => {

@@ -1568,13 +1568,28 @@ body:has(.sd) {
   font-size: 14px;
 }
 .sd-v2 h1.sd-v2-title {
-  font-size: clamp(32px, 9vw, 46px);
-  line-height: 1.04;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
+  margin-top: 8px;
+  font-size: clamp(32px, 8.6vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
+/* «tu negocio» en su propia línea, subrayado como con rotulador */
 .sd-v2-title span {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 0 4px;
+  margin-left: -4px;
   color: var(--x);
+  background: linear-gradient(
+      rgba(46, 123, 255, 0.22),
+      rgba(46, 123, 255, 0.22)
+    )
+    0 72% / 100% 0.3em no-repeat;
+}
+.sd-v2 .sd-start-form {
+  margin-top: 26px;
 }
 .sd-v2-sectors {
   margin: 0;
