@@ -42,10 +42,35 @@ test("v2: entrada igual que el reel, demo de 6 pasos y formulario", async ({
   await page.reload();
   await expect(page.getByText("Paso 6 de 6")).toBeVisible();
   await page.getByRole("button", { name: "Paso siguiente" }).click();
+  // Tras la historia, tres preguntas con el nombre del negocio.
+  await expect(page.getByText("Pregunta 1 de 3")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "¿Lo quieres así en Peluquería Rosa?" }),
+    page.getByRole("heading", {
+      name: /¿Cuántos WhatsApp recibe Peluquería Rosa al día/,
+    }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Entre 15 y 30" }).click();
+  await expect(page.getByText("Pregunta 2 de 3")).toBeVisible();
+  // Al recargar sigue en la misma pregunta.
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: /con Peluquería Rosa cerrado/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Bastantes" }).click();
+  await expect(page.getByText("Pregunta 3 de 3")).toBeVisible();
+  await page.getByRole("button", { name: "1 o 2" }).click();
+  // Resultado y formulario en la misma pantalla.
+  await expect(
+    page.getByRole("heading", { name: /A Peluquería Rosa se le escapan unos/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/recuperarías la mayoría/)).toBeVisible();
+  await expect(page.getByLabel("Tu teléfono")).toBeVisible();
   await expect(page.getByText(/Te llamamos nosotros/)).toBeVisible();
+  await page.waitForTimeout(600);
+  const axe2 = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(axe2.violations.map((v) => v.id)).toEqual([]);
   await page.getByLabel("Tu nombre").fill("Rosa Prueba");
   await page.getByLabel("Tu teléfono").fill("600 000 000");
   await page.getByRole("checkbox").check();
@@ -55,6 +80,7 @@ test("v2: entrada igual que el reel, demo de 6 pasos y formulario", async ({
   expect(body.origin).toBe("diagnostico-v2");
   expect(body.type).toBe("Peluquería / estética");
   expect(body.message).toContain("paso 6 de 6");
+  expect(body.message).toContain("WhatsApp al día: entre 15 y 30");
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
 });
 
@@ -64,6 +90,26 @@ test("v2: «Prefiero que me llaméis» lleva directo al formulario", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/diagnostico-v2");
   await page.getByRole("button", { name: "Prefiero que me llaméis" }).click();
+  await expect(page.getByLabel("Tu teléfono")).toBeVisible();
+});
+
+test("v2: desde las preguntas también puede pedir que le llamen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/diagnostico-v2");
+  await page.getByLabel("¿Cómo se llama tu negocio?").fill("Clínica Sol");
+  await page.getByRole("button", { name: /Crear mi demo/i }).click();
+  await page.getByRole("button", { name: "Pausar" }).click();
+  for (let i = 0; i < 6; i++)
+    await page.getByRole("button", { name: "Paso siguiente" }).click();
+  await expect(page.getByText("Pregunta 1 de 3")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Prefiero que me llaméis ya" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "¿Lo quieres así en Clínica Sol?" }),
+  ).toBeVisible();
   await expect(page.getByLabel("Tu teléfono")).toBeVisible();
 });
 

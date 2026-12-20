@@ -72,9 +72,10 @@ export const FUNNEL: Step[] = [
   },
 ];
 
-/** v2: entrada «Pruébalo con el nombre de tu negocio» → demo → formulario.
- *  Al formulario también se llega desde la entrada («Prefiero que me llaméis»),
- *  así que llegar a él no implica haber visto la demo. */
+/** v2: entrada «Pruébalo con el nombre de tu negocio» → demo → tres preguntas
+ *  → resultado y formulario en la misma pantalla. Al formulario también se
+ *  llega sin preguntas («Prefiero que me llaméis», «Lo quiero»), así que llegar
+ *  a él no implica haber respondido. */
 export const FUNNEL_V2: Step[] = [
   { id: "visita", label: "Entran en la página", match: () => true },
   {
@@ -86,6 +87,16 @@ export const FUNNEL_V2: Step[] = [
     id: "agenda",
     label: "Ven la cita en su agenda (paso 4)",
     match: (e) => /^diagnostico:paso-[4-9]$/.test(e),
+  },
+  {
+    id: "preguntas",
+    label: "Llegan a las preguntas (ven la historia entera)",
+    match: (e) => e === "diagnostico:pregunta-1",
+  },
+  {
+    id: "resultado",
+    label: "Responden las 3 y ven su resultado",
+    match: (e) => e.startsWith("diagnostico:respondido"),
   },
   {
     id: "formulario",
@@ -229,6 +240,8 @@ export function buildDashboard(
     "diagnostico:lo-quiero:tarjeta-medio": "Pulsan «Sí, quiero información»",
     "diagnostico:lo-quiero:boton-fijo": "Pulsan «Lo quiero» (botón fijo)",
     "diagnostico:lo-quiero:entrada": "Pulsan «Prefiero que me llaméis»",
+    "diagnostico:lo-quiero:preguntas":
+      "Pulsan «Prefiero que me llaméis» en las preguntas",
     "diagnostico:volver-a-ver": "Vuelven a ver la historia",
     "diagnostico:pruebalo": "Abren «Pruébalo tú»",
     "diagnostico:empezar-de-nuevo": "Empiezan el diagnóstico de nuevo",

@@ -509,29 +509,26 @@ function Body({
         </div>
       </section>
 
-      {d.version === "v1" && (
-        <section className="mx-grid" aria-label="Respuestas del diagnóstico">
-          <Bars title="Tipo de negocio" items={d.sectors} />
-          <Bars title={QUESTIONS.messages.title} items={d.answers.messages} />
-          <Bars title={QUESTIONS.closed.title} items={d.answers.closed} />
-          <Bars title={QUESTIONS.noShows.title} items={d.answers.noShows} />
-        </section>
-      )}
+      <section className="mx-grid" aria-label="Respuestas del diagnóstico">
+        <Bars
+          title={
+            d.version === "v2"
+              ? "Tipo de negocio de quienes crean su demo"
+              : "Tipo de negocio"
+          }
+          items={d.sectors}
+        />
+        <Bars title={QUESTIONS.messages.title} items={d.answers.messages} />
+        <Bars title={QUESTIONS.closed.title} items={d.answers.closed} />
+        <Bars title={QUESTIONS.noShows.title} items={d.answers.noShows} />
+      </section>
       {d.averageLoss !== null && (
         <p className="mx-callout is-neutral">
-          <strong>Pérdida media estimada</strong> de quienes hacen el
-          diagnóstico: unos {nf(d.averageLoss)} € al mes.
+          <strong>Pérdida media estimada</strong> de quienes responden las
+          preguntas: unos {nf(d.averageLoss)} € al mes.
         </p>
       )}
 
-      {d.version === "v2" && (
-        <section className="mx-grid" aria-label="Tipo de negocio">
-          <Bars
-            title="Tipo de negocio de quienes crean su demo"
-            items={d.sectors}
-          />
-        </section>
-      )}
       <section className="mx-grid" aria-label="Contactos y acciones">
         <Bars title="¿Cuándo quieren que les llaméis?" items={d.callbacks} />
         <Bars title="Otras acciones (visitantes)" items={d.actions} plain />

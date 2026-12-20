@@ -1708,3 +1708,77 @@ body:has(.sd) {
   margin-left: -10px;
   background: linear-gradient(135deg, #3a3d44, #15161a);
 }
+
+/* ── v2: resultado de las preguntas, encima del formulario ── */
+.sd-quiz.sd-v2 .sd-v2-call {
+  margin-top: 28px;
+}
+.sd-end .sd-result h1 {
+  margin: 8px 0 0;
+  font-size: clamp(26px, 7vw, 38px);
+  line-height: 1.15;
+  animation: sd-pop 0.5s ease 0.1s both;
+}
+.sd-result h1 strong {
+  color: #ff8a8a;
+  white-space: nowrap;
+}
+.sd-result-gain {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(37, 211, 102, 0.1);
+  border: 1.5px solid rgba(37, 211, 102, 0.35);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  animation: sd-pop 0.45s ease 0.35s both;
+}
+.sd-result-gain svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--wa);
+}
+.sd-result-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.sd-result-list li {
+  display: flex;
+  gap: 10px;
+}
+.sd-result-list strong {
+  color: #fff;
+}
+.sd-result .sd-diag-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.sd-end h2.sd-result-ask {
+  margin: 20px 0 0;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--line);
+  font-size: clamp(20px, 5.4vw, 26px);
+  line-height: 1.2;
+}
+.sd-result-ask + .sd-v2-trust {
+  justify-content: flex-start;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.sd-result + .sd-result-ask ~ .sd-lead-form {
+  margin-top: 18px;
+}
+.sd-end-main > .sd-founders:has(+ .sd-wa) {
+  margin: 22px 0 0;
+}

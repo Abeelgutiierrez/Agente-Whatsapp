@@ -119,10 +119,20 @@ describe("versión 2 (/diagnostico-v2)", () => {
     event: v2(visitor, event, extra),
   });
   const events: Event[] = [
-    // x: crea la demo, ve la agenda y deja el teléfono
+    // x: crea la demo, ve la historia, responde y deja el teléfono
     e2("x", "entrada"),
     e2("x", "inicio:taller", { detail: { sector: "taller" } }),
     e2("x", "paso-4"),
+    e2("x", "pregunta-1"),
+    e2("x", "respondido:taller", {
+      detail: {
+        sector: "taller",
+        messages: "15-30",
+        closed: "algunos",
+        noShows: "1-2",
+        total: 900,
+      },
+    }),
     e2("x", "formulario"),
     e2("x", "lead:ahora"),
     // y: «Prefiero que me llaméis» desde la entrada, sin demo
@@ -144,6 +154,8 @@ describe("versión 2 (/diagnostico-v2)", () => {
         visita: 3,
         demo: 1,
         agenda: 1,
+        preguntas: 1,
+        resultado: 1,
         // y llega al formulario sin la demo: no se le cuenta como «agenda»
         formulario: 2,
         contacto: 1,
@@ -152,6 +164,10 @@ describe("versión 2 (/diagnostico-v2)", () => {
     expect(d.keyLabel).toBe("Crean su demo");
     expect(d.diagnoses).toBe(1);
     expect(d.sectors.find((s) => s.label === "Taller")?.count).toBe(1);
+    expect(
+      d.answers.messages.find((a) => a.label === "Entre 15 y 30")?.count,
+    ).toBe(1);
+    expect(d.averageLoss).toBe(900);
     expect(
       d.actions.find((a) => a.label === "Pulsan «Prefiero que me llaméis»")
         ?.count,

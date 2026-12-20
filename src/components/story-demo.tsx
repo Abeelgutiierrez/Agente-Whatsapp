@@ -64,7 +64,8 @@ const STORAGE_KEYS = {
 /**
  * v1 (/diagnostico): preguntas de dolor, diagnóstico y la historia entera.
  * v2 (/diagnostico-v2): continúa el reel tal cual: «Pruébalo con el nombre de tu
- * negocio» → demo directa más corta → formulario.
+ * negocio» → demo más corta → tres preguntas con su nombre → resultado y
+ * formulario en la misma pantalla.
  */
 export type Variant = keyof typeof STORAGE_KEYS;
 const STORAGE_DAYS = 7;
@@ -213,11 +214,18 @@ export function StoryDemo({
       data: { name: name.trim(), sector },
     }).catch(() => {});
   }
+  // v2: al acabar la historia vienen las preguntas (si aún no las ha hecho).
+  const toQuestions = variant === "v2" && !complete;
   const goStep = useCallback(
     (n: number) => {
       if (n >= STEPS) {
         trackEvent(`${tag}:fin`);
-        setStage("end");
+        if (toQuestions) {
+          setQuizIndex(0);
+          trackEvent(`${tag}:pregunta-1`);
+          setStage("quiz");
+        } else setStage("end");
+        window.scrollTo({ top: 0 });
         return;
       }
       const next = Math.max(0, n);
@@ -225,7 +233,7 @@ export function StoryDemo({
       setReached((r) => Math.max(r, next));
       trackEvent(`${tag}:paso-${next + 1}`);
     },
-    [tag, STEPS],
+    [tag, STEPS, toQuestions],
   );
   // La tarjeta de en medio sale justo después del momento clave (la cita en la
   // agenda) y se va sola al pasar al siguiente paso: no estorba al resto.
@@ -259,6 +267,34 @@ export function StoryDemo({
           window.scrollTo({ top: 0 });
         }}
         onCall={() => wantIt("entrada")}
+      />
+    );
+  if (stage === "quiz" && variant === "v2")
+    return (
+      <QuizV2
+        business={business}
+        index={quizIndex}
+        onIndex={(n) => {
+          setQuizIndex(n);
+          trackEvent(`${tag}:pregunta-${n + 1}`);
+          window.scrollTo({ top: 0 });
+        }}
+        answers={answers}
+        onAnswer={(q, id) => setAnswers((a) => ({ ...a, [q]: id }))}
+        onDone={(final) => {
+          const result = diagnose(
+            final,
+            SECTOR_PRESETS[sector].services.fisio.price,
+          );
+          trackEvent(`${tag}:respondido:${sector}`, {
+            sector,
+            ...final,
+            total: result.total,
+          });
+          setStage("end");
+          window.scrollTo({ top: 0 });
+        }}
+        onCall={() => wantIt("preguntas")}
       />
     );
   if (stage === "quiz" || (stage === "diagnosis" && !diag))
@@ -626,6 +662,157 @@ function Quiz({
         )}
       </main>
     </div>
+  );
+}
+
+/** v2: tres preguntas con el nombre de su negocio, justo después de ver la
+ *  historia. Un toque por pregunta; quien ya lo tiene claro puede saltarlas. */
+const QUESTION_TITLES_V2: Record<Question, (business: string) => string> = {
+  messages: (b) =>
+    `¿Cuántos WhatsApp recibe ${b} al día para pedir o cambiar cita?`,
+  closed: (b) =>
+    `¿Cuántos llegan con ${b} cerrado o mientras atiendes a alguien?`,
+  noShows: () => "¿Cuántos clientes te fallan a la semana sin avisar?",
+};
+function QuizV2({
+  business,
+  index,
+  onIndex,
+  answers,
+  onAnswer,
+  onDone,
+  onCall,
+}: {
+  business: string;
+  index: number;
+  onIndex: (n: number) => void;
+  answers: Partial<Answers>;
+  onAnswer: (q: Question, id: string) => void;
+  onDone: (answers: Answers) => void;
+  onCall: () => void;
+}) {
+  const i = Math.min(Math.max(index, 0), QUIZ_ORDER.length - 1);
+  const question = QUIZ_ORDER[i];
+  const last = i === QUIZ_ORDER.length - 1;
+  // Un toque elige y pasa a la siguiente, con una pausa corta para que se vea.
+  function choose(id: string) {
+    onAnswer(question, id);
+    const next = { ...answers, [question]: id };
+    setTimeout(() => (last ? onDone(next as Answers) : onIndex(i + 1)), 220);
+  }
+  return (
+    <div className="sd sd-start sd-quiz sd-v2">
+      <header className="sd-top sd-quiz-top">
+        {i > 0 ? (
+          <button
+            className="sd-back"
+            onClick={() => onIndex(i - 1)}
+            aria-label="Pregunta anterior"
+          >
+            ‹ Atrás
+          </button>
+        ) : (
+          <AnaxLogo className="sd-logo" title="ANAX" />
+        )}
+        <span className="sd-quiz-count">
+          Pregunta {i + 1} de {QUIZ_ORDER.length}
+        </span>
+      </header>
+      <div className="sd-quiz-bar" aria-hidden>
+        <span style={{ width: `${((i + 1) / QUIZ_ORDER.length) * 100}%` }} />
+      </div>
+      <main className="sd-start-main" key={i}>
+        {i === 0 && (
+          <p className="sd-v2-kicker">
+            {`// 3 preguntas · y te digo cuánto ganaría ${business}`}
+          </p>
+        )}
+        <h1>{QUESTION_TITLES_V2[question](business)}</h1>
+        <div className="sd-options">
+          {QUESTIONS[question].options.map((o) => (
+            <button
+              key={o.id}
+              className={`sd-option${answers[question] === o.id ? " is-selected" : ""}`}
+              aria-pressed={answers[question] === o.id}
+              onClick={() => choose(o.id)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <button className="sd-v2-call" onClick={onCall}>
+          <Phone size={16} aria-hidden /> Prefiero que me llaméis ya
+        </button>
+      </main>
+    </div>
+  );
+}
+
+/** v2: el resultado de las preguntas, arriba del formulario. Lo que se le
+ *  escapa (empuja) y lo que recuperaría (da buen sabor de boca). */
+function ResultV2({
+  business,
+  sector,
+  diag,
+}: {
+  business: string;
+  sector: Sector;
+  diag: Diagnosis;
+}) {
+  const service = SECTOR_PRESETS[sector].services.fisio;
+  const big = diag.total >= 150;
+  return (
+    <section className="sd-result" aria-labelledby="sd-result-title">
+      <p className="sd-kicker">
+        <Sparkles size={16} aria-hidden /> Tu resultado
+      </p>
+      <h1 id="sd-result-title">
+        {big ? (
+          <>
+            A {business} se le escapan unos <strong>{money(diag.total)}</strong>{" "}
+            al mes
+          </>
+        ) : (
+          <>
+            En {business} pasas <strong>{diag.hours} horas</strong> al mes
+            contestando WhatsApp
+          </>
+        )}
+      </h1>
+      <p className="sd-result-gain">
+        <Check size={18} aria-hidden />
+        <span>
+          {big
+            ? `Con tu asistente recuperarías la mayoría, y ${diag.hours} horas al mes de móvil.`
+            : "Con tu asistente, ese tiempo vuelve a ser tuyo."}
+        </span>
+      </p>
+      <ul className="sd-result-list">
+        {diag.lostMessages > 0 && (
+          <li>
+            <span aria-hidden>💬</span>
+            <span>
+              <strong>{money(diag.lostMessages)}</strong> en WhatsApp que llegan
+              cerrado u ocupado y se van a otro sitio
+            </span>
+          </li>
+        )}
+        {diag.lostNoShows > 0 && (
+          <li>
+            <span aria-hidden>📅</span>
+            <span>
+              <strong>{money(diag.lostNoShows)}</strong> en clientes que no
+              vienen y un recordatorio habría salvado
+            </span>
+          </li>
+        )}
+      </ul>
+      <p className="sd-diag-note">
+        Estimación prudente: 2 de cada 10 mensajes sin contestar a tiempo, la
+        mitad de las ausencias y el precio de {service.name.toLowerCase()} (
+        {euros(service.price)}).
+      </p>
+    </section>
   );
 }
 
@@ -1342,6 +1529,8 @@ function EndScreen({
   onRestart: () => void;
 }) {
   const { person, phone, callback, privacy } = form;
+  // v2 con las preguntas hechas: resultado y formulario en la misma pantalla.
+  const result = variant === "v2" ? diag : null;
   useEffect(() => trackEvent(`${tag}:formulario`), [tag]);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     form.sent ? "sent" : "idle",
@@ -1438,29 +1627,52 @@ function EndScreen({
           </section>
         ) : (
           <>
-            <p className="sd-kicker">
-              <Sparkles size={16} aria-hidden /> Primeros {LAUNCH_SLOTS}{" "}
-              negocios: instalación gratis y el primer mes sin coste
-            </p>
-            <h1>
-              {diag && diag.total >= 150
-                ? `¿Recuperamos esos ${money(diag.total)} al mes en ${business}?`
-                : `¿Lo quieres así en ${business}?`}
-            </h1>
-            <ul className="sd-promises">
-              <li>
-                <Check size={18} aria-hidden /> Sigues usando tu mismo número de
-                WhatsApp
-              </li>
-              <li>
-                <Check size={18} aria-hidden /> Te lo dejamos funcionando en una
-                semana, con tus servicios y horarios
-              </li>
-              <li>
-                <Check size={18} aria-hidden /> Un mes gratis y sin permanencia
-              </li>
-            </ul>
-            {variant === "v2" && <Founders />}
+            {result ? (
+              <>
+                <ResultV2 business={business} sector={sector} diag={result} />
+                <h2 className="sd-result-ask">
+                  ¿Te llamamos y lo dejamos funcionando en {business}?
+                </h2>
+                <ul className="sd-v2-trust">
+                  <li>
+                    <Check size={16} aria-hidden /> Primer mes gratis
+                  </li>
+                  <li>
+                    <Check size={16} aria-hidden /> Listo en una semana
+                  </li>
+                  <li>
+                    <Check size={16} aria-hidden /> Tu mismo WhatsApp
+                  </li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <p className="sd-kicker">
+                  <Sparkles size={16} aria-hidden /> Primeros {LAUNCH_SLOTS}{" "}
+                  negocios: instalación gratis y el primer mes sin coste
+                </p>
+                <h1>
+                  {diag && diag.total >= 150
+                    ? `¿Recuperamos esos ${money(diag.total)} al mes en ${business}?`
+                    : `¿Lo quieres así en ${business}?`}
+                </h1>
+                <ul className="sd-promises">
+                  <li>
+                    <Check size={18} aria-hidden /> Sigues usando tu mismo
+                    número de WhatsApp
+                  </li>
+                  <li>
+                    <Check size={18} aria-hidden /> Te lo dejamos funcionando en
+                    una semana, con tus servicios y horarios
+                  </li>
+                  <li>
+                    <Check size={18} aria-hidden /> Un mes gratis y sin
+                    permanencia
+                  </li>
+                </ul>
+              </>
+            )}
+            {variant === "v2" && !result && <Founders />}
             <form className="sd-lead-form" onSubmit={send}>
               <label className="sd-field">
                 <span>Tu nombre</span>
@@ -1558,6 +1770,7 @@ function EndScreen({
                 )}
               </button>
             </form>
+            {result && <Founders />}
             <a
               className="sd-wa"
               href={wa}
@@ -1580,7 +1793,9 @@ function EndScreen({
               </Link>
             </div>
             <button className="sd-restart" onClick={onRestart}>
-              Empezar el diagnóstico de nuevo
+              {variant === "v2"
+                ? "Empezar de nuevo"
+                : "Empezar el diagnóstico de nuevo"}
             </button>
           </>
         )}
