@@ -53,7 +53,9 @@ test("conversación de WhatsApp → reserva → aviso en la vista negocio", asyn
     "Bruno Prueba WhatsApp",
   );
   // La conversación completa llega a Conversaciones, la primera y enlazada a la cita.
-  await panel.getByRole("button", { name: "Conversaciones", exact: true }).click();
+  await panel
+    .getByRole("button", { name: "Conversaciones", exact: true })
+    .click();
   const first = panel.locator(".inbox-item").first();
   await expect(first).toContainText("Bruno Prueba WhatsApp");
   await expect(first).toContainText("Reservada");

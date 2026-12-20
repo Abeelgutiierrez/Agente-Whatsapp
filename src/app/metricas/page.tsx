@@ -130,7 +130,9 @@ export default async function Metricas({
               </strong>
             ) : null}
             Visitantes únicos de{" "}
-            <code>{version === "v2" ? "/diagnostico-v2" : "/diagnostico"}</code>
+            <code>
+              {version === "v2" ? "/diagnostico" : "/diagnostico-old"}
+            </code>
             {campaign ? (
               <>
                 {" "}
@@ -228,7 +230,9 @@ export default async function Metricas({
           <p>
             Las métricas empiezan a contar desde que se despliega esta versión.
             Abre{" "}
-            <code>{version === "v2" ? "/diagnostico-v2" : "/diagnostico"}</code>{" "}
+            <code>
+              {version === "v2" ? "/diagnostico" : "/diagnostico-old"}
+            </code>{" "}
             en el móvil para ver aparecer la primera.
           </p>
         </section>

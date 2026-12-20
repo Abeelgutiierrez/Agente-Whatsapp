@@ -3,13 +3,14 @@ import { StoryDemo } from "@/components/story-demo";
 import type { Sector } from "@/domain/types";
 import "../story.css";
 
-// Página para los anuncios: primero un diagnóstico (tres preguntas de dolor y
-// una estimación de lo que se pierde al mes) y luego la historia con sus
-// números. Oculta y sin indexar; quien llega desde Instagram viene aquí.
+// Captador de contactos para anuncios (versión 2): continúa el reel tal cual
+// («Pruébalo con el nombre de tu negocio» → «Crear mi demo»), historia corta,
+// tres preguntas y resultado con el formulario. Oculta y sin indexar; quien
+// llega desde Instagram viene aquí. La v1 sigue en /diagnostico-old.
 export const metadata: Metadata = {
-  title: "Diagnóstico gratis de tu WhatsApp · ANAX",
+  title: "Pruébalo con el nombre de tu negocio · ANAX",
   description:
-    "Cuéntanos de tu negocio en 30 segundos y te decimos cuánto te cuesta no contestar a tiempo, y cómo solucionarlo.",
+    "Mira en 1 minuto cómo tu asistente contesta el WhatsApp de noche y te deja la cita en la agenda, con el nombre de tu negocio.",
   robots: { index: false, follow: false },
 };
 
@@ -25,6 +26,7 @@ export default async function Diagnostico({
   const sector = (Array.isArray(raw) ? raw[0] : raw) as Sector | undefined;
   return (
     <StoryDemo
+      variant="v2"
       initialSector={sector && SECTORS.includes(sector) ? sector : undefined}
     />
   );

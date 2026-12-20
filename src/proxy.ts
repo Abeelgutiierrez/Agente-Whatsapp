@@ -50,7 +50,8 @@ export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // La antigua demo para anuncios ya no existe: los enlaces que circulen
   // (reels ya publicados) llegan al diagnóstico, con sus parámetros.
-  if (path === "/demo-interactiva") {
+  // Y /diagnostico-v2 pasó a ser /diagnostico (la v1 está en /diagnostico-old).
+  if (path === "/demo-interactiva" || path === "/diagnostico-v2") {
     const target = request.nextUrl.clone();
     target.pathname = "/diagnostico";
     target.searchParams.delete("gancho");
@@ -108,6 +109,7 @@ export const config = {
     "/demo-interactiva",
     "/diagnostico",
     "/diagnostico-v2",
+    "/diagnostico-old",
     "/api/((?!lead|funnel|metricas).*)",
   ],
 };

@@ -72,28 +72,29 @@ Detén el servidor con Ctrl+C. Usa un solo servidor por archivo de base de datos
 - Fotos del equipo: `public/team/alejandro.jpg` y `public/team/socio.jpg` (si no existen se muestran las iniciales).
 - Analítica: cada CTA lleva `data-cta="<id>"` y llama a `trackEvent(id)` en `src/lib/track.ts` (ahora no hace nada).
 
-## Diagnóstico para anuncios (`/diagnostico`)
+## Captador de contactos para anuncios (`/diagnostico`)
 
-Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram:
+Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram. Es la continuación exacta del reel:
 
-1. Cinco pantallas de un toque: tipo de negocio, WhatsApp al día, cuántos llegan con el negocio cerrado u ocupado, ausencias a la semana y nombre.
-2. Diagnóstico con lo que el negocio podría estar perdiendo al mes y las horas que pasa contestando WhatsApp.
-3. Historia automática de 8 pasos con sus números (tocar a la derecha avanza, a la izquierda vuelve, mantener pulsado pausa), botón fijo «Lo quiero» y una tarjeta en el paso 5.
-4. Cierre «¿Recuperamos esos X € al mes…?» con «Llamadme» (nombre, teléfono y cuándo llamar) o WhatsApp. «Pruébalo tú» abre la demo completa con su negocio.
+1. Entrada igual que la última pantalla del vídeo: «Pruébalo con el nombre de tu negocio», el nombre, el tipo de negocio y «Crear mi demo» (o «Prefiero que me llaméis»).
+2. Historia automática de 6 pasos con su nombre (contesta de noche, reserva, la cita en la agenda, si te necesita te avisa, en tu panel ves el dinero). Tocar a la derecha avanza, a la izquierda vuelve, mantener pulsado pausa; botón fijo «Lo quiero» y una tarjeta en el paso 5.
+3. Tres preguntas de un toque con el nombre del negocio (WhatsApp al día, cuántos llegan cerrado u ocupado, ausencias a la semana), con atajo «Prefiero que me llaméis ya».
+4. Resultado y formulario en la misma pantalla: lo que se le escapa al mes, lo que recuperaría y «Llamadme» (nombre, teléfono y cuándo llamar) o WhatsApp.
 
 - Estimación prudente (`src/domain/diagnosis.ts`): mensajes al día × parte que llega cerrado u ocupado × 20 % que se va a otro sitio × 22 días, más ausencias × 4 semanas × 50 % que evita un recordatorio; cada cita al precio del servicio habitual del sector. Se redondea a la baja a 50 €.
-- El progreso se guarda en el navegador (7 días): si recarga, sigue en la misma pregunta, en el mismo paso de la historia o con el formulario a medias. «Empezar el diagnóstico de nuevo» lo borra.
+- El progreso se guarda en el navegador (7 días): si recarga, sigue en el mismo paso, pregunta o con el formulario a medias.
 - El contacto llega por correo (Resend) con las respuestas y la estimación; si pide «Ahora mismo», el asunto empieza por «LLAMAR AHORA». Si el envío falla, ofrece mandar los mismos datos por WhatsApp. Los enlaces de WhatsApp abren en la misma pestaña para que funcionen en el navegador de Instagram.
-- Quien entra en `/`, `/clinicas`, `/talleres` o `/peluquerias` desde Instagram (navegador de la app, `utm_source=instagram`/`ig` o enlace desde instagram.com) va aquí; con `?web=1` se ve la portada. La antigua `/demo-interactiva` redirige aquí. Lo hace `src/proxy.ts`.
-- Código: `src/components/story-demo.tsx` y `src/app/story.css`.
+- Quien entra en `/`, `/clinicas`, `/talleres` o `/peluquerias` desde Instagram (navegador de la app, `utm_source=instagram`/`ig` o enlace desde instagram.com) va aquí; con `?web=1` se ve la portada. Las antiguas `/demo-interactiva` y `/diagnostico-v2` redirigen aquí. Lo hace `src/proxy.ts`.
+- Envía sus pasos como `diagnostico-v2:…` (es la «v2» del panel de métricas).
+- Código: `src/components/story-demo.tsx` (`variant="v2"`) y `src/app/story.css`.
 
-## Demo directa para anuncios (`/diagnostico-v2`)
+### Versión anterior (`/diagnostico-old`)
 
-Versión 2, pensada como continuación exacta del reel: la entrada es la misma pantalla con la que acaba el vídeo («Pruébalo con el nombre de tu negocio», el campo del nombre y «Crear mi demo»), sin preguntas antes. Después, una historia de 6 pasos con las ideas del reel (contesta de noche, reserva, si te necesita te avisa, en tu panel ves el dinero) y el formulario, con la oferta y «Te llamamos nosotros, Alejandro y Abel». Desde la entrada también se puede ir directo a «Prefiero que me llaméis». Guarda el progreso aparte de la v1 y envía sus pasos como `diagnostico-v2:…`. Oculta y sin indexar; la redirección de Instagram sigue yendo a `/diagnostico`, así que para probarla hay que poner `/diagnostico-v2` como enlace del anuncio.
+La v1, que se guarda para comparar: cinco preguntas primero (tipo de negocio, las tres de dolor y el nombre), luego el diagnóstico, una historia de 8 pasos y el formulario. Guarda el progreso aparte y envía sus pasos como `diagnostico:…`.
 
 ## Panel de métricas (`/metricas`)
 
-Panel privado con el embudo de `/diagnostico`: visitas, cuántos pasan cada pregunta, quién ve su diagnóstico, quién llega al formulario y quién deja su teléfono, el paso donde más gente se va, visitas por día, campañas (`utm_campaign`), respuestas del diagnóstico, pérdida media estimada y acciones (tarjeta del paso 5, «Lo quiero», WhatsApp, fallos de envío…). Tiene un selector de versión (v1 `/diagnostico` o v2 `/diagnostico-v2`), cada una con su embudo, y una comparativa de las dos en el mismo periodo. Se filtra por hoy o un día concreto (con las visitas por hora), por 7, 30 o 90 días o todo, y por campaña.
+Panel privado con el embudo del captador: visitas, cuántos pasan cada pregunta, quién ve su diagnóstico, quién llega al formulario y quién deja su teléfono, el paso donde más gente se va, visitas por día, campañas (`utm_campaign`), respuestas del diagnóstico, pérdida media estimada y acciones (tarjeta del paso 5, «Lo quiero», WhatsApp, fallos de envío…). Tiene un selector de versión (v1 `/diagnostico-old` o v2 `/diagnostico`), cada una con su embudo, y una comparativa de las dos en el mismo periodo. Se filtra por hoy o un día concreto (con las visitas por hora), por 7, 30 o 90 días o todo, y por campaña.
 
 - Acceso con la contraseña de `METRICS_PASSWORD` (sin ella, el panel pide configurarla). 10 intentos cada 15 minutos por IP; la sesión dura 30 días y caduca si cambia la contraseña.
 - Los pasos se registran en `/api/funnel` desde `src/lib/track.ts`: un identificador aleatorio por navegador, sin nombres, teléfonos ni IP. Se guardan 400 días en `metrics.db`, junto a la base de la demo (`/app/data`, el volumen de Easypanel).

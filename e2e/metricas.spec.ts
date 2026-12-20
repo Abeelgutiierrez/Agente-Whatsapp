@@ -10,7 +10,7 @@ test("panel de métricas: contraseña y pasos del diagnóstico", async ({
     viewport: { width: 390, height: 844 },
   });
   const v = await visitor.newPage();
-  await v.goto(`/diagnostico?utm_source=instagram&utm_campaign=${campaign}`);
+  await v.goto(`/diagnostico-old?utm_campaign=${campaign}`);
   await v.getByRole("button", { name: "Taller" }).click();
   await v.getByRole("button", { name: "Entre 5 y 15" }).click();
   await expect(v.getByText("3 de 5")).toBeVisible();

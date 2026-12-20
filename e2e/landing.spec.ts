@@ -99,9 +99,7 @@ test("landings por sector, secciones y CTAs medibles", async ({ page }) => {
   }
   await page.goto("/");
   await expect(page).toHaveTitle(/Reservas por WhatsApp/);
-  await expect(page.locator(".lp-hero")).not.toContainText(
-    "Software a medida",
-  );
+  await expect(page.locator(".lp-hero")).not.toContainText("Software a medida");
   for (const id of [
     "header",
     "hero-demo",
@@ -125,5 +123,4 @@ test("desde una landing de sector, la demo llega con el sector elegido", async (
   await page.getByRole("button", { name: "Solo negocio", exact: true }).click();
   await page.getByRole("button", { name: "Agenda", exact: true }).click();
   await expect(page.locator(".cal").first()).toContainText(/Pre-ITV|Cambio/);
-
 });

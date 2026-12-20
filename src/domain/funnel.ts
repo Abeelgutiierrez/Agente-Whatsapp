@@ -1,7 +1,7 @@
 import { QUESTIONS, type Question } from "./diagnosis";
 
-// Cálculo del panel /metricas a partir de los eventos de /diagnostico (v1) y
-// /diagnostico-v2 (v2). Los de la v2 llegan como «diagnostico-v2:…» y aquí se
+// Cálculo del panel /metricas a partir de los eventos de /diagnostico-old (v1) y
+// /diagnostico (v2). Los de la v2 llegan como «diagnostico-v2:…» y aquí se
 // leen igual que los de la v1, cada versión con su propio embudo.
 // Todo se cuenta por visitante único: si alguien repite un paso, cuenta una vez.
 export type Event = {

@@ -406,7 +406,10 @@ test("agenda vacía: primera reserva por el chat, cargar ejemplo y volver a vaci
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
       .analyze();
-    expect(axe.violations.map((v) => v.id), name).toEqual([]);
+    expect(
+      axe.violations.map((v) => v.id),
+      name,
+    ).toEqual([]);
   }
   await nav.getByRole("button", { name: "Hoy", exact: true }).click();
   // Primera reserva por WhatsApp desde la vista doble.
@@ -432,7 +435,9 @@ test("agenda vacía: primera reserva por el chat, cargar ejemplo y volver a vaci
   await nav.getByRole("button", { name: "Configuración", exact: true }).click();
   await page.getByRole("button", { name: "Cargar datos de ejemplo" }).click();
   await expect(page.getByText("Datos de ejemplo cargados.")).toBeVisible();
-  await expect(page.locator(".sidebar .brand strong")).toHaveText("Taller Cero");
+  await expect(page.locator(".sidebar .brand strong")).toHaveText(
+    "Taller Cero",
+  );
   await page.getByRole("button", { name: "Vaciar agenda" }).click();
   await page.getByRole("button", { name: "Sí, vaciar" }).click();
   await expect(page.getByText(/^Agenda vacía\./)).toBeVisible();

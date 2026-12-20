@@ -1,5 +1,5 @@
-// Punto único de analítica. Los pasos de /diagnostico y /diagnostico-v2
-// («diagnostico:…», «diagnostico-v2:…») se
+// Punto único de analítica. Los pasos de /diagnostico (v2) y /diagnostico-old (v1)
+// («diagnostico-v2:…» y «diagnostico:…») se
 // guardan en nuestro propio servidor para el panel /metricas: anónimos (un id
 // aleatorio por navegador), sin cookies de terceros ni datos personales.
 // El resto de CTA (data-cta) no se envía a ningún sitio todavía.
