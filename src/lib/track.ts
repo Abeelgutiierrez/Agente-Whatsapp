@@ -1,4 +1,5 @@
-// Punto único de analítica. Los pasos de /diagnostico («diagnostico:…») se
+// Punto único de analítica. Los pasos de /diagnostico y /diagnostico-v2
+// («diagnostico:…», «diagnostico-v2:…») se
 // guardan en nuestro propio servidor para el panel /metricas: anónimos (un id
 // aleatorio por navegador), sin cookies de terceros ni datos personales.
 // El resto de CTA (data-cta) no se envía a ningún sitio todavía.
@@ -41,7 +42,7 @@ export function trackEvent(
   id: string,
   detail?: Record<string, string | number>,
 ): void {
-  if (typeof window === "undefined" || !id.startsWith("diagnostico:")) return;
+  if (typeof window === "undefined" || !/^diagnostico(-v2)?:/.test(id)) return;
   try {
     const body = JSON.stringify({
       visitor: visitorId(),

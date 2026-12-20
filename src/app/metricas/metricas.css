@@ -501,3 +501,13 @@
     min-width: 0;
   }
 }
+/* Selector de versión y comparativa */
+.mx-versions a {
+  white-space: nowrap;
+}
+.mx-table small {
+  color: var(--mx-muted);
+}
+.mx-row-best td {
+  background: #e7f1fb;
+}

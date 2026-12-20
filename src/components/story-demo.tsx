@@ -40,7 +40,7 @@ const SHORT_LABEL: Record<Sector, string> = {
   otro: "Otro negocio",
 };
 
-type Stage = "quiz" | "diagnosis" | "story" | "end";
+type Stage = "start" | "quiz" | "diagnosis" | "story" | "end";
 /** Datos del formulario final (se guardan con el progreso). */
 type LeadForm = {
   person: string;
@@ -57,7 +57,16 @@ const EMPTY_FORM: LeadForm = {
   sent: false,
 };
 /** Progreso guardado en el navegador: si recarga, sigue donde estaba. */
-const STORAGE_KEY = "anax-diagnostico-v1";
+const STORAGE_KEYS = {
+  v1: "anax-diagnostico-v1",
+  v2: "anax-diagnostico-v2",
+} as const;
+/**
+ * v1 (/diagnostico): preguntas de dolor, diagnóstico y la historia entera.
+ * v2 (/diagnostico-v2): continúa el reel tal cual: «Pruébalo con el nombre de tu
+ * negocio» → demo directa más corta → formulario.
+ */
+export type Variant = keyof typeof STORAGE_KEYS;
 const STORAGE_DAYS = 7;
 type Saved = {
   savedAt: number;
@@ -71,9 +80,9 @@ type Saved = {
   midCard: "hidden" | "shown" | "closed";
   form: LeadForm;
 };
-function readSaved(): Saved | null {
+function readSaved(variant: Variant): Saved | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEYS[variant]);
     if (!raw) return null;
     const saved = JSON.parse(raw) as Saved;
     if (Date.now() - saved.savedAt > STORAGE_DAYS * 86400000) return null;
@@ -82,10 +91,11 @@ function readSaved(): Saved | null {
     return null;
   }
 }
-function writeSaved(saved: Saved | null) {
+function writeSaved(variant: Variant, saved: Saved | null) {
+  const key = STORAGE_KEYS[variant];
   try {
-    if (saved) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    else window.localStorage.removeItem(STORAGE_KEY);
+    if (saved) window.localStorage.setItem(key, JSON.stringify(saved));
+    else window.localStorage.removeItem(key);
   } catch {
     // Navegación privada o almacenamiento bloqueado: sin guardar, nada más.
   }
@@ -94,14 +104,30 @@ type Callback = "ahora" | "mañana" | "tarde";
 
 // Duración de cada paso de la historia (ms). El 4 es el momento clave: más largo.
 const DURATIONS = [6500, 7000, 7000, 8500, 7000, 7500, 8000, 7500];
-const STEPS = DURATIONS.length;
-/** Paso tras el que aparece la tarjeta de en medio (índice 0). */
+/** Escenas que ve cada versión, en orden (índices de SCENES). La v2 es más
+ *  corta y repite las ideas del reel: contesta de noche, reserva, te avisa y
+ *  en tu panel ves el dinero. */
+const ORDERS: Record<Variant, number[]> = {
+  v1: [0, 1, 2, 3, 4, 5, 6, 7],
+  v2: [0, 1, 2, 3, 5, 6],
+};
+/** Paso tras el que aparece la tarjeta de en medio (la cita en la agenda). */
 const MID_CARD_AFTER = 3;
 
-export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
-  const tag = "diagnostico";
+export function StoryDemo({
+  initialSector,
+  variant = "v1",
+}: {
+  initialSector?: Sector;
+  variant?: Variant;
+}) {
+  const tag = variant === "v2" ? "diagnostico-v2" : "diagnostico";
+  const order = ORDERS[variant];
+  const STEPS = order.length;
   const [ready, setReady] = useState(false);
-  const [stage, setStage] = useState<Stage>("quiz");
+  const [stage, setStage] = useState<Stage>(
+    variant === "v2" ? "start" : "quiz",
+  );
   const [quizIndex, setQuizIndex] = useState(0);
   const [answers, setAnswers] = useState<Partial<Answers>>({});
   const [form, setForm] = useState<LeadForm>(EMPTY_FORM);
@@ -123,7 +149,7 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
 
   // Al abrir: recupera el progreso guardado (si lo hay) antes de pintar nada.
   useEffect(() => {
-    const saved = readSaved();
+    const saved = readSaved(variant);
     if (saved) {
       setStage(saved.stage);
       setQuizIndex(saved.quizIndex);
@@ -137,11 +163,11 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
       trackEvent(`${tag}:recuperado:${saved.stage}`);
     } else trackEvent(`${tag}:entrada`);
     setReady(true);
-  }, []);
+  }, [tag, variant]);
   // Y lo guarda en cada cambio.
   useEffect(() => {
     if (!ready) return;
-    writeSaved({
+    writeSaved(variant, {
       savedAt: Date.now(),
       stage,
       quizIndex,
@@ -154,6 +180,7 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
       form,
     });
   }, [
+    variant,
     ready,
     stage,
     quizIndex,
@@ -167,8 +194,8 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
   ]);
   function restart() {
     trackEvent(`${tag}:empezar-de-nuevo`);
-    writeSaved(null);
-    setStage("quiz");
+    writeSaved(variant, null);
+    setStage(variant === "v2" ? "start" : "quiz");
     setQuizIndex(0);
     setAnswers({});
     setName("");
@@ -198,7 +225,7 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
       setReached((r) => Math.max(r, next));
       trackEvent(`${tag}:paso-${next + 1}`);
     },
-    [tag],
+    [tag, STEPS],
   );
   // La tarjeta de en medio sale justo después del momento clave (la cita en la
   // agenda) y se va sola al pasar al siguiente paso: no estorba al resto.
@@ -216,6 +243,24 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
   }
 
   if (!ready) return <div className="sd" aria-busy="true" />;
+  if (stage === "start")
+    return (
+      <StartV2
+        name={name}
+        onName={setName}
+        sector={sector}
+        onSector={setSector}
+        onStart={() => {
+          prepare();
+          trackEvent(`${tag}:inicio:${sector}`, { sector });
+          setStep(0);
+          setReached(0);
+          setStage("story");
+          window.scrollTo({ top: 0 });
+        }}
+        onCall={() => wantIt("entrada")}
+      />
+    );
   if (stage === "quiz" || (stage === "diagnosis" && !diag))
     return (
       <Quiz
@@ -265,6 +310,8 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
     return (
       <Story
         step={step}
+        order={order}
+        variant={variant}
         business={business}
         sector={sector}
         diag={diag}
@@ -310,6 +357,8 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
       reached={reached}
       diag={diag}
       tag={tag}
+      steps={STEPS}
+      variant={variant}
       form={form}
       onForm={(patch) => setForm((f) => ({ ...f, ...patch }))}
       onRestart={restart}
@@ -320,6 +369,122 @@ export function StoryDemo({ initialSector }: { initialSector?: Sector }) {
         setStage("story");
       }}
     />
+  );
+}
+
+/* ───────────────────────── Entrada de la v2 ───────────────────────── */
+
+/** Quién está detrás: dos personas reales, cerca. Da confianza antes de dejar
+ *  el teléfono. */
+function Founders() {
+  return (
+    <p className="sd-founders">
+      <span className="sd-founders-faces" aria-hidden>
+        <i>AM</i>
+        <i>AG</i>
+      </span>
+      <span>
+        Te llamamos nosotros, <strong>Alejandro y Abel</strong>, desde Terrassa
+        e Igualada.
+      </span>
+    </p>
+  );
+}
+
+/** La misma pantalla con la que acaba el reel: «Pruébalo con el nombre de tu
+ *  negocio» y el botón «Crear mi demo». Así nadie duda de si está en el sitio. */
+function StartV2({
+  name,
+  onName,
+  sector,
+  onSector,
+  onStart,
+  onCall,
+}: {
+  name: string;
+  onName: (v: string) => void;
+  sector: Sector;
+  onSector: (s: Sector) => void;
+  onStart: () => void;
+  onCall: () => void;
+}) {
+  const ok = name.trim().length >= 2;
+  return (
+    <div className="sd sd-start sd-v2">
+      <header className="sd-top">
+        <span className="sd-v2-brand">
+          <AnaxLogo className="sd-logo" title="ANAX" />
+          <span>Reservas</span>
+        </span>
+      </header>
+      <main className="sd-start-main">
+        <p className="sd-v2-kicker">{"// demo interactiva · 1 minuto"}</p>
+        <h1 className="sd-v2-title">
+          Pruébalo con el nombre de <span>tu negocio</span>
+        </h1>
+        <p className="sd-lead">
+          Mira cómo tu asistente contesta el WhatsApp a las 11 de la noche y te
+          deja la cita en la agenda, con tu nombre.
+        </p>
+        <form
+          className="sd-start-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ok) onStart();
+          }}
+        >
+          <label className="sd-field">
+            <span>¿Cómo se llama tu negocio?</span>
+            <input
+              value={name}
+              onChange={(e) => onName(e.target.value)}
+              placeholder="Tu negocio"
+              maxLength={60}
+              autoComplete="organization"
+              required
+              minLength={2}
+            />
+          </label>
+          <fieldset className="sd-v2-sectors">
+            <legend>¿A qué te dedicas?</legend>
+            {SECTOR_ORDER.map((id) => {
+              const Icon = sectorIcons[id];
+              return (
+                <label key={id} className={sector === id ? "is-selected" : ""}>
+                  <input
+                    type="radio"
+                    name="sector"
+                    value={id}
+                    checked={sector === id}
+                    onChange={() => onSector(id)}
+                  />
+                  <Icon size={16} aria-hidden />
+                  {SHORT_LABEL[id]}
+                </label>
+              );
+            })}
+          </fieldset>
+          <button className="sd-primary sd-v2-cta" disabled={!ok}>
+            Crear mi demo <ArrowRight size={20} aria-hidden />
+          </button>
+        </form>
+        <ul className="sd-v2-trust">
+          <li>
+            <Check size={16} aria-hidden /> Primer mes gratis
+          </li>
+          <li>
+            <Check size={16} aria-hidden /> Te lo montamos en una semana
+          </li>
+          <li>
+            <Check size={16} aria-hidden /> Tu mismo número de WhatsApp
+          </li>
+        </ul>
+        <button className="sd-v2-call" onClick={onCall}>
+          <Phone size={16} aria-hidden /> Prefiero que me llaméis
+        </button>
+        <Founders />
+      </main>
+    </div>
   );
 }
 
@@ -558,6 +723,8 @@ function DiagnosisScreen({
 
 function Story({
   step,
+  order,
+  variant,
   business,
   sector,
   diag,
@@ -566,6 +733,8 @@ function Story({
   midCard,
 }: {
   step: number;
+  order: number[];
+  variant: Variant;
   business: string;
   sector: Sector;
   diag: Diagnosis | null;
@@ -593,14 +762,14 @@ function Story({
     const tick = (now: number) => {
       elapsed.current += now - last;
       last = now;
-      const k = Math.min(1, elapsed.current / DURATIONS[step]);
+      const k = Math.min(1, elapsed.current / DURATIONS[order[step]]);
       if (bar.current) bar.current.style.transform = `scaleX(${k})`;
       if (k >= 1) onStep(step + 1);
       else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [step, stopped, onStep]);
+  }, [step, stopped, onStep, order]);
   // Si cambia de pestaña o bloquea el móvil, se para.
   useEffect(() => {
     const onHide = () => document.hidden && setPaused(true);
@@ -633,13 +802,13 @@ function Story({
     if (!long) onStep(side === "next" ? step + 1 : step - 1);
   }
 
-  const s = SCENES(business, sector, diag)[step];
+  const s = SCENES(business, sector, diag, variant)[order[step]];
   return (
     <div
       className={`sd sd-story${stopped ? " is-paused" : ""}${midCard ? " has-card" : ""}`}
     >
       <div className="sd-progress" aria-hidden>
-        {DURATIONS.map((_, i) => (
+        {order.map((_, i) => (
           <span key={i} className="sd-progress-track">
             <span
               ref={i === step ? bar : undefined}
@@ -659,7 +828,7 @@ function Story({
           <span>
             <strong>{business}</strong>
             <small>
-              Paso {step + 1} de {STEPS}
+              Paso {step + 1} de {order.length}
             </small>
           </span>
         </span>
@@ -708,7 +877,13 @@ function Story({
 }
 
 /** Lo que se ve en cada paso: un titular corto y una escena muy visual. */
-function SCENES(business: string, sector: Sector, diag: Diagnosis | null) {
+function SCENES(
+  business: string,
+  sector: Sector,
+  diag: Diagnosis | null,
+  variant: Variant = "v1",
+) {
+  const v2 = variant === "v2";
   const service = SECTOR_PRESETS[sector].services.fisio.name;
   const price = SECTOR_PRESETS[sector].services.fisio.price;
   const lower = service.charAt(0).toLowerCase() + service.slice(1);
@@ -847,7 +1022,7 @@ function SCENES(business: string, sector: Sector, diag: Diagnosis | null) {
       ),
     },
     {
-      title: "¿No sabe algo? Te avisa a ti.",
+      title: v2 ? "Si te necesita, te avisa." : "¿No sabe algo? Te avisa a ti.",
       sub: "Nunca se inventa una respuesta.",
       scene: (
         <div className="sd-scene">
@@ -880,8 +1055,12 @@ function SCENES(business: string, sector: Sector, diag: Diagnosis | null) {
       ),
     },
     {
-      title: "Y cada día ves lo que te ha traído.",
-      sub: "Desde tu móvil, de un vistazo.",
+      title: v2
+        ? "Y en tu panel ves cuánto dinero te ha traído."
+        : "Y cada día ves lo que te ha traído.",
+      sub: v2
+        ? "Tu agenda, tus clientes y tus números, desde el móvil."
+        : "Desde tu móvil, de un vistazo.",
       scene: (
         <div className="sd-scene">
           <Role who="you" />
@@ -1147,6 +1326,8 @@ function EndScreen({
   form,
   onForm,
   onRestart,
+  steps,
+  variant,
 }: {
   business: string;
   sector: Sector;
@@ -1154,6 +1335,8 @@ function EndScreen({
   onReplay: () => void;
   diag: Diagnosis | null;
   tag: string;
+  steps: number;
+  variant: Variant;
   form: LeadForm;
   onForm: (patch: Partial<LeadForm>) => void;
   onRestart: () => void;
@@ -1199,7 +1382,7 @@ function EndScreen({
           callback,
           message: [
             diag ? `Diagnóstico: ${diagnosisLine(diag)}.` : "",
-            `Vio la demo hasta el paso ${reached + 1} de ${STEPS}.`,
+            `Vio la demo hasta el paso ${reached + 1} de ${steps}.`,
           ]
             .filter(Boolean)
             .join(" "),
@@ -1277,6 +1460,7 @@ function EndScreen({
                 <Check size={18} aria-hidden /> Un mes gratis y sin permanencia
               </li>
             </ul>
+            {variant === "v2" && <Founders />}
             <form className="sd-lead-form" onSubmit={send}>
               <label className="sd-field">
                 <span>Tu nombre</span>

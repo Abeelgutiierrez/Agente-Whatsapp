@@ -5,6 +5,7 @@ import {
   buildDashboard,
   type Breakdown,
   type Dashboard,
+  type Version,
 } from "@/domain/funnel";
 import { QUESTIONS } from "@/domain/diagnosis";
 import { getMetrics } from "@/server/metrics";
@@ -91,13 +92,16 @@ export default async function Metricas({
   }
 
   const campaign = one(params.campana) || "";
-  const { period, day, today, all, d } = loadDashboard(
+  const version: Version = one(params.version) === "v2" ? "v2" : "v1";
+  const { period, day, today, all, d, compare } = loadDashboard(
     one(params.periodo),
     one(params.fecha),
     campaign,
+    version,
   );
   const link = (q: Record<string, string>) => {
     const s = new URLSearchParams({
+      version,
       periodo: period,
       ...(day ? { fecha: day } : {}),
       ...(campaign ? { campana: campaign } : {}),
@@ -125,7 +129,8 @@ export default async function Metricas({
                 {capital(dateLabel(day, "EEEE d 'de' MMMM 'de' yyyy"))} ·{" "}
               </strong>
             ) : null}
-            Visitantes únicos de <code>/diagnostico</code>
+            Visitantes únicos de{" "}
+            <code>{version === "v2" ? "/diagnostico-v2" : "/diagnostico"}</code>
             {campaign ? (
               <>
                 {" "}
@@ -136,6 +141,23 @@ export default async function Metricas({
           </p>
         </div>
         <div className="mx-periods">
+          <nav className="mx-filters mx-versions" aria-label="Versión">
+            {(
+              [
+                ["v1", "Diagnóstico (v1)"],
+                ["v2", "Demo directa (v2)"],
+              ] as const
+            ).map(([id, label]) => (
+              <a
+                key={id}
+                href={link({ version: id, campana: "" })}
+                className={version === id ? "is-active" : ""}
+                aria-current={version === id ? "page" : undefined}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
           <nav className="mx-filters" aria-label="Periodo">
             <a
               href={link({ periodo: "dia", fecha: today })}
@@ -157,6 +179,7 @@ export default async function Metricas({
           </nav>
           <form className="mx-day-pick" method="get" action="/metricas">
             <input type="hidden" name="periodo" value="dia" />
+            <input type="hidden" name="version" value={version} />
             {campaign && (
               <input type="hidden" name="campana" value={campaign} />
             )}
@@ -193,6 +216,8 @@ export default async function Metricas({
         </div>
       </div>
 
+      <Compare rows={compare} />
+
       {d.visits === 0 ? (
         <section className="mx-card mx-empty">
           <h2>
@@ -202,8 +227,9 @@ export default async function Metricas({
           </h2>
           <p>
             Las métricas empiezan a contar desde que se despliega esta versión.
-            Abre <code>/diagnostico</code> en el móvil para ver aparecer la
-            primera.
+            Abre{" "}
+            <code>{version === "v2" ? "/diagnostico-v2" : "/diagnostico"}</code>{" "}
+            en el móvil para ver aparecer la primera.
           </p>
         </section>
       ) : (
@@ -219,36 +245,55 @@ export default async function Metricas({
 }
 
 /** Lee los eventos del periodo (o de un día concreto, en hora de Madrid) y
- *  calcula el panel, con y sin filtro de campaña. */
+ *  calcula el panel de la versión elegida, con y sin filtro de campaña, más la
+ *  comparativa de las dos versiones. */
 function loadDashboard(
   periodParam: string | undefined,
   dateParam: string | undefined,
   campaign: string,
+  version: Version,
 ) {
   const now = Date.now();
   const today = dayKey(new Date(now));
+  let period: string;
+  let day = "";
+  let from: number;
+  let to = now;
+  let hourly = false;
   if (periodParam === "dia") {
     const valid =
       dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam <= today;
-    const day = valid ? dateParam : today;
-    const from = Date.parse(atTime(day, "00:00"));
-    const to = Date.parse(atTime(nextDay(day, 1), "00:00")) - 1;
-    const events = getMetrics().between(from, to);
-    const opts = { from, to, hourly: true };
-    const all = buildDashboard(events, opts);
-    const d = campaign ? buildDashboard(events, { ...opts, campaign }) : all;
-    return { period: "dia", day, today, all, d };
+    period = "dia";
+    day = valid ? dateParam : today;
+    from = Date.parse(atTime(day, "00:00"));
+    to = Date.parse(atTime(nextDay(day, 1), "00:00")) - 1;
+    hourly = true;
+  } else {
+    period = (PERIODS.find((p) => p.id === periodParam) || PERIODS[1]).id;
+    from = period === "todo" ? 0 : now - Number(period) * DAY;
   }
-  const period = (PERIODS.find((p) => p.id === periodParam) || PERIODS[1]).id;
-  let from = period === "todo" ? 0 : now - Number(period) * DAY;
-  const events = getMetrics().since(from);
+  const events = getMetrics().between(from, to);
   if (period === "todo")
     from = Math.max(events[0]?.at ?? now - 30 * DAY, now - 365 * DAY);
-  const all = buildDashboard(events, { from, to: now });
+  const opts = { from, to, hourly };
+  const all = buildDashboard(events, { ...opts, version });
   const d = campaign
-    ? buildDashboard(events, { from, to: now, campaign })
+    ? buildDashboard(events, { ...opts, version, campaign })
     : all;
-  return { period, day: "", today, all, d };
+  const other = buildDashboard(events, {
+    ...opts,
+    version: version === "v1" ? "v2" : "v1",
+  });
+  const compare = (version === "v1" ? [all, other] : [other, all]).map((x) => ({
+    version: x.version,
+    visits: x.visits,
+    key: x.diagnoses,
+    keyLabel: x.keyLabel,
+    forms: x.forms,
+    leads: x.leads,
+    conversion: x.conversion,
+  }));
+  return { period, day, today, all, d, compare };
 }
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -296,7 +341,7 @@ function Body({
           note={`${nf(d.returning)} vuelven otro día`}
         />
         <Kpi
-          label="Ven su diagnóstico"
+          label={d.keyLabel}
           value={nf(d.diagnoses)}
           note={`${pc(pct(d.diagnoses, d.visits))} de las visitas`}
         />
@@ -442,7 +487,7 @@ function Body({
               <tr>
                 <th>Campaña</th>
                 <th>Visitas</th>
-                <th>Diagnósticos</th>
+                <th>{d.version === "v2" ? "Demos creadas" : "Diagnósticos"}</th>
                 <th>Contactos</th>
                 <th>Conversión</th>
               </tr>
@@ -464,12 +509,14 @@ function Body({
         </div>
       </section>
 
-      <section className="mx-grid" aria-label="Respuestas del diagnóstico">
-        <Bars title="Tipo de negocio" items={d.sectors} />
-        <Bars title={QUESTIONS.messages.title} items={d.answers.messages} />
-        <Bars title={QUESTIONS.closed.title} items={d.answers.closed} />
-        <Bars title={QUESTIONS.noShows.title} items={d.answers.noShows} />
-      </section>
+      {d.version === "v1" && (
+        <section className="mx-grid" aria-label="Respuestas del diagnóstico">
+          <Bars title="Tipo de negocio" items={d.sectors} />
+          <Bars title={QUESTIONS.messages.title} items={d.answers.messages} />
+          <Bars title={QUESTIONS.closed.title} items={d.answers.closed} />
+          <Bars title={QUESTIONS.noShows.title} items={d.answers.noShows} />
+        </section>
+      )}
       {d.averageLoss !== null && (
         <p className="mx-callout is-neutral">
           <strong>Pérdida media estimada</strong> de quienes hacen el
@@ -477,6 +524,14 @@ function Body({
         </p>
       )}
 
+      {d.version === "v2" && (
+        <section className="mx-grid" aria-label="Tipo de negocio">
+          <Bars
+            title="Tipo de negocio de quienes crean su demo"
+            items={d.sectors}
+          />
+        </section>
+      )}
       <section className="mx-grid" aria-label="Contactos y acciones">
         <Bars title="¿Cuándo quieren que les llaméis?" items={d.callbacks} />
         <Bars title="Otras acciones (visitantes)" items={d.actions} plain />
@@ -493,6 +548,72 @@ const dayLabel = (day: string) =>
     day: "numeric",
     month: "short",
   });
+
+/** v1 contra v2 en el mismo periodo: qué versión trae más contactos. */
+function Compare({
+  rows,
+}: {
+  rows: {
+    version: Version;
+    visits: number;
+    key: number;
+    keyLabel: string;
+    forms: number;
+    leads: number;
+    conversion: number;
+  }[];
+}) {
+  if (rows.every((r) => r.visits === 0)) return null;
+  const best = [...rows].sort((a, b) => b.conversion - a.conversion)[0];
+  return (
+    <section className="mx-card" aria-labelledby="mx-compare">
+      <h2 id="mx-compare">Comparativa de versiones</h2>
+      <p className="mx-sub">
+        Mismo periodo, sin filtro de campaña. Conversión = dejan su teléfono /
+        visitas.
+      </p>
+      <div className="mx-table-wrap">
+        <table className="mx-table">
+          <thead>
+            <tr>
+              <th>Versión</th>
+              <th>Visitas</th>
+              <th>Paso clave</th>
+              <th>Formulario</th>
+              <th>Contactos</th>
+              <th>Conversión</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.version}
+                className={
+                  r === best && best.leads > 0 ? "mx-row-best" : undefined
+                }
+              >
+                <td>
+                  {r.version === "v1"
+                    ? "Diagnóstico (v1)"
+                    : "Demo directa (v2)"}
+                </td>
+                <td>{nf(r.visits)}</td>
+                <td>
+                  {nf(r.key)} <small>{r.keyLabel.toLowerCase()}</small>
+                </td>
+                <td>{nf(r.forms)}</td>
+                <td>{nf(r.leads)}</td>
+                <td>
+                  <strong>{pc(r.conversion)}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
 function Kpi({
   label,

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // Recibe los pasos de /diagnostico (navigator.sendBeacon). Anónimo: un id
 // aleatorio por navegador, sin IP ni datos personales.
 const VISITOR = /^[0-9a-f-]{36}$/i;
-const EVENT = /^diagnostico:[a-z0-9ñ:-]{1,60}$/i;
+const EVENT = /^diagnostico(-v2)?:[a-z0-9ñ:-]{1,60}$/i;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 300;
 const hits = new Map<string, number[]>();

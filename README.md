@@ -87,9 +87,13 @@ Página oculta (no enlazada y con `noindex`) para el tráfico de Instagram:
 - Quien entra en `/`, `/clinicas`, `/talleres` o `/peluquerias` desde Instagram (navegador de la app, `utm_source=instagram`/`ig` o enlace desde instagram.com) va aquí; con `?web=1` se ve la portada. La antigua `/demo-interactiva` redirige aquí. Lo hace `src/proxy.ts`.
 - Código: `src/components/story-demo.tsx` y `src/app/story.css`.
 
+## Demo directa para anuncios (`/diagnostico-v2`)
+
+Versión 2, pensada como continuación exacta del reel: la entrada es la misma pantalla con la que acaba el vídeo («Pruébalo con el nombre de tu negocio», el campo del nombre y «Crear mi demo»), sin preguntas antes. Después, una historia de 6 pasos con las ideas del reel (contesta de noche, reserva, si te necesita te avisa, en tu panel ves el dinero) y el formulario, con la oferta y «Te llamamos nosotros, Alejandro y Abel». Desde la entrada también se puede ir directo a «Prefiero que me llaméis». Guarda el progreso aparte de la v1 y envía sus pasos como `diagnostico-v2:…`. Oculta y sin indexar; la redirección de Instagram sigue yendo a `/diagnostico`, así que para probarla hay que poner `/diagnostico-v2` como enlace del anuncio.
+
 ## Panel de métricas (`/metricas`)
 
-Panel privado con el embudo de `/diagnostico`: visitas, cuántos pasan cada pregunta, quién ve su diagnóstico, quién llega al formulario y quién deja su teléfono, el paso donde más gente se va, visitas por día, campañas (`utm_campaign`), respuestas del diagnóstico, pérdida media estimada y acciones (tarjeta del paso 5, «Lo quiero», WhatsApp, fallos de envío…). Se filtra por hoy o un día concreto (con las visitas por hora), por 7, 30 o 90 días o todo, y por campaña.
+Panel privado con el embudo de `/diagnostico`: visitas, cuántos pasan cada pregunta, quién ve su diagnóstico, quién llega al formulario y quién deja su teléfono, el paso donde más gente se va, visitas por día, campañas (`utm_campaign`), respuestas del diagnóstico, pérdida media estimada y acciones (tarjeta del paso 5, «Lo quiero», WhatsApp, fallos de envío…). Tiene un selector de versión (v1 `/diagnostico` o v2 `/diagnostico-v2`), cada una con su embudo, y una comparativa de las dos en el mismo periodo. Se filtra por hoy o un día concreto (con las visitas por hora), por 7, 30 o 90 días o todo, y por campaña.
 
 - Acceso con la contraseña de `METRICS_PASSWORD` (sin ella, el panel pide configurarla). 10 intentos cada 15 minutos por IP; la sesión dura 30 días y caduca si cambia la contraseña.
 - Los pasos se registran en `/api/funnel` desde `src/lib/track.ts`: un identificador aleatorio por navegador, sin nombres, teléfonos ni IP. Se guardan 400 días en `metrics.db`, junto a la base de la demo (`/app/data`, el volumen de Easypanel).

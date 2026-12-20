@@ -111,6 +111,58 @@ describe("panel de métricas del diagnóstico", () => {
   });
 });
 
+describe("versión 2 (/diagnostico-v2)", () => {
+  const v2 = (visitor: string, event: string, extra: Partial<Event> = {}) =>
+    ev(visitor, event, extra).event.replace("diagnostico:", "diagnostico-v2:");
+  const e2 = (visitor: string, event: string, extra: Partial<Event> = {}) => ({
+    ...ev(visitor, event, extra),
+    event: v2(visitor, event, extra),
+  });
+  const events: Event[] = [
+    // x: crea la demo, ve la agenda y deja el teléfono
+    e2("x", "entrada"),
+    e2("x", "inicio:taller", { detail: { sector: "taller" } }),
+    e2("x", "paso-4"),
+    e2("x", "formulario"),
+    e2("x", "lead:ahora"),
+    // y: «Prefiero que me llaméis» desde la entrada, sin demo
+    e2("y", "entrada"),
+    e2("y", "lo-quiero:entrada"),
+    e2("y", "formulario"),
+    // z: entra y se va · w: un visitante de la v1 que no cuenta aquí
+    e2("z", "entrada"),
+    ev("w", "entrada"),
+  ];
+  const d = buildDashboard(events, {
+    from: T0 - 86400000,
+    to: T0 + 60000,
+    version: "v2",
+  });
+  it("cuenta su propio embudo sin mezclar la v1", () => {
+    expect(Object.fromEntries(d.funnel.map((s) => [s.id, s.visitors]))).toEqual(
+      {
+        visita: 3,
+        demo: 1,
+        agenda: 1,
+        // y llega al formulario sin la demo: no se le cuenta como «agenda»
+        formulario: 2,
+        contacto: 1,
+      },
+    );
+    expect(d.keyLabel).toBe("Crean su demo");
+    expect(d.diagnoses).toBe(1);
+    expect(d.sectors.find((s) => s.label === "Taller")?.count).toBe(1);
+    expect(
+      d.actions.find((a) => a.label === "Pulsan «Prefiero que me llaméis»")
+        ?.count,
+    ).toBe(1);
+  });
+  it("la v1 no ve los eventos de la v2", () => {
+    const v1 = buildDashboard(events, { from: T0 - 86400000, to: T0 + 60000 });
+    expect(v1.visits).toBe(1);
+  });
+});
+
 describe("un día concreto, por horas", () => {
   it("reparte las visitas por hora de Madrid", () => {
     // 10:00 UTC = 11:00 en Madrid (invierno)
